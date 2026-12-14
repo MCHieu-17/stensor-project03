@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from stensor_contracts.marketing import Alignment
-from stensor_contracts.video import WordTiming
+from stensor_contracts.marketing.video import WordTiming
 
 
 def _highlight_ranges(caption: str, highlights: list[str]) -> list[tuple[int, int]]:

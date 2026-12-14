@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from stensor_contracts.format import FormatProfile
 from stensor_contracts.marketing import SceneAudio
-from stensor_contracts.video import (
+from stensor_contracts.marketing.format import FormatProfile
+from stensor_contracts.marketing.video import (
     ExplainerProps,
     RenderBrand,
     RenderChapter,

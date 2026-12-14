@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import json
 
-from stensor_contracts.format import FormatProfile
-from stensor_contracts.video import PlanVariant
+from stensor_contracts.marketing.format import FormatProfile
+from stensor_contracts.marketing.video import PlanVariant
 
 from .catalog import ILLUSTRATION_DOC, LAYOUT_CATALOG
 

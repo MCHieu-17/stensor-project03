@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from stensor_contracts.video import ChapterSpec, PlanVariant, VideoSpec
+from stensor_contracts.marketing.video import ChapterSpec, PlanVariant, VideoSpec
 
 SCENES: list[dict] = [
     {"layout": "hookAnalogy", "badge": "CÂU HỎI", "payoff": "thì ra!", "illustration": "ball-fall",

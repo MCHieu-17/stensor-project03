@@ -7,9 +7,9 @@ import logging
 from pydantic import Field
 from stensor_agent_kit import LLMClient
 from stensor_contracts.base import CamelModel, bounded
-from stensor_contracts.format import FormatProfile
-from stensor_contracts.research import ResearchBundle
-from stensor_contracts.video import ChapterOutline, PlanVariant
+from stensor_contracts.marketing.format import FormatProfile
+from stensor_contracts.marketing.research import ResearchBundle
+from stensor_contracts.marketing.video import ChapterOutline, PlanVariant
 
 from ..research.prompt import build_research_block
 from ..text import clean_ws, count_words, ends_complete_sentence, has_ellipsis

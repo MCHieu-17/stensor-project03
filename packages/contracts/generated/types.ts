@@ -97,6 +97,7 @@ export interface AgentManifest {
   name: string;
   department: string;
   version: string;
+  protocol_version?: string;
   capabilities?: CapabilityInfo[];
 }
 /**

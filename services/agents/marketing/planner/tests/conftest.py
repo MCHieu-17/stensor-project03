@@ -1,7 +1,7 @@
 import pytest
 from marketing_planner.limits import PlanLimits
-from stensor_contracts.format import default_format_profile
-from stensor_contracts.video import PlanVariant
+from stensor_contracts.marketing.format import default_format_profile
+from stensor_contracts.marketing.video import PlanVariant
 
 # Exactly 30 words, ~150 characters: inside the 28–45 / 260 budget.
 BASE_TEXT = (

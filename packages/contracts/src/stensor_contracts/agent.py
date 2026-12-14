@@ -8,6 +8,10 @@ from pydantic import Field
 
 from .base import Model
 
+# Version of the Agent Contract itself (envelope, events, task routes). Bump it on a breaking
+# change; the registry refuses to dispatch to services that speak another version.
+PROTOCOL_VERSION = "1"
+
 
 class CapabilityInfo(Model):
     """One unit of work an agent can perform, e.g. ``marketing.plan``."""
@@ -22,5 +26,6 @@ class CapabilityInfo(Model):
 class AgentManifest(Model):
     name: str
     department: str
-    version: str
+    version: str  # the service's own release
+    protocol_version: str = PROTOCOL_VERSION
     capabilities: list[CapabilityInfo] = Field(default_factory=list)

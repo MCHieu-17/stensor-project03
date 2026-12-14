@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, model_validator
 
-from .base import StrictCamelModel, bounded
+from ..base import StrictCamelModel, bounded
 from .video import SCENE_LAYOUTS, SceneLayoutName
 
 VersionId = Annotated[str, StringConstraints(pattern=r"^v\d+$")]
@@ -301,5 +301,5 @@ def default_format_profile() -> FormatProfile:
     import json
     from importlib.resources import files
 
-    raw = files("stensor_contracts").joinpath("defaults/format_v1.json").read_text("utf-8")
+    raw = files("stensor_contracts.marketing").joinpath("defaults/format_v1.json").read_text("utf-8")
     return FormatProfile.model_validate(json.loads(raw))

@@ -6,8 +6,8 @@ import re
 import unicodedata
 from urllib.parse import urlparse
 
-from stensor_contracts.research import ResearchBundle, ResearchSource
-from stensor_contracts.video import PlanVariant
+from stensor_contracts.marketing.research import ResearchBundle, ResearchSource
+from stensor_contracts.marketing.video import PlanVariant
 
 PUBLISHER_NAMES = {
     "theverge.com": "The Verge", "nvidia.com": "NVIDIA", "openai.com": "OpenAI",

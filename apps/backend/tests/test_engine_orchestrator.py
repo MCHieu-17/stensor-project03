@@ -143,3 +143,28 @@ def test_cancel_queued_and_running(orchestrator, fake_agents):
     emit(running, "cancelled")  # agent confirms
     running.refresh_from_db()
     assert running.status == "cancelled"
+
+
+def test_sync_mirrors_manifest_and_refuses_other_protocol_versions(agents):
+    import httpx
+    from org import registry
+    from org.models import Capability
+
+    planner = agents["planner"]
+    manifest = {
+        "name": "planner", "department": "marketing", "version": "1.2.0", "protocol_version": "1",
+        "capabilities": [{"name": "marketing.plan", "max_concurrency": 3}],
+    }  # fmt: skip
+
+    def client() -> httpx.Client:
+        return httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=manifest)))
+
+    assert registry.sync_agent(planner, client()) is None
+    assert list(planner.capabilities.values_list("name", "manifest_concurrency")) == [
+        ("marketing.plan", 3)
+    ]  # marketing.research disappeared from the manifest, so it is gone too
+
+    manifest["protocol_version"] = "2"
+    error = registry.sync_agent(planner, client())
+    assert error and "v2" in error
+    assert not Capability.objects.filter(agent=planner).exists()  # nothing gets dispatched to it

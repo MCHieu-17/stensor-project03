@@ -12,7 +12,7 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from stensor_agent_kit import LLMClient
 from stensor_contracts.marketing import ResearchOutput
-from stensor_contracts.research import (
+from stensor_contracts.marketing.research import (
     ResearchBrief,
     ResearchBundle,
     ResearchDecision,

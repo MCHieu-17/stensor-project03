@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from stensor_contracts.video import ChapterOutline, VideoSpec
+from stensor_contracts.marketing.video import ChapterOutline, VideoSpec
 
 from ..text import normalize
 

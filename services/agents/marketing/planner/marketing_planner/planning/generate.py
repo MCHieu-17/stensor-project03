@@ -12,10 +12,10 @@ import re
 from collections.abc import Awaitable, Callable
 
 from stensor_agent_kit import LLMClient
-from stensor_contracts.format import FormatProfile
 from stensor_contracts.marketing import PlanOutput
-from stensor_contracts.research import ResearchBundle
-from stensor_contracts.video import PLATFORM_LABEL, PlanVariant
+from stensor_contracts.marketing.format import FormatProfile
+from stensor_contracts.marketing.research import ResearchBundle
+from stensor_contracts.marketing.video import PLATFORM_LABEL, PlanVariant
 
 from ..limits import PlanLimits
 from ..research.sources import apply_source_policy

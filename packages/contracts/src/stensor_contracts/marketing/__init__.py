@@ -1,4 +1,10 @@
-"""Task payloads of the marketing department (input/output of each capability)."""
+"""Marketing department contracts.
+
+This module holds the task payloads (input/output of each ``marketing.*`` capability); the domain
+models live next to it: ``.format`` (video rules), ``.research`` and ``.video`` (plans, specs and
+the explainer props the renderer draws). A new department gets its own subpackage like this one;
+the protocol shared by every service stays at the package root (``tasks``, ``agent``, ``tools``).
+"""
 
 from __future__ import annotations
 
@@ -6,7 +12,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from .base import CamelModel
+from ..base import CamelModel
 from .format import FormatProfile, SampleAnalysis
 from .research import ResearchBundle, ResearchMeta, ResearchPolicy, ResearchRecord
 from .video import PlanVariant, VideoSpec

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pydantic import Field
 from stensor_agent_kit import LLMClient, Storage
 from stensor_contracts.base import Model, bounded
-from stensor_contracts.format import SampleAnalysis
+from stensor_contracts.marketing.format import SampleAnalysis
 
 log = logging.getLogger("producer.vision")
 

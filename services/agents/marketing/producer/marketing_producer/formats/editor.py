@@ -7,8 +7,8 @@ from datetime import UTC, datetime
 
 from pydantic import ValidationError
 from stensor_agent_kit import AgentTaskError, LLMClient
-from stensor_contracts.format import FormatProfile, FormatProposal, SampleAnalysis
 from stensor_contracts.marketing import FormatDraftInput, FormatDraftOutput
+from stensor_contracts.marketing.format import FormatProfile, FormatProposal, SampleAnalysis
 
 from .vision import sample_block
 

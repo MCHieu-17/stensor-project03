@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from stensor_contracts.video import PlanVariant
+from stensor_contracts.marketing.video import PlanVariant
 
 
 def _chapter_texts(topic: str) -> list[str]:

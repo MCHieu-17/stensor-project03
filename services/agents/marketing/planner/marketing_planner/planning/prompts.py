@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from stensor_contracts.format import FormatProfile
-from stensor_contracts.research import ResearchBundle
-from stensor_contracts.video import PlanVariant
+from stensor_contracts.marketing.format import FormatProfile
+from stensor_contracts.marketing.research import ResearchBundle
+from stensor_contracts.marketing.video import PlanVariant
 
 from ..research.prompt import build_research_block
 from .briefs import PlannerBrief

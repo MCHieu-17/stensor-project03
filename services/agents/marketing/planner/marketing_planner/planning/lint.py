@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from stensor_contracts.video import PlanVariant
+from stensor_contracts.marketing.video import PlanVariant
 
 from ..limits import PlanLimits
 from ..text import count_words, ends_complete_sentence, has_ellipsis

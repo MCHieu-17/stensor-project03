@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
-from stensor_contracts.research import ResearchBundle, ResearchDecision
-from stensor_contracts.video import PlanVariant
+from stensor_contracts.marketing.research import ResearchBundle, ResearchDecision
+from stensor_contracts.marketing.video import PlanVariant
 
 from .sources import unique_publishers
 

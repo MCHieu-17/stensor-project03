@@ -132,7 +132,7 @@ class Post(TimeStamped):
 class ResearchRecord(models.Model):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="research_records")
     attempt_id = models.CharField(max_length=40)
-    record = models.JSONField()  # stensor_contracts.research.ResearchRecord (camelCase)
+    record = models.JSONField()  # stensor_contracts.marketing.research.ResearchRecord (camelCase)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from stensor_contracts.format import FormatProfile
+from stensor_contracts.marketing.format import FormatProfile
 
 
 @dataclass(frozen=True)

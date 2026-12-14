@@ -3,16 +3,16 @@ from pathlib import Path
 
 import pytest
 from pydantic import TypeAdapter, ValidationError
-from stensor_contracts.format import FormatIndex, FormatProfile, format_profile_issues
-from stensor_contracts.research import ResearchDecision, ResearchDecisionWire
-from stensor_contracts.tasks import TaskEvent, TaskStatus
-from stensor_contracts.video import (
+from stensor_contracts.marketing.format import FormatIndex, FormatProfile, format_profile_issues
+from stensor_contracts.marketing.research import ResearchDecision, ResearchDecisionWire
+from stensor_contracts.marketing.video import (
     ILLUSTRATION_NAMES,
     SCENE_LAYOUTS,
     ExplainerProps,
     PlanVariant,
     Scene,
 )
+from stensor_contracts.tasks import TaskEvent, TaskStatus
 
 LEGACY_FORMATS = Path(__file__).resolve().parents[3] / "apps" / "backend" / "departments" / "marketing" / "fixtures" / "legacy_formats"
 

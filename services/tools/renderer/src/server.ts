@@ -21,6 +21,7 @@ export function manifest(caps: Map<string, Capability<any>>) {
     name: NAME,
     department: "tools",
     version: "0.1.0",
+    protocol_version: "1", // Agent Contract version (stensor_contracts.PROTOCOL_VERSION)
     capabilities: [...caps.values()].map((cap) => ({
       name: cap.name,
       description: cap.description,

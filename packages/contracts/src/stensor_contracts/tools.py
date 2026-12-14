@@ -7,7 +7,7 @@ from typing import Any
 from pydantic import ConfigDict, Field
 
 from .base import Model
-from .video import ExplainerProps
+from .marketing.video import ExplainerProps
 
 # Every path below is relative to the storage root. Audio/bgm paths inside ``props`` are too:
 # the renderer maps them to URLs of its own file server before handing them to the browser.

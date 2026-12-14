@@ -6,7 +6,7 @@ from typing import Annotated, Literal, get_args
 
 from pydantic import Field
 
-from .base import CamelModel, bounded
+from ..base import CamelModel, bounded
 
 IllustrationName = Literal[
     "person", "person-thinking", "robot-arm", "car", "gamepad", "phone", "globe", "chip", "lock",

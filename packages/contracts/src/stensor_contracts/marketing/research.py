@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
-from .base import CamelModel, bounded
+from ..base import CamelModel, bounded
 
 ResearchPolicy = Literal["auto", "always", "off"]
 Confidence = Literal["high", "medium", "low"]

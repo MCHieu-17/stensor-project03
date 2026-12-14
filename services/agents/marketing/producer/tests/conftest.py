@@ -6,9 +6,9 @@ import pytest
 from marketing_producer.deps import Deps, build_deps
 from marketing_producer.settings import ProducerSettings
 from stensor_agent_kit import LLMClient, Storage, ToolClient
-from stensor_contracts.format import default_format_profile
 from stensor_contracts.marketing import VoiceSnapshot
-from stensor_contracts.video import PlanVariant
+from stensor_contracts.marketing.format import default_format_profile
+from stensor_contracts.marketing.video import PlanVariant
 
 NARRATION = (
     "Đây là một câu giải thích ngắn gọn về công nghệ. Nó cho thấy cách hệ thống học từ dữ liệu, "

@@ -5,8 +5,8 @@ from __future__ import annotations
 import logging
 
 from stensor_agent_kit import AgentTaskError, LLMClient
-from stensor_contracts.format import FormatProfile
-from stensor_contracts.video import Agent02Output, ChapterSpec, PlanVariant, VideoSpec
+from stensor_contracts.marketing.format import FormatProfile
+from stensor_contracts.marketing.video import Agent02Output, ChapterSpec, PlanVariant, VideoSpec
 
 from ..text import clean_narration
 from .lint import lint_spec

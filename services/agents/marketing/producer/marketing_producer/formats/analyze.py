@@ -7,8 +7,8 @@ import logging
 import posixpath
 
 from stensor_agent_kit import AgentTaskError, TaskCancelled, TaskContext
-from stensor_contracts.format import SampleAnalysis
 from stensor_contracts.marketing import SampleAnalyzeInput, SampleAnalyzeOutput
+from stensor_contracts.marketing.format import SampleAnalysis
 
 from ..deps import Deps
 from .vision import Tech, analyze_frames

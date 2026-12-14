@@ -8,7 +8,7 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
-from stensor_contracts.research import ResearchBundle, ResearchDecision
+from stensor_contracts.marketing.research import ResearchBundle, ResearchDecision
 
 from ..settings import PlannerSettings
 from .usage import usage_date_key

@@ -8,7 +8,7 @@ import json
 import sys
 
 from stensor_agent_kit import get_settings
-from stensor_contracts.format import default_format_profile
+from stensor_contracts.marketing.format import default_format_profile
 
 from .deps import build_researcher, get_llm
 from .limits import PlanLimits

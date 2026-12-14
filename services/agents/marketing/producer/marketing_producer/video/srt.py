@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from stensor_contracts.video import RenderChapter, WordTiming
+from stensor_contracts.marketing.video import RenderChapter, WordTiming
 
 FPS = 30
 MAX_WORDS, MAX_CHARS = 7, 42

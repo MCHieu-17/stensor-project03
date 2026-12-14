@@ -4,8 +4,8 @@ import pytest
 from marketing_producer.formats.analyze import analyze_sample, speech_stats
 from marketing_producer.formats.editor import draft_format, merge_profile, mock_proposal
 from stensor_agent_kit import AgentTaskError, LLMClient
-from stensor_contracts.format import FormatProposal
 from stensor_contracts.marketing import FormatDraftInput, SampleAnalyzeInput
+from stensor_contracts.marketing.format import FormatProposal
 
 from .conftest import Ctx
 

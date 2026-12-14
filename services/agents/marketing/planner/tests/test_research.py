@@ -24,7 +24,7 @@ from marketing_planner.research.usage import (
     usage_month_key,
 )
 from pydantic import ValidationError
-from stensor_contracts.research import ResearchBundle, ResearchDecision, ResearchQuery
+from stensor_contracts.marketing.research import ResearchBundle, ResearchDecision, ResearchQuery
 
 from .conftest import valid_variant, with_chapter
 

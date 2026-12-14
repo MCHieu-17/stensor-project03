@@ -14,7 +14,6 @@ from pathlib import Path
 
 from pydantic import BaseModel
 from stensor_contracts import AgentManifest, TaskEnvelope, TaskEvent, TaskState
-from stensor_contracts.format import FormatDraft, FormatProfile, SampleRecord
 from stensor_contracts.marketing import (
     FormatDraftInput,
     FormatDraftOutput,
@@ -28,7 +27,9 @@ from stensor_contracts.marketing import (
     SampleAnalyzeOutput,
     VoiceSnapshot,
 )  # fmt: skip
-from stensor_contracts.research import ResearchBundle, ResearchMeta
+from stensor_contracts.marketing.format import FormatDraft, FormatProfile, SampleRecord
+from stensor_contracts.marketing.research import ResearchBundle, ResearchMeta
+from stensor_contracts.marketing.video import Agent02Output, ExplainerProps, PlanBundle, VideoSpec
 from stensor_contracts.tools import (
     InspectMediaInput,
     InspectMediaOutput,
@@ -41,7 +42,6 @@ from stensor_contracts.tools import (
     TtsSynthesizeInput,
     TtsSynthesizeOutput,
 )
-from stensor_contracts.video import Agent02Output, ExplainerProps, PlanBundle, VideoSpec
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "packages" / "contracts" / "generated"

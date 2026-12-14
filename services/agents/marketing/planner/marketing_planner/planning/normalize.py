@@ -6,7 +6,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
-from stensor_contracts.video import ChapterOutline, PlanVariant
+from stensor_contracts.marketing.video import ChapterOutline, PlanVariant
 
 from ..limits import PlanLimits
 from ..text import (

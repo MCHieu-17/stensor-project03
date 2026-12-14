@@ -8,7 +8,7 @@ from marketing_producer.spec.writer import write_spec
 from marketing_producer.text import assert_speakable, clean_narration
 from stensor_agent_kit import AgentTaskError, LLMClient, TaskCancelled
 from stensor_contracts.marketing import ProduceInput
-from stensor_contracts.video import Agent02Output
+from stensor_contracts.marketing.video import Agent02Output
 
 from .conftest import Ctx, make_variant
 

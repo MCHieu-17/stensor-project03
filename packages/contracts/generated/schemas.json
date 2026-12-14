@@ -137,6 +137,10 @@
         "version": {
           "type": "string"
         },
+        "protocol_version": {
+          "default": "1",
+          "type": "string"
+        },
         "capabilities": {
           "items": {
             "$ref": "#/$defs/CapabilityInfo"

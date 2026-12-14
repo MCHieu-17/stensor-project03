@@ -7,7 +7,7 @@ from pathlib import Path
 from core.errors import ConflictError, DomainError, NotFoundError
 from django.db import transaction
 from django.utils import timezone
-from stensor_contracts.format import FormatProfile
+from stensor_contracts.marketing.format import FormatProfile
 
 from ..models import FormatDraft, FormatVersion
 

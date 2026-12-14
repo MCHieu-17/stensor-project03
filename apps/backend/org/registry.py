@@ -6,6 +6,7 @@ import secrets
 import httpx
 from django.conf import settings
 from django.utils import timezone
+from stensor_contracts import PROTOCOL_VERSION
 
 from .models import AgentService, Capability, Department
 from .permissions import ensure_groups
@@ -58,6 +59,18 @@ def sync_agent(agent: AgentService, client: httpx.Client | None = None) -> str |
     finally:
         if own:
             client.close()
+
+    protocol = str(manifest.get("protocol_version", "1"))
+    if protocol != PROTOCOL_VERSION:
+        # Speaking another contract version: take its capabilities offline so nothing is
+        # dispatched to it (queued tasks wait) until one side is upgraded.
+        agent.capabilities.all().delete()
+        agent.last_error = (
+            f"Agent Contract v{protocol}, backend v{PROTOCOL_VERSION}: không giao task cho agent này."
+        )
+        agent.save(update_fields=["last_error"])
+        log.warning("%s: %s", agent.slug, agent.last_error)
+        return agent.last_error
 
     names = []
     for cap in manifest.get("capabilities", []):

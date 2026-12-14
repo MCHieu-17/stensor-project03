@@ -12,7 +12,7 @@ from marketing_planner.text import (
     truncate_at_word_boundary,
     truncate_for_display,
 )
-from stensor_contracts.video import ChapterOutline, PlanVariant
+from stensor_contracts.marketing.video import ChapterOutline, PlanVariant
 
 from .conftest import BASE_TEXT, valid_variant, with_chapter, words_text
 
