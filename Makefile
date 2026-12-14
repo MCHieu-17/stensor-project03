@@ -1,4 +1,4 @@
-.PHONY: db contracts setup dev up down test lint migrate import-legacy
+.PHONY: clean-cache db contracts setup dev up down test lint migrate import-legacy
 
 setup:            ## cài dependency Python + Node
 	uv sync --all-packages
@@ -12,6 +12,9 @@ up-gpu:           ## như trên, bật GPU cho TTS
 
 down:
 	docker compose down
+
+clean-cache:      ## xoá cache build Docker (ALL=1 để xoá hết)
+	scripts/clean-build-cache.sh $(if $(ALL),--all)
 
 db:               ## bật Postgres cho test + dev
 	docker compose up -d postgres
