@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "canvas": { "width": 1080, "height": 1920, "fps": 30 },
+  "export": {
+    "codec": "h264",
+    "crf": 20,
+    "audioBitrate": "192k",
+    "imageFormat": "jpeg",
+    "jpegQuality": 92
+  },
+  "brand": {
+    "wordmark": "stensor",
+    "sourcePrefix": "NGUỒN:"
+  },
+  "palette": {
+    "cream": "#F2EDE1",
+    "paper": "#FDFCF5",
+    "navy": "#10203A",
+    "coral": "#F55B2D",
+    "yellow": "#FAD13E",
+    "blue": "#2F6EBF",
+    "sky": "#CEE2FD",
+    "periwinkle": "#8DA0CD",
+    "periwinkleSoft": "#B7C4DF",
+    "teal": "#0E9C7C",
+    "red": "#E03B2F",
+    "muted": "#7E7D82",
+    "gridLine": "rgba(16, 32, 58, 0.055)",
+    "gridLineMajor": "rgba(16, 32, 58, 0.09)"
+  },
+  "typography": {
+    "caption": {
+      "family": "Be Vietnam Pro",
+      "weight": 800,
+      "sizes": [60, 54, 48, 44],
+      "lineHeight": 1.24,
+      "letterSpacing": "-0.012em"
+    },
+    "chapterLabel": {
+      "family": "IBM Plex Mono",
+      "weight": 500,
+      "size": 30,
+      "letterSpacing": "0.07em"
+    },
+    "source": {
+      "family": "IBM Plex Mono",
+      "weight": 400,
+      "size": 24,
+      "letterSpacing": "0.08em"
+    },
+    "wordmark": {
+      "family": "Poppins",
+      "weight": 600,
+      "size": 42,
+      "letterSpacing": "-0.025em"
+    },
+    "title": { "family": "Be Vietnam Pro", "weight": 800, "size": 62 },
+    "subtitle": { "family": "Be Vietnam Pro", "weight": 600, "size": 32 },
+    "mono": { "family": "IBM Plex Mono", "weight": 500 }
+  },
+  "layout": {
+    "safe": 64,
+    "headerTop": 70,
+    "headerHeight": 56,
+    "progressTop": 148,
+    "progressHeight": 18,
+    "contentTop": 216,
+    "contentBottom": 1216,
+    "captionTop": 1286,
+    "captionWidth": 952,
+    "captionRuleWidth": 6,
+    "captionRuleGap": 40,
+    "captionMaxHeight": 302,
+    "wordmarkRight": 64,
+    "wordmarkBottom": 48,
+    "sourceLeft": 64,
+    "sourceBottom": 58
+  },
+  "grid": { "size": 60, "majorEvery": 5, "lineWidth": 1 },
+  "timing": {
+    "leadSec": 0.35,
+    "tailSec": 0.6,
+    "captionDelaySec": 0.25,
+    "maxChapterSec": 28,
+    "minChapterSec": 8,
+    "wordsPerSecond": 2.45
+  },
+  "limits": {
+    "chaptersMin": 8,
+    "chaptersMax": 8,
+    "narrationWordsMin": 28,
+    "narrationWordsMax": 32,
+    "narrationWordsTotalMin": 224,
+    "narrationWordsTotalMax": 256,
+    "lastChapterWordsMin": 10,
+    "captionCharsMax": 210,
+    "postCaptionWordsMax": 45,
+    "postCaptionCharsMax": 320,
+    "angleCharsMax": 100,
+    "titleCharsMax": 100,
+    "hookCharsMax": 110,
+    "whyItWorksCharsMax": 280,
+    "visualIdeaCharsMax": 180,
+    "chapterLabelMax": 24,
+    "highlightsMin": 1,
+    "highlightsMax": 3,
+    "highlightCharsMax": 44,
+    "sourceCharsMax": 64,
+    "durationSecMin": 85,
+    "durationSecMax": 150,
+    "titleMax": 42
+  },
+  "illustrations": [
+    "person",
+    "person-thinking",
+    "robot-arm",
+    "car",
+    "gamepad",
+    "phone",
+    "globe",
+    "chip",
+    "lock",
+    "chat",
+    "comment",
+    "cloud",
+    "clock",
+    "mountain",
+    "sun",
+    "tree",
+    "ball-fall",
+    "database",
+    "document",
+    "play",
+    "spark",
+    "world-grid",
+    "cube",
+    "graph",
+    "check",
+    "cross"
+  ],
+  "voiceStyle": {
+    "pace": "147 từ/phút (như mẫu)",
+    "delivery": "giải thích rõ ràng, xuống giọng cuối câu, không lên giọng kiểu quảng cáo",
+    "englishTerms": "giữ nguyên tiếng Anh, đọc tự nhiên như người Việt nói tiếng Anh"
+  }
+}

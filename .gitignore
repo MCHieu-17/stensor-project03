@@ -1,0 +1,30 @@
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# python (TTS sidecar)
+__pycache__/
+*.py[cod]
+.venv/
+
+# runtime working data (plans, specs, tts cache, renders)
+data/*
+!data/.gitkeep
+
+# licensed background music (do not commit)
+assets/*
+!assets/.gitkeep
+!assets/README.md
+
+# secrets
+.env
+.env.local
+.env.*.local
+
+# os
+.DS_Store
+Thumbs.db
+desktop.ini
