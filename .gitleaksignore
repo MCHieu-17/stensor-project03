@@ -1,0 +1,3 @@
+# False positives only: expected SHA-256 cache keys in a test (not secrets).
+b5b9a13f33f4da0b56f7093629c48f9a9af8f51c:services/agents/marketing/producer/tests/test_voice_video.py:generic-api-key:28
+b5b9a13f33f4da0b56f7093629c48f9a9af8f51c:services/agents/marketing/producer/tests/test_voice_video.py:generic-api-key:32

@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python (lint + tests)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: stensor
+          POSTGRES_USER: stensor
+          POSTGRES_PASSWORD: stensor
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U stensor -d stensor"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_DB: stensor
+      POSTGRES_USER: stensor
+      POSTGRES_PASSWORD: stensor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install workspace
+        run: uv sync --all-packages --frozen
+      - name: Ruff
+        run: uv run ruff check .
+      - name: Shared packages
+        run: uv run --all-packages pytest -q packages
+      - name: Agents (one process per agent)
+        run: |
+          for d in services/agents/*/*/; do
+            uv run --all-packages pytest -q "$d" || [ $? -eq 5 ] || exit 1
+          done
+      - name: Backend
+        working-directory: apps/backend
+        run: |
+          uv run --all-packages python manage.py makemigrations --check --dry-run
+          uv run --all-packages pytest -q
+
+  node:
+    name: TypeScript (typecheck + renderer tests + contracts drift)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck --workspaces --if-present
+      - name: Renderer tests
+        run: npm test --workspace @stensor/renderer
+      - name: Generated contracts are up to date
+        run: |
+          uv sync --all-packages --frozen
+          uv run --all-packages python scripts/gen_contracts.py
+          git diff --exit-code packages/contracts/generated \
+            || (echo "::error::Run 'make contracts' and commit the result." && exit 1)
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks (full history)
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:v8.30.1 \
+            git /repo --redact --no-banner --exit-code 1 --gitleaks-ignore-path /repo/.gitleaksignore
+
+# Not in CI: the TTS tests need the ~12 GB stensor-tts image (run `make test-tts` locally).

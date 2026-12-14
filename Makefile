@@ -1,4 +1,4 @@
-.PHONY: help check-env secrets clean-cache test-tts db contracts setup up up-gpu down test lint migrate import-legacy
+.PHONY: help check-env secrets scan-secrets clean-cache test-tts db contracts setup up up-gpu down test lint migrate import-legacy
 
 # Postgres credentials etc. come from .env (read by uv, never echoed).
 UV_RUN = uv run --all-packages $(if $(wildcard .env),--env-file $(CURDIR)/.env)
@@ -41,6 +41,10 @@ test: db          ## pytest toàn workspace
 test-tts:         ## test của TTS tool (chạy trong image stensor-tts, cần build trước)
 	docker run --rm --entrypoint sh -v "$(CURDIR)/services/tools/tts/tests:/srv/tests:ro" \
 	  -e PYTHONDONTWRITEBYTECODE=1 stensor-tts:latest -c 'cd /srv && python -m unittest discover -s tests -p "test_*.py"'
+
+scan-secrets:     ## quét secret trong toàn bộ lịch sử git (gitleaks, giá trị được che)
+	docker run --rm -v "$(CURDIR):/repo:ro" zricethezav/gitleaks:v8.30.1 \
+	  git /repo --redact --no-banner --exit-code 1 --gitleaks-ignore-path /repo/.gitleaksignore
 
 lint:             ## ruff + typecheck TypeScript
 	uv run ruff check .
