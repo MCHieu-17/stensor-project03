@@ -357,11 +357,13 @@ def delete_project(project_id: str) -> list[str]:
     if workflow:
         workflow.delete()  # cascades review gates; tasks keep history (SET_NULL)
 
-    removed = []
-    for name in accepted:
-        target = storage.path("accepted", name)
-        if target.is_dir():
+    folders = [storage.path("accepted", name) for name in accepted]
+    removed = [target.name for target in folders if target.is_dir()]
+    folders.append(storage.path("projects", project_id))
+
+    def remove_files() -> None:  # only once the rows are really gone
+        for target in folders:
             shutil.rmtree(target, ignore_errors=True)
-            removed.append(name)
-    shutil.rmtree(storage.path("projects", project_id), ignore_errors=True)
+
+    transaction.on_commit(remove_files)
     return removed

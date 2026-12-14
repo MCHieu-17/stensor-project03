@@ -22,7 +22,6 @@ x-backend: &backend
     POSTGRES_DB: "${POSTGRES_DB:-stensor}"
     POSTGRES_USER: "${POSTGRES_USER:-stensor}"
     POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-stensor}"
-    DJANGO_ALLOWED_HOSTS: "*"
     BACKEND_INTERNAL_URL: http://backend:8000
     PLANNER_URL: http://planner:8000
     PRODUCER_URL: http://producer:8000
@@ -63,8 +62,16 @@ services:
       timeout: 5s
       retries: 10
 
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["python", "manage.py", "migrate", "--noinput"]
+
   backend:
     <<: *backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:

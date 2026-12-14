@@ -1,5 +1,8 @@
 .PHONY: help clean-cache db contracts setup up up-gpu down test lint migrate import-legacy
 
+# Postgres credentials etc. come from .env (read by uv, never echoed).
+UV_RUN = uv run --all-packages $(if $(wildcard .env),--env-file $(CURDIR)/.env)
+
 help:             ## liệt kê các lệnh
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | column -t -s "$$(printf '\t')"
 
@@ -26,7 +29,7 @@ db:               ## bật Postgres cho test + dev
 test: db          ## pytest toàn workspace
 	uv run --all-packages pytest packages -q
 	for d in services/agents/marketing/*/; do (cd $$d && uv run --all-packages pytest -q || [ $$? -eq 5 ]) || exit 1; done
-	cd apps/backend && uv run --all-packages pytest -q
+	cd apps/backend && $(UV_RUN) pytest -q
 	npm test --workspace @stensor/renderer   # RENDER_E2E=1 để render thật (cần Chrome)
 
 lint:             ## ruff + typecheck TypeScript
@@ -34,10 +37,10 @@ lint:             ## ruff + typecheck TypeScript
 	npm run typecheck --workspaces --if-present
 
 migrate:          ## chạy migration Django (local)
-	cd apps/backend && uv run --all-packages python manage.py migrate
+	cd apps/backend && $(UV_RUN) python manage.py migrate
 
 import-legacy:    ## nhập dữ liệu JSON cũ vào Postgres (ARGS="--data-dir … --videos-dir …")
-	cd apps/backend && uv run --all-packages python manage.py import_legacy $(ARGS)
+	cd apps/backend && $(UV_RUN) python manage.py import_legacy $(ARGS)
 
 contracts:        ## sinh JSON Schema + TS types từ pydantic contracts
 	uv run --all-packages python scripts/gen_contracts.py

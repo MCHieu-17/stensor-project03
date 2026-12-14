@@ -240,7 +240,9 @@ def test_stale_events_from_superseded_task_are_ignored(api, agents, storage_root
     assert post.task_id != old.id and post.status == "queued"
 
 
-def test_delete_project_removes_files_unless_active(api, agents, storage_root):
+def test_delete_project_removes_files_unless_active(
+    api, agents, storage_root, django_capture_on_commit_callbacks
+):
     pid, post = _ready_post(api, storage_root)
     api.post(
         f"/api/v1/marketing/projects/{pid}/posts/{post.id}/review",
@@ -249,7 +251,8 @@ def test_delete_project_removes_files_unless_active(api, agents, storage_root):
     )
     post.refresh_from_db()
     assert (storage_root / "accepted" / post.accepted_dir).is_dir()
-    assert api.delete(f"/api/v1/marketing/projects/{pid}").status_code == 200
+    with django_capture_on_commit_callbacks(execute=True):
+        assert api.delete(f"/api/v1/marketing/projects/{pid}").status_code == 200
     assert not (storage_root / "accepted" / post.accepted_dir).exists()
     assert not (storage_root / "projects" / pid).exists()
     assert not Project.objects.filter(pk=pid).exists()

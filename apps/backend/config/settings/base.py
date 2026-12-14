@@ -3,6 +3,8 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parents[2]
 STORAGE_ROOT = Path(os.environ.get("STORAGE_ROOT", BASE_DIR.parents[1] / "storage"))
 
@@ -11,10 +13,23 @@ def env_bool(name: str, default: bool = False) -> bool:
     return os.environ.get(name, str(default)).strip().lower() in {"1", "true", "yes", "on"}
 
 
+# Values that only exist so a fresh checkout runs locally; production refuses them.
+PLACEHOLDER_SECRETS = {"", "change-me", "dev-only-change-me", "dev-internal-token"}
+
+
+def require_secret(name: str, value: str, min_length: int = 24) -> None:
+    """Fail fast (production) when a secret is missing, a placeholder or too short."""
+    if value.strip() in PLACEHOLDER_SECRETS or len(value.strip()) < min_length:
+        raise ImproperlyConfigured(
+            f"{name} chưa được đặt hoặc còn giá trị mẫu (cần >= {min_length} ký tự). "
+            "Chạy scripts/gen-secrets.sh rồi dán vào .env."
+        )
+
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-change-me")
 DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = [
-    h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h
+    h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,backend").split(",") if h
 ]
 
 INSTALLED_APPS = [
