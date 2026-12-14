@@ -3,8 +3,10 @@ node_modules/
 .next/
 out/
 dist/
+build/
 *.tsbuildinfo
 next-env.d.ts
+.turbo/
 
 # --- python ---
 __pycache__/
@@ -14,6 +16,10 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 *.egg-info/
+.coverage
+.coverage.*
+htmlcov/
+coverage/
 
 apps/backend/staticfiles/
 
@@ -21,6 +27,18 @@ apps/backend/staticfiles/
 storage/*
 !storage/.gitkeep
 data/
+*.sqlite3
+*.log
+logs/
+
+# Media never belongs in git (samples go to storage/samples/). Renderer fonts are tracked.
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
 
 # --- documentation is local-only by request (do not push) ---
 docs/
@@ -29,6 +47,10 @@ docs/
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+.claude/settings.local.json
 
 # --- os / editor ---
 .DS_Store

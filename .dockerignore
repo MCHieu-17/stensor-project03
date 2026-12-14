@@ -1,11 +1,22 @@
+# Build context is the repository root for most images: keep it small and secret-free.
 .git
-.venv
-node_modules
+.github
+**/.venv
 **/node_modules
 **/.next
 **/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/*.tsbuildinfo
+**/next-env.d.ts
+**/*.log
+# tests run from the workspace, never ship in images
+**/tests
 storage
 data
 docs
+videos
 .env
 .env.*
+!.env.example

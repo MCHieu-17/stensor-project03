@@ -258,7 +258,7 @@ export function FormatsView({
     await run("scan", async () => {
       await api(`${MARKETING}/formats/samples/scan`, { method: "POST" });
       await refresh();
-      setNotice("Đã quét thư mục videos/.");
+      setNotice("Đã quét thư mục storage/samples/.");
     });
   }
 
@@ -273,8 +273,8 @@ export function FormatsView({
     if (
       !window.confirm(
         removeFile
-          ? `Xoá "${sample.fileName}" khỏi thư viện và xoá luôn tệp trong videos/?`
-          : `Bỏ "${sample.fileName}" khỏi thư viện? Tệp trong videos/ vẫn được giữ.`,
+          ? `Xoá "${sample.fileName}" khỏi thư viện và xoá luôn tệp trong storage/samples/?`
+          : `Bỏ "${sample.fileName}" khỏi thư viện? Tệp trong storage/samples/ vẫn được giữ.`,
       )
     ) {
       return;
@@ -341,7 +341,7 @@ export function FormatsView({
           <div>
             <h2>Video mẫu</h2>
             <p className="lede" style={{ marginTop: 4 }}>
-              Video trong thư mục <span className="mono">videos/</span> hoặc tải lên tại đây.
+              Video trong thư mục <span className="mono">storage/samples/</span> hoặc tải lên tại đây.
               Mẫu được đọc trên máy; một vài khung hình được gửi tới dịch vụ AI để đọc bố cục.
             </p>
           </div>
@@ -365,7 +365,7 @@ export function FormatsView({
               {busy === "upload" ? "Đang tải lên…" : "Thêm video mẫu"}
             </button>
             <button className="btn" disabled={Boolean(busy)} onClick={() => void scan()}>
-              {busy === "scan" ? "Đang quét…" : "Quét thư mục videos"}
+              {busy === "scan" ? "Đang quét…" : "Quét thư mục mẫu"}
             </button>
           </div>
         </div>

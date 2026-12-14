@@ -1,4 +1,8 @@
-.PHONY: clean-cache db contracts setup dev up down test lint migrate import-legacy
+.PHONY: help clean-cache db contracts setup up up-gpu down test lint migrate import-legacy
+
+help:             ## liệt kê các lệnh
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | column -t -s "$$(printf '\t')"
+
 
 setup:            ## cài dependency Python + Node
 	uv sync --all-packages
@@ -10,7 +14,7 @@ up:               ## chạy toàn bộ stack bằng Docker (CPU)
 up-gpu:           ## như trên, bật GPU cho TTS
 	docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 
-down:
+down:             ## dừng stack
 	docker compose down
 
 clean-cache:      ## xoá cache build Docker (ALL=1 để xoá hết)
@@ -25,15 +29,15 @@ test: db          ## pytest toàn workspace
 	cd apps/backend && uv run --all-packages pytest -q
 	npm test --workspace @stensor/renderer   # RENDER_E2E=1 để render thật (cần Chrome)
 
-lint:
+lint:             ## ruff + typecheck TypeScript
 	uv run ruff check .
 	npm run typecheck --workspaces --if-present
 
-migrate:
+migrate:          ## chạy migration Django (local)
 	cd apps/backend && uv run --all-packages python manage.py migrate
 
-import-legacy:     ## nhập dữ liệu JSON cũ (data/) vào Postgres
-	cd apps/backend && uv run --all-packages python manage.py import_legacy
+import-legacy:    ## nhập dữ liệu JSON cũ vào Postgres (ARGS="--data-dir … --videos-dir …")
+	cd apps/backend && uv run --all-packages python manage.py import_legacy $(ARGS)
 
 contracts:        ## sinh JSON Schema + TS types từ pydantic contracts
 	uv run --all-packages python scripts/gen_contracts.py
