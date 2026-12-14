@@ -6,7 +6,12 @@ import sys
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
-GOOD = {"DJANGO_SECRET_KEY": "k" * 40, "INTERNAL_TOKEN": "t" * 32}
+GOOD = {
+    "DJANGO_SECRET_KEY": "k" * 40,
+    "PLANNER_TOKEN": "p" * 32,
+    "PRODUCER_TOKEN": "q" * 32,
+    "TTS_TOKEN": "s" * 32,
+}
 
 
 def _load_prod(**env: str) -> subprocess.CompletedProcess:
@@ -28,8 +33,9 @@ def test_prod_settings_refuse_placeholders():
     for name, bad in [
         ("DJANGO_SECRET_KEY", "change-me"),
         ("DJANGO_SECRET_KEY", ""),
-        ("INTERNAL_TOKEN", "dev-internal-token"),
-        ("INTERNAL_TOKEN", "short"),
+        ("PLANNER_TOKEN", "dev-internal-token"),
+        ("PRODUCER_TOKEN", "short"),
+        ("TTS_TOKEN", ""),
     ]:
         result = _load_prod(**{**GOOD, name: bad})
         assert result.returncode != 0 and name in result.stderr, (name, bad)

@@ -1,4 +1,4 @@
-.PHONY: help clean-cache db contracts setup up up-gpu down test lint migrate import-legacy
+.PHONY: help check-env secrets clean-cache db contracts setup up up-gpu down test lint migrate import-legacy
 
 # Postgres credentials etc. come from .env (read by uv, never echoed).
 UV_RUN = uv run --all-packages $(if $(wildcard .env),--env-file $(CURDIR)/.env)
@@ -11,10 +11,16 @@ setup:            ## cài dependency Python + Node
 	uv sync --all-packages
 	npm install --no-audit --no-fund
 
-up:               ## chạy toàn bộ stack bằng Docker (CPU)
+check-env:        ## kiểm tra .env đủ secret (chỉ in tên biến thiếu)
+	@scripts/check-env.sh
+
+secrets:          ## in secret mới để dán vào .env
+	@scripts/gen-secrets.sh
+
+up: check-env     ## chạy toàn bộ stack bằng Docker (CPU)
 	docker compose up --build
 
-up-gpu:           ## như trên, bật GPU cho TTS
+up-gpu: check-env ## như trên, bật GPU cho TTS
 	docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 
 down:             ## dừng stack

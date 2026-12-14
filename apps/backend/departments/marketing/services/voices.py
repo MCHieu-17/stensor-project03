@@ -7,6 +7,10 @@ from django.conf import settings
 from ..models import VoiceSetting
 
 
+def _auth() -> dict[str, str]:
+    return {"Authorization": f"Bearer {settings.TTS_TOKEN}"}
+
+
 def get_setting() -> dict:
     return VoiceSetting.current().snapshot()
 
@@ -38,7 +42,7 @@ def _find(catalog: dict, engine: str, voice: str) -> dict | None:
 def fetch_catalog() -> dict | None:
     """Engines + voices from the TTS tool, or ``None`` when it is offline."""
     try:
-        response = httpx.get(f"{settings.TTS_URL}/engines", timeout=30)
+        response = httpx.get(f"{settings.TTS_URL}/engines", headers=_auth(), timeout=30)
         response.raise_for_status()
         return response.json()
     except (httpx.HTTPError, ValueError):
@@ -55,7 +59,7 @@ def preview_wav(engine: str, voice: str | None, text: str | None, speed: float) 
                 "speed": speed,
                 **({"text": text} if text else {}),
             },
-            headers={"Accept": "audio/wav"},
+            headers={"Accept": "audio/wav", **_auth()},
             timeout=600,
         )
     except httpx.HTTPError as exc:

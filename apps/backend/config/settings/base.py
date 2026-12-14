@@ -102,16 +102,35 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
 
-# Shared secret for service-to-service calls (agents -> backend callbacks).
-INTERNAL_TOKEN = os.environ.get("INTERNAL_TOKEN", "dev-internal-token")
+# --- service identity ------------------------------------------------------------------------
+# Every service has its own bearer token (never one shared secret): the backend uses an agent's
+# token to call it, and accepts an agent's callbacks only for tasks of that agent's capabilities.
+DEV_SERVICE_TOKEN = "dev-internal-token"  # local runs only; production refuses it
+
+
+def agent_service(department: str, url_env: str, default_url: str, token_env: str) -> dict:
+    return {
+        "department": department,
+        "url": os.environ.get(url_env, default_url),
+        "token": os.environ.get(token_env, DEV_SERVICE_TOKEN),
+        "token_env": token_env,  # named in configuration errors
+    }
+
 
 # --- agents / orchestrator -------------------------------------------------------------------
-# slug -> (department, base_url). Extend this (or add rows in the admin) to register new agents.
+# slug -> department, base URL and token. Add an entry per agent service (department rows and
+# capabilities are created from it by `sync_agents`).
 AGENT_SERVICES = {
-    "marketing-planner": ("marketing", os.environ.get("PLANNER_URL", "http://planner:8000")),
-    "marketing-producer": ("marketing", os.environ.get("PRODUCER_URL", "http://producer:8000")),
+    "marketing-planner": agent_service(
+        "marketing", "PLANNER_URL", "http://planner:8000", "PLANNER_TOKEN"
+    ),
+    "marketing-producer": agent_service(
+        "marketing", "PRODUCER_URL", "http://producer:8000", "PRODUCER_TOKEN"
+    ),
 }
+# Tools the backend queries directly (catalog/preview only; heavy work goes through agents).
 TTS_URL = os.environ.get("TTS_URL", "http://tts:8000")
+TTS_TOKEN = os.environ.get("TTS_TOKEN", DEV_SERVICE_TOKEN)
 # Where agents POST task events (must be reachable from the agent containers).
 BACKEND_INTERNAL_URL = os.environ.get("BACKEND_INTERNAL_URL", "http://backend:8000")
 TASK_STALE_SECONDS = int(os.environ.get("TASK_STALE_SECONDS", "90"))

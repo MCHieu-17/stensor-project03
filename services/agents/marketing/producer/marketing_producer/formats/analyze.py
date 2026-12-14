@@ -45,6 +45,7 @@ async def _transcribe(deps: Deps, wav: bytes) -> dict:
     res = await deps.http.post(
         f"{deps.settings.tts_url}/transcribe",
         json={"audioBase64": base64.b64encode(wav).decode(), "language": "vi"},
+        headers={"Authorization": f"Bearer {deps.settings.tts_token}"},
         timeout=240,
     )
     if res.status_code >= 400:

@@ -1,23 +1,38 @@
 name: stensor
 
-x-service: &service
-  restart: unless-stopped
-  env_file:
-    - path: .env
-      required: false
-  environment: &service-env
-    TZ: Asia/Ho_Chi_Minh
-    INTERNAL_TOKEN: "${INTERNAL_TOKEN:-dev-internal-token}"
-    STORAGE_ROOT: /storage
+# Each service receives only the variables it needs (no shared env_file): a compromised agent
+# cannot read the other services' tokens or API keys. A bare `NAME:` passes NAME through from
+# .env / the shell when it is set, and leaves it unset otherwise (the service default applies).
+# Secrets are required: every service refuses to start with a missing or placeholder token
+# (REQUIRE_SECRETS). Generate them with scripts/gen-secrets.sh; `make check-env` lists gaps.
+
+x-common-env: &common-env
+  TZ: Asia/Ho_Chi_Minh
+  STORAGE_ROOT: /storage
+  REQUIRE_SECRETS: "1"
+
+x-agent-env: &agent-env
+  <<: *common-env
+  EVENT_TIMEOUT_SEC:
+  MAX_FINISHED_TASKS:
+  MOCK_AGENTS:
+  OPENAI_API_KEY:
+  OPENAI_BASE_URL:
+  OPENAI_MODEL:
+  OPENAI_JSON_MODE:
+  OPENAI_TIMEOUT_MS:
 
 x-backend: &backend
-  <<: *service
+  restart: unless-stopped
   build:
     context: .
     dockerfile: apps/backend/Dockerfile
   image: stensor-backend:latest
   environment:
-    <<: *service-env
+    <<: *common-env
+    DJANGO_SECRET_KEY: "${DJANGO_SECRET_KEY:-}"
+    DJANGO_ALLOWED_HOSTS:
+    DJANGO_SECURE_COOKIES:
     POSTGRES_HOST: postgres
     POSTGRES_DB: "${POSTGRES_DB:-stensor}"
     POSTGRES_USER: "${POSTGRES_USER:-stensor}"
@@ -26,7 +41,13 @@ x-backend: &backend
     PLANNER_URL: http://planner:8000
     PRODUCER_URL: http://producer:8000
     TTS_URL: http://tts:8000
-    SAMPLE_MAX_MB: "${SAMPLE_MAX_MB:-300}"
+    PLANNER_TOKEN: "${PLANNER_TOKEN:-}"
+    PRODUCER_TOKEN: "${PRODUCER_TOKEN:-}"
+    TTS_TOKEN: "${TTS_TOKEN:-}"
+    TASK_STALE_SECONDS:
+    TASK_MAX_ATTEMPTS:
+    ORCHESTRATOR_TICK_SECONDS:
+    SAMPLE_MAX_MB:
   volumes:
     - ./storage:/storage
   depends_on:
@@ -34,7 +55,10 @@ x-backend: &backend
       condition: service_healthy
 
 x-agent: &agent
-  <<: *service
+  restart: unless-stopped
+  build:
+    context: .
+    dockerfile: services/agents/Dockerfile
   volumes:
     - ./storage:/storage
   healthcheck:
@@ -112,6 +136,20 @@ services:
         APP_DIR: services/agents/marketing/planner
         MODULE: marketing_planner
     image: stensor-marketing-planner:latest
+    environment:
+      <<: *agent-env
+      INTERNAL_TOKEN: "${PLANNER_TOKEN:-}"
+      SEARCH_PROVIDER:
+      TAVILY_API_KEY:
+      TAVILY_SEARCH_DEPTH:
+      TAVILY_MAX_RESULTS:
+      RESEARCH_TIMEOUT_MS:
+      RESEARCH_MODE:
+      RESEARCH_MAX_SEARCHES:
+      RESEARCH_DAILY_CREDIT_LIMIT:
+      RESEARCH_CACHE_TTL_HOURS:
+      RESEARCH_NEWS_CACHE_TTL_HOURS:
+      RESEARCH_EXCLUDE_DOMAINS:
 
   producer:
     <<: *agent
@@ -124,18 +162,43 @@ services:
         MODULE: marketing_producer
     image: stensor-marketing-producer:latest
     environment:
+      <<: *agent-env
+      INTERNAL_TOKEN: "${PRODUCER_TOKEN:-}"
       RENDERER_URL: http://renderer:8000
+      RENDERER_TOKEN: "${RENDERER_TOKEN:-}"
       TTS_URL: http://tts:8000
+      TTS_TOKEN: "${TTS_TOKEN:-}"
+      MOCK_TTS:
+      MOCK_TTS_SECONDS:
+      LOCAL_TTS_TIMEOUT_MS:
+      TTS_OVERRIDES:
+      ELEVENLABS_API_KEY:
+      ELEVENLABS_VOICE_ID:
+      ELEVENLABS_MODEL:
+      ELEVENLABS_OUTPUT_FORMAT:
+      ELEVENLABS_STABILITY:
+      ELEVENLABS_SIMILARITY:
+      ELEVENLABS_STYLE:
+      ELEVENLABS_SPEED:
+      BGM_FILE:
+      BGM_VOLUME:
+      BRAND_NAME:
+      FORMAT_VISION:
     depends_on:
       - renderer
       - tts
 
   renderer:
-    <<: *service
     build:
       context: .
       dockerfile: services/tools/renderer/Dockerfile
     image: stensor-renderer:latest
+    restart: unless-stopped
+    environment:
+      <<: *common-env
+      INTERNAL_TOKEN: "${RENDERER_TOKEN:-}"
+      RENDER_CONCURRENCY:
+      RENDER_PARALLEL:
     volumes:
       - ./storage:/storage
     shm_size: "4gb"
@@ -156,8 +219,12 @@ services:
     image: stensor-tts:latest
     restart: unless-stopped
     environment:
+      TZ: Asia/Ho_Chi_Minh
+      REQUIRE_SECRETS: "1"
+      INTERNAL_TOKEN: "${TTS_TOKEN:-}"
       MODELS_DIR: /models
       HF_HOME: /models/hf
+      LOG_LEVEL:
       TTS_ENGINES: "${TTS_ENGINES:-vieneu,zerotts,omnivoice}"
       TTS_PREWARM: "${TTS_PREWARM:-block}"
       TTS_ENGINE: "${TTS_ENGINE:-vieneu}"
@@ -166,8 +233,14 @@ services:
       WHISPER_MODEL: "${WHISPER_MODEL:-small}"
       WHISPER_DEVICE: "${WHISPER_DEVICE:-cpu}"
       WHISPER_COMPUTE: "${WHISPER_COMPUTE:-int8}"
+      WHISPER_LANGUAGE:
+      OMNIVOICE_MODEL:
+      OMNIVOICE_STEPS:
+      OMNIVOICE_ALLOW_CPU:
+      VIENEU_PRECISION:
+      ZEROTTS_MODEL:
+      TTS_PREVIEW_FORCE:
       OMNIVOICE_COMMERCIAL_ACK: "${OMNIVOICE_COMMERCIAL_ACK:-0}"
-      TZ: Asia/Ho_Chi_Minh
     ports:
       - "127.0.0.1:8100:8000"
     volumes:

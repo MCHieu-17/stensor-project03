@@ -104,7 +104,7 @@ class Orchestrator:
             "storage_prefix": task.storage_prefix,
         }
         try:
-            self.client.submit(capability.agent.base_url, envelope)
+            self.client.submit(capability.agent, envelope)
         except AgentRejected as exc:
             self._fail(task, "rejected", str(exc))
         except AgentUnavailable as exc:
@@ -148,7 +148,7 @@ class Orchestrator:
             if capability is None:
                 continue
             try:
-                self.client.cancel(capability.agent.base_url, str(task.id))
+                self.client.cancel(capability.agent, str(task.id))
                 TaskRun.objects.filter(pk=task.pk).update(cancel_sent=True)
                 count += 1
             except AgentUnavailable:
@@ -168,7 +168,7 @@ class Orchestrator:
             if capability is None:
                 continue
             try:
-                state = self.client.get(capability.agent.base_url, str(task.id))
+                state = self.client.get(capability.agent, str(task.id))
             except AgentUnavailable:
                 # Agent down: give it five stale periods before re-dispatching elsewhere.
                 if task.heartbeat_at < timezone.now() - 5 * timedelta(

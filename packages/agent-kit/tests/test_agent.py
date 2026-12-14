@@ -94,3 +94,32 @@ async def test_concurrency_limit_per_capability(client):
 
 def test_auth_header_constant():
     assert AUTH["Authorization"] == "Bearer test-token"
+
+
+def test_settings_refuse_weak_tokens_when_secrets_are_required():
+    import pytest
+    from pydantic import ValidationError
+    from stensor_agent_kit import AgentSettings
+
+    assert AgentSettings(internal_token="dev-internal-token").internal_token  # local dev is fine
+    for weak in ["dev-internal-token", "change-me", "short"]:
+        with pytest.raises(ValidationError, match="INTERNAL_TOKEN"):
+            AgentSettings(internal_token=weak, require_secrets=True)
+    assert AgentSettings(internal_token="x" * 32, require_secrets=True)
+
+
+def test_get_settings_error_never_echoes_the_token(monkeypatch):
+    import pytest
+    from stensor_agent_kit import settings as mod
+
+    monkeypatch.setenv("INTERNAL_TOKEN", "secret-but-too-short")
+    monkeypatch.setenv("REQUIRE_SECRETS", "1")
+    mod.get_settings.cache_clear()
+    try:
+        with pytest.raises(RuntimeError) as info:
+            mod.get_settings()
+        assert "INTERNAL_TOKEN" in str(info.value)
+        assert "secret-but-too-short" not in str(info.value)
+        assert info.value.__cause__ is None and info.value.__suppress_context__
+    finally:
+        mod.get_settings.cache_clear()

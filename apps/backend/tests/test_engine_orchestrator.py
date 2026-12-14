@@ -38,18 +38,33 @@ def test_apply_event_lifecycle_and_idempotency():
     assert [t for _, t in SEEN] == ["progress", "succeeded"]
 
 
-def test_internal_events_endpoint_requires_token(client, settings):
-    task = make_task()
+def test_internal_events_endpoint_requires_the_owning_agents_token(
+    client, agents, service_tokens
+):
+    task = make_task("marketing.plan")  # owned by the planner
     url = f"/internal/v1/tasks/{task.id}/events"
     body = {"type": "progress", "progress": 0.5}
-    assert client.post(url, body, content_type="application/json").status_code == 401
-    ok = client.post(
-        url, body, content_type="application/json",
-        HTTP_AUTHORIZATION=f"Bearer {settings.INTERNAL_TOKEN}",
-    )  # fmt: skip
-    assert ok.status_code == 204
+
+    def post(token=None):
+        auth = {"HTTP_AUTHORIZATION": f"Bearer {token}"} if token else {}
+        return client.post(url, body, content_type="application/json", **auth).status_code
+
+    assert post() == 401
+    assert post("dev-internal-token") == 401
+    assert post(service_tokens["producer"]) == 403  # valid service, wrong task owner
+    assert post(service_tokens["planner"]) == 204
     task.refresh_from_db()
     assert task.progress == 0.5
+
+
+def test_orchestrator_calls_each_agent_with_its_own_token(orchestrator, fake_agents, service_tokens):
+    make_task("marketing.plan")
+    make_task("marketing.produce_video")
+    orchestrator.tick()
+    assert sorted(fake_agents.tokens) == [
+        ("planner", f"Bearer {service_tokens['planner']}"),
+        ("producer", f"Bearer {service_tokens['producer']}"),
+    ]
 
 
 def test_dispatch_respects_capability_concurrency(orchestrator, fake_agents):

@@ -9,6 +9,18 @@ from stensor_contracts import TaskEvent
 from workflows import engine
 from workflows.agent_client import AgentClient
 
+TOKENS = {"planner": "planner-token-0123456789abcdef", "producer": "producer-token-0123456789abcdef"}
+
+
+@pytest.fixture(autouse=True)
+def service_tokens(settings):
+    """Each fake agent gets its own token, like in production."""
+    settings.AGENT_SERVICES = {
+        slug: {"department": "marketing", "url": f"http://{slug}", "token": token, "token_env": "X"}
+        for slug, token in TOKENS.items()
+    }
+    return TOKENS
+
 
 @pytest.fixture(autouse=True)
 def storage_root(settings, tmp_path):
@@ -81,9 +93,11 @@ class FakeAgents:
         self.cancelled: list[str] = []
         self.known: dict[str, dict] = {}
         self.fail_with: int | None = None  # status code to answer submits with
+        self.tokens: list[tuple[str, str | None]] = []  # (host, Authorization) per request
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
+        self.tokens.append((request.url.host, request.headers.get("Authorization")))
         if request.method == "POST" and path == "/v1/tasks":
             if self.fail_with:
                 return httpx.Response(self.fail_with, text="boom")
@@ -118,4 +132,4 @@ def fake_agents():
 def orchestrator(agents, fake_agents):
     from workflows.orchestrator import Orchestrator
 
-    return Orchestrator(AgentClient(token="t", transport=httpx.MockTransport(fake_agents)))
+    return Orchestrator(AgentClient(transport=httpx.MockTransport(fake_agents)))

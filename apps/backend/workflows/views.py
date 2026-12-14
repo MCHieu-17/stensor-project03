@@ -1,7 +1,6 @@
-import secrets
-
 from core.errors import DomainError, NotFoundError
-from django.conf import settings
+from org.models import Capability
+from org.registry import agent_for_token
 from pydantic import ValidationError
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import AllowAny
@@ -16,11 +15,21 @@ from .models import ReviewGate, TaskRun
 @authentication_classes([])
 @permission_classes([AllowAny])
 def task_event(request, task_id):
-    """Internal endpoint agents call back (service token, not a user session)."""
-    expected = f"Bearer {settings.INTERNAL_TOKEN}"
-    given = request.headers.get("Authorization", "")
-    if not secrets.compare_digest(given, expected):
-        return Response({"error": "invalid internal token"}, status=401)
+    """Internal endpoint agents call back (service token, not a user session).
+
+    The caller must be the agent that owns the task's capability: one agent's token cannot
+    report on another agent's tasks.
+    """
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    caller = agent_for_token(token) if scheme == "Bearer" else None
+    if caller is None:
+        return Response({"error": "invalid service token"}, status=401)
+    capability = TaskRun.objects.filter(pk=task_id).values_list("capability", flat=True).first()
+    if capability is None:
+        raise NotFoundError("unknown task")
+    owner = Capability.objects.filter(name=capability).values_list("agent_id", flat=True).first()
+    if owner != caller:
+        return Response({"error": "task belongs to another service"}, status=403)
     try:
         event = TaskEvent.model_validate({**request.data, "task_id": str(task_id)})
     except ValidationError as exc:

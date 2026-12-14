@@ -4,13 +4,15 @@ import base64
 import io
 import logging
 import os
+import secrets
 import threading
 from contextlib import asynccontextmanager
 from typing import Any, Dict, Optional
 
 import numpy as np
 import soundfile as sf
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import __version__, align, previews
@@ -57,6 +59,31 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="stensor TTS sidecar", version=__version__, lifespan=lifespan)
 registry = Registry()
+
+# This tool's own service token (TTS_TOKEN in .env, given to the container as INTERNAL_TOKEN).
+# Only callers that were handed it (backend, producer) may use the tool.
+def _service_token() -> str:
+    token = (os.getenv("INTERNAL_TOKEN") or "").strip() or "dev-internal-token"
+    weak = token in {"change-me", "dev-internal-token"} or len(token) < 24
+    if weak and os.getenv("REQUIRE_SECRETS") == "1":
+        raise RuntimeError(
+            "INTERNAL_TOKEN của TTS chưa được đặt hoặc còn giá trị mẫu (cần >= 24 ký tự). "
+            "Chạy scripts/gen-secrets.sh rồi dán TTS_TOKEN vào .env."
+        )
+    return token
+
+
+SERVICE_TOKEN = _service_token()
+OPEN_PATHS = {"/health", "/manifest"}
+
+
+@app.middleware("http")
+async def require_service_token(request: Request, call_next):
+    if request.url.path not in OPEN_PATHS:
+        given = request.headers.get("authorization", "").encode()
+        if not secrets.compare_digest(given, f"Bearer {SERVICE_TOKEN}".encode()):
+            return JSONResponse({"detail": "invalid service token"}, status_code=401)
+    return await call_next(request)
 
 
 class PreviewRequest(BaseModel):

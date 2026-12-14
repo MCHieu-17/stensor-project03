@@ -239,6 +239,7 @@ class Synthesizer:
                     "speed": voice.speed,
                     "align": True,
                 },
+                headers={"Authorization": f"Bearer {self.s.tts_token}"},
                 timeout=timeout,
             )
             if res.status_code >= 400:

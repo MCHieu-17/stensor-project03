@@ -1,6 +1,7 @@
 """Agent registry: bootstrap services from settings and mirror their manifests."""
 
 import logging
+import secrets
 
 import httpx
 from django.conf import settings
@@ -11,15 +12,31 @@ from .models import AgentService, Capability, Department
 log = logging.getLogger(__name__)
 
 
+def agent_token(slug: str) -> str:
+    """Bearer token of an agent service (from settings; secrets never live in the database)."""
+    return settings.AGENT_SERVICES.get(slug, {}).get("token", "")
+
+
+def agent_for_token(token: str) -> str | None:
+    """Slug of the agent that owns ``token``, compared in constant time; ``None`` if unknown."""
+    found = None
+    for slug, config in settings.AGENT_SERVICES.items():
+        expected = config.get("token", "")
+        if expected and secrets.compare_digest(token.encode(), expected.encode()):
+            found = slug
+    return found
+
+
 def ensure_configured_agents() -> list[AgentService]:
-    """Create/refresh the services declared in ``settings.AGENT_SERVICES`` (slug -> dept, url)."""
+    """Create/refresh the services declared in ``settings.AGENT_SERVICES``."""
     agents = []
-    for slug, (department, base_url) in settings.AGENT_SERVICES.items():
+    for slug, config in settings.AGENT_SERVICES.items():
+        department = config["department"]
         dept, _ = Department.objects.get_or_create(
             slug=department, defaults={"name": department.title()}
         )
         agent, _ = AgentService.objects.update_or_create(
-            slug=slug, defaults={"department": dept, "base_url": base_url.rstrip("/")}
+            slug=slug, defaults={"department": dept, "base_url": config["url"].rstrip("/")}
         )
         agents.append(agent)
     return agents

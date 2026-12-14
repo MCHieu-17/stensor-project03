@@ -8,11 +8,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class ProducerSettings(BaseSettings):
-    model_config = SettingsConfigDict(extra="ignore")
+    model_config = SettingsConfigDict(extra="ignore", env_ignore_empty=True)
 
     tts_url: str = "http://tts:8000"
     renderer_url: str = "http://renderer:8000"
-    internal_token: str = "dev-internal-token"
+    # Tokens of the tools this agent calls (its own token is AgentSettings.internal_token).
+    tts_token: str = "dev-internal-token"
+    renderer_token: str = "dev-internal-token"
     mock_agents: bool = False
     mock_tts: bool = False  # silent audio instead of a real voice
     mock_tts_seconds: str = ""  # cap on the silent clip length; part of the cache key like before

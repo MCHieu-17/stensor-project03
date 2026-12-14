@@ -38,4 +38,4 @@ def get_deps() -> Deps:
     s, base = get_producer_settings(), get_settings()
     storage = Storage(base.storage_root)
     llm = None if s.mock_agents else LLMClient(log_dir=storage.root / "logs" / "llm" / "producer")
-    return build_deps(s, storage, llm, ToolClient(s.renderer_url, s.internal_token))
+    return build_deps(s, storage, llm, ToolClient(s.renderer_url, s.renderer_token))
