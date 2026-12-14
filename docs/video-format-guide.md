@@ -184,8 +184,9 @@ Mỗi chương 28–45 từ (đích 32–36) để video luôn dưới 160 giây
 | Thời lượng dự kiến | 85–160 giây (tính từ tổng từ, 2,45 từ/giây) |
 
 Các giới hạn này được kiểm tra **trước khi render** (`src/video/lint.ts`).
-`src/video/normalize.ts` là lưới an toàn tất định: rút chương/caption vượt khung và tính lại thời lượng,
-nên một chương lệch vài ký tự không làm hỏng cả lượt lên kế hoạch.
+`src/video/normalize.ts` chỉ bỏ **nguyên câu** ở cuối chương và rút caption đăng bài; narration quá dài
+được agent viết lại trong ngân sách, không bao giờ bị cắt giữa câu. Nếu không viết lại được, phương án
+đó bị loại để tránh TTS đọc một câu dở dang.
 Sau khi TTS, nếu tổng thời lượng thật ≥ 160 giây, video bị chặn trước khi render.
 
 ## 12. Checklist QA
