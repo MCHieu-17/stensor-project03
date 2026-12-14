@@ -1,8 +1,10 @@
+import { HomeView } from "@/components/HomeView";
+import { Shell } from "@/components/Shell";
+
 export default function HomePage() {
   return (
-    <main>
-      <h1>Stensor Studio</h1>
-      <p>Trang quản lý đang được xây dựng lại.</p>
-    </main>
+    <Shell>
+      <HomeView />
+    </Shell>
   );
 }

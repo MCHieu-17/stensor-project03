@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/
 COPY services/tools/renderer/package.json services/tools/renderer/
 RUN npm ci --no-audit --no-fund --workspace @stensor/web
+COPY packages/contracts/generated packages/contracts/generated
 COPY apps/web apps/web
 ARG BACKEND_URL=http://backend:8000
 ENV BACKEND_URL=${BACKEND_URL} NEXT_TELEMETRY_DISABLED=1
