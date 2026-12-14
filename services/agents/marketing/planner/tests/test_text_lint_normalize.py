@@ -1,11 +1,11 @@
-from app.planning.lint import lint_plan, lint_plan_final
-from app.planning.normalize import (
+from marketing_planner.planning.lint import lint_plan, lint_plan_final
+from marketing_planner.planning.normalize import (
     estimate_duration_sec,
     normalize_plan_variant,
     trim_caption,
     trim_chapter,
 )
-from app.text import (
+from marketing_planner.text import (
     count_words,
     ends_complete_sentence,
     has_ellipsis,

@@ -1,4 +1,4 @@
-"""``python -m app.cli check-plan "World model là gì"``: end-to-end planner run without Django."""
+"""``python -m marketing_planner.cli check-plan "World model là gì"``: end-to-end planner run without Django."""
 
 from __future__ import annotations
 

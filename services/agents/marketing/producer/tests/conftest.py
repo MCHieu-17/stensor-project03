@@ -3,8 +3,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-from app.deps import Deps, build_deps
-from app.settings import ProducerSettings
+from marketing_producer.deps import Deps, build_deps
+from marketing_producer.settings import ProducerSettings
 from stensor_agent_kit import LLMClient, Storage, ToolClient
 from stensor_contracts.format import default_format_profile
 from stensor_contracts.marketing import VoiceSnapshot

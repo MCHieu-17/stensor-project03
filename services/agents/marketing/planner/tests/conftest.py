@@ -1,5 +1,5 @@
 import pytest
-from app.limits import PlanLimits
+from marketing_planner.limits import PlanLimits
 from stensor_contracts.format import default_format_profile
 from stensor_contracts.video import PlanVariant
 

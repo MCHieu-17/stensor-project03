@@ -1,16 +1,28 @@
 import httpx
 import pytest
-from app.research.collect import (
+from marketing_planner.research.collect import (
     dedupe_hits,
     enforce_policy,
     fallback_brief,
     normalize_url_key,
     to_research_sources,
 )
-from app.research.prompt import BriefHit
-from app.research.search import SearchError, SearchHit, SearchQuery, TavilyProvider, is_quota_error
-from app.research.sources import apply_source_policy, match_source, publisher_from_url
-from app.research.usage import UsageDay, UsageLedger, can_spend, usage_date_key, usage_month_key
+from marketing_planner.research.prompt import BriefHit
+from marketing_planner.research.search import (
+    SearchError,
+    SearchHit,
+    SearchQuery,
+    TavilyProvider,
+    is_quota_error,
+)
+from marketing_planner.research.sources import apply_source_policy, match_source, publisher_from_url
+from marketing_planner.research.usage import (
+    UsageDay,
+    UsageLedger,
+    can_spend,
+    usage_date_key,
+    usage_month_key,
+)
 from pydantic import ValidationError
 from stensor_contracts.research import ResearchBundle, ResearchDecision, ResearchQuery
 

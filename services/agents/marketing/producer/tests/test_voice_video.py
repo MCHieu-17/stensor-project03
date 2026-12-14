@@ -3,12 +3,12 @@ import json
 
 import httpx
 import pytest
-from app.settings import ProducerSettings
-from app.video.build import build_explainer_props, total_seconds
-from app.video.srt import build_srt, timecode
-from app.video.timing import build_word_timings
-from app.voice.silence import silent_wav
-from app.voice.tts import Synthesizer, apply_overrides, js_json, parse_overrides
+from marketing_producer.settings import ProducerSettings
+from marketing_producer.video.build import build_explainer_props, total_seconds
+from marketing_producer.video.srt import build_srt, timecode
+from marketing_producer.video.timing import build_word_timings
+from marketing_producer.voice.silence import silent_wav
+from marketing_producer.voice.tts import Synthesizer, apply_overrides, js_json, parse_overrides
 from stensor_agent_kit import AgentTaskError
 from stensor_contracts.marketing import Alignment, SceneAudio, VoiceSnapshot
 
@@ -85,7 +85,7 @@ async def test_local_tts_retries_5xx_then_gives_up_retryable(storage, voice, mon
     async def no_sleep(_):
         return None
 
-    monkeypatch.setattr("app.voice.tts.asyncio.sleep", no_sleep)
+    monkeypatch.setattr("marketing_producer.voice.tts.asyncio.sleep", no_sleep)
     attempts = []
 
     def handler(request):
@@ -155,7 +155,7 @@ def audio_for(storage, voice, n=8, seconds=4.0):
 
 
 async def test_props_budget_frames_and_keep_paths_relative(storage, voice, profile):
-    from app.spec.mock import mock_spec
+    from marketing_producer.spec.mock import mock_spec
 
     spec = mock_spec(make_variant())
     props = build_explainer_props(spec, audio_for(storage, voice), profile, bgm_src="bgm/a.mp3")
@@ -169,7 +169,7 @@ async def test_props_budget_frames_and_keep_paths_relative(storage, voice, profi
 
 
 def test_srt_timecodes_and_cues(profile):
-    from app.spec.mock import mock_spec
+    from marketing_producer.spec.mock import mock_spec
 
     spec = mock_spec(make_variant())
     audio = [SceneAudio(index=i, cache_key="k", file="f", duration_sec=5) for i in range(8)]

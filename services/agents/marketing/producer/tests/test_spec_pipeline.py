@@ -1,11 +1,11 @@
 import json
 
 import pytest
-from app.pipeline import produce_video
-from app.spec.lint import lint_spec
-from app.spec.mock import mock_spec
-from app.spec.writer import write_spec
-from app.text import assert_speakable, clean_narration
+from marketing_producer.pipeline import produce_video
+from marketing_producer.spec.lint import lint_spec
+from marketing_producer.spec.mock import mock_spec
+from marketing_producer.spec.writer import write_spec
+from marketing_producer.text import assert_speakable, clean_narration
 from stensor_agent_kit import AgentTaskError, LLMClient, TaskCancelled
 from stensor_contracts.marketing import ProduceInput
 from stensor_contracts.video import Agent02Output

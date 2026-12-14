@@ -110,6 +110,7 @@ services:
       args:
         PACKAGE: stensor-marketing-planner
         APP_DIR: services/agents/marketing/planner
+        MODULE: marketing_planner
     image: stensor-marketing-planner:latest
 
   producer:
@@ -120,6 +121,7 @@ services:
       args:
         PACKAGE: stensor-marketing-producer
         APP_DIR: services/agents/marketing/producer
+        MODULE: marketing_producer
     image: stensor-marketing-producer:latest
     environment:
       RENDERER_URL: http://renderer:8000

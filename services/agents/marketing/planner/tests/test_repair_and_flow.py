@@ -2,11 +2,11 @@
 
 import json
 
-from app.planning.generate import generate_plans, prepare_variant
-from app.planning.lint import lint_plan_final
-from app.planning.repair import RepairPatch, apply_repair_patch, rewrite_chapter
-from app.research.collect import Researcher
-from app.settings import PlannerSettings
+from marketing_planner.planning.generate import generate_plans, prepare_variant
+from marketing_planner.planning.lint import lint_plan_final
+from marketing_planner.planning.repair import RepairPatch, apply_repair_patch, rewrite_chapter
+from marketing_planner.research.collect import Researcher
+from marketing_planner.settings import PlannerSettings
 from stensor_agent_kit import LLMClient
 
 from .conftest import BASE_TEXT, valid_variant, with_chapter, words_text
@@ -140,7 +140,7 @@ class FakeProvider:
         self.queries = []
 
     async def search(self, query):
-        from app.research.search import SearchHit, SearchResponse
+        from marketing_planner.research.search import SearchHit, SearchResponse
 
         self.queries.append(query.q)
         return SearchResponse(
@@ -151,8 +151,8 @@ class FakeProvider:
 
 
 def researcher(tmp_path, llm, provider, **settings) -> Researcher:
-    from app.research.cache import ResearchCache
-    from app.research.usage import UsageStore
+    from marketing_planner.research.cache import ResearchCache
+    from marketing_planner.research.usage import UsageStore
 
     s = PlannerSettings(**{"tavily_api_key": "k", **settings})
     root = tmp_path / "research"

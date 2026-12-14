@@ -28,7 +28,7 @@ db:               ## bật Postgres cho test + dev
 
 test: db          ## pytest toàn workspace
 	uv run --all-packages pytest packages -q
-	for d in services/agents/marketing/*/; do (cd $$d && uv run --all-packages pytest -q || [ $$? -eq 5 ]) || exit 1; done
+	for d in services/agents/*/*/; do uv run --all-packages pytest -q $$d || [ $$? -eq 5 ] || exit 1; done  # one process per agent
 	cd apps/backend && $(UV_RUN) pytest -q
 	npm test --workspace @stensor/renderer   # RENDER_E2E=1 để render thật (cần Chrome)
 
