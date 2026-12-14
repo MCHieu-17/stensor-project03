@@ -54,6 +54,7 @@ class TaskEvent(Model):
     at: datetime = Field(default_factory=utcnow)
     progress: float | None = Field(default=None, ge=0, le=1)
     message: str | None = None
+    data: dict[str, Any] | None = None  # step-specific payload carried by progress events
     output: dict[str, Any] | None = None
     error: TaskError | None = None
 

@@ -15,6 +15,19 @@ from pathlib import Path
 from pydantic import BaseModel
 from stensor_contracts import AgentManifest, TaskEnvelope, TaskEvent, TaskState
 from stensor_contracts.format import FormatDraft, FormatProfile, SampleRecord
+from stensor_contracts.marketing import (
+    FormatDraftInput,
+    FormatDraftOutput,
+    PlanInput,
+    PlanOutput,
+    ProduceInput,
+    ProduceOutput,
+    ResearchInput,
+    ResearchOutput,
+    SampleAnalyzeInput,
+    SampleAnalyzeOutput,
+    VoiceSnapshot,
+)  # fmt: skip
 from stensor_contracts.research import ResearchBundle, ResearchMeta
 from stensor_contracts.video import Agent02Output, ExplainerProps, PlanBundle, VideoSpec
 
@@ -25,6 +38,8 @@ MODELS: list[type[BaseModel]] = [
     TaskEnvelope, TaskEvent, TaskState, AgentManifest,
     PlanBundle, VideoSpec, Agent02Output, ExplainerProps,
     ResearchBundle, ResearchMeta, FormatProfile, FormatDraft, SampleRecord,
+    VoiceSnapshot, ResearchInput, ResearchOutput, PlanInput, PlanOutput, ProduceInput,
+    ProduceOutput, SampleAnalyzeInput, SampleAnalyzeOutput, FormatDraftInput, FormatDraftOutput,
 ]  # fmt: skip
 
 

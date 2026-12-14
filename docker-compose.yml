@@ -10,6 +10,30 @@ x-service: &service
     INTERNAL_TOKEN: "${INTERNAL_TOKEN:-dev-internal-token}"
     STORAGE_ROOT: /storage
 
+x-backend: &backend
+  <<: *service
+  build:
+    context: .
+    dockerfile: apps/backend/Dockerfile
+  image: stensor-backend:latest
+  environment:
+    <<: *service-env
+    POSTGRES_HOST: postgres
+    POSTGRES_DB: "${POSTGRES_DB:-stensor}"
+    POSTGRES_USER: "${POSTGRES_USER:-stensor}"
+    POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-stensor}"
+    DJANGO_ALLOWED_HOSTS: "*"
+    BACKEND_INTERNAL_URL: http://backend:8000
+    PLANNER_URL: http://planner:8000
+    PRODUCER_URL: http://producer:8000
+    TTS_URL: http://tts:8000
+    SAMPLE_MAX_MB: "${SAMPLE_MAX_MB:-300}"
+  volumes:
+    - ./storage:/storage
+  depends_on:
+    postgres:
+      condition: service_healthy
+
 x-agent: &agent
   <<: *service
   volumes:
@@ -40,23 +64,7 @@ services:
       retries: 10
 
   backend:
-    <<: *service
-    build:
-      context: .
-      dockerfile: apps/backend/Dockerfile
-    image: stensor-backend:latest
-    environment:
-      <<: *service-env
-      POSTGRES_HOST: postgres
-      POSTGRES_DB: "${POSTGRES_DB:-stensor}"
-      POSTGRES_USER: "${POSTGRES_USER:-stensor}"
-      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-stensor}"
-      DJANGO_ALLOWED_HOSTS: "*"
-    volumes:
-      - ./storage:/storage
-    depends_on:
-      postgres:
-        condition: service_healthy
+    <<: *backend
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
@@ -64,7 +72,14 @@ services:
       interval: 15s
       timeout: 5s
       retries: 10
-      start_period: 10s
+      start_period: 20s
+
+  orchestrator:
+    <<: *backend
+    command: ["python", "manage.py", "run_orchestrator"]
+    depends_on:
+      backend:
+        condition: service_healthy
 
   web:
     build:

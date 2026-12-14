@@ -1,4 +1,4 @@
-.PHONY: contracts setup dev up down test lint migrate import-legacy
+.PHONY: db contracts setup dev up down test lint migrate import-legacy
 
 setup:            ## cài dependency Python + Node
 	uv sync --all-packages
@@ -13,7 +13,10 @@ up-gpu:           ## như trên, bật GPU cho TTS
 down:
 	docker compose down
 
-test:             ## pytest toàn workspace
+db:               ## bật Postgres cho test + dev
+	docker compose up -d postgres
+
+test: db          ## pytest toàn workspace
 	uv run --all-packages pytest packages services -q
 	cd apps/backend && uv run --all-packages pytest -q
 

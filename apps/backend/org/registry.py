@@ -1,0 +1,66 @@
+"""Agent registry: bootstrap services from settings and mirror their manifests."""
+
+import logging
+
+import httpx
+from django.conf import settings
+from django.utils import timezone
+
+from .models import AgentService, Capability, Department
+
+log = logging.getLogger(__name__)
+
+
+def ensure_configured_agents() -> list[AgentService]:
+    """Create/refresh the services declared in ``settings.AGENT_SERVICES`` (slug -> dept, url)."""
+    agents = []
+    for slug, (department, base_url) in settings.AGENT_SERVICES.items():
+        dept, _ = Department.objects.get_or_create(
+            slug=department, defaults={"name": department.title()}
+        )
+        agent, _ = AgentService.objects.update_or_create(
+            slug=slug, defaults={"department": dept, "base_url": base_url.rstrip("/")}
+        )
+        agents.append(agent)
+    return agents
+
+
+def sync_agent(agent: AgentService, client: httpx.Client | None = None) -> str | None:
+    """Fetch ``/manifest`` and mirror capabilities. Returns an error message or ``None``."""
+    own = client is None
+    client = client or httpx.Client(timeout=10)
+    try:
+        manifest = client.get(f"{agent.base_url}/manifest").raise_for_status().json()
+    except (httpx.HTTPError, ValueError) as exc:
+        agent.last_error = str(exc)[:500]
+        agent.save(update_fields=["last_error"])
+        return agent.last_error
+    finally:
+        if own:
+            client.close()
+
+    names = []
+    for cap in manifest.get("capabilities", []):
+        names.append(cap["name"])
+        Capability.objects.update_or_create(
+            name=cap["name"],
+            defaults={
+                "agent": agent,
+                "description": cap.get("description", ""),
+                "manifest_concurrency": cap.get("max_concurrency", 1),
+                "input_schema": cap.get("input_schema", {}),
+                "output_schema": cap.get("output_schema", {}),
+            },
+        )
+    agent.capabilities.exclude(name__in=names).delete()
+    agent.version = manifest.get("version", "")
+    agent.last_synced_at = timezone.now()
+    agent.last_error = ""
+    agent.save(update_fields=["version", "last_synced_at", "last_error"])
+    return None
+
+
+def sync_all() -> dict[str, str | None]:
+    ensure_configured_agents()
+    with httpx.Client(timeout=10) as client:
+        return {a.slug: sync_agent(a, client) for a in AgentService.objects.filter(enabled=True)}

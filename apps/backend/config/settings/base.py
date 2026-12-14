@@ -27,12 +27,14 @@ INSTALLED_APPS = [
     "rest_framework",
     "core",
     "org",
+    "media",
     "workflows",
     "departments.marketing",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -87,3 +89,20 @@ REST_FRAMEWORK = {
 
 # Shared secret for service-to-service calls (agents -> backend callbacks).
 INTERNAL_TOKEN = os.environ.get("INTERNAL_TOKEN", "dev-internal-token")
+
+# --- agents / orchestrator -------------------------------------------------------------------
+# slug -> (department, base_url). Extend this (or add rows in the admin) to register new agents.
+AGENT_SERVICES = {
+    "marketing-planner": ("marketing", os.environ.get("PLANNER_URL", "http://planner:8000")),
+    "marketing-producer": ("marketing", os.environ.get("PRODUCER_URL", "http://producer:8000")),
+}
+TTS_URL = os.environ.get("TTS_URL", "http://tts:8000")
+# Where agents POST task events (must be reachable from the agent containers).
+BACKEND_INTERNAL_URL = os.environ.get("BACKEND_INTERNAL_URL", "http://backend:8000")
+TASK_STALE_SECONDS = int(os.environ.get("TASK_STALE_SECONDS", "90"))
+TASK_MAX_ATTEMPTS = int(os.environ.get("TASK_MAX_ATTEMPTS", "3"))
+ORCHESTRATOR_TICK_SECONDS = float(os.environ.get("ORCHESTRATOR_TICK_SECONDS", "1"))
+SAMPLE_MAX_MB = int(os.environ.get("SAMPLE_MAX_MB", "300"))
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
+
+REST_FRAMEWORK["EXCEPTION_HANDLER"] = "core.errors.api_exception_handler"  # noqa: F821

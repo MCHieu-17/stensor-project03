@@ -81,10 +81,13 @@ class TaskContext:
         if self.cancelled:
             raise TaskCancelled
 
-    async def progress(self, fraction: float, message: str | None = None) -> None:
+    async def progress(
+        self, fraction: float, message: str | None = None, *, data: dict[str, Any] | None = None
+    ) -> None:
+        """Report progress. ``data`` carries step results (e.g. a written spec) and is never throttled."""
         fraction = min(max(fraction, 0.0), 1.0)
         now = time.monotonic()
-        if fraction < 1.0 and now - self._last_progress < PROGRESS_MIN_INTERVAL:
+        if data is None and fraction < 1.0 and now - self._last_progress < PROGRESS_MIN_INTERVAL:
             self._task.state.progress = fraction  # keep polling state fresh without an event
             return
         self._last_progress = now
@@ -93,7 +96,9 @@ class TaskContext:
             self._task.state.message = message
         await self._runner._emit(
             self._task,
-            TaskEvent(task_id=self.task_id, type="progress", progress=fraction, message=message),
+            TaskEvent(
+                task_id=self.task_id, type="progress", progress=fraction, message=message, data=data
+            ),
         )
 
     async def log(self, message: str) -> None:

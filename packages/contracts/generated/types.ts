@@ -21,6 +21,17 @@ export interface Contracts {
   FormatProfile?: FormatProfile;
   FormatDraft?: FormatDraft;
   SampleRecord?: SampleRecord;
+  VoiceSnapshot?: VoiceSnapshot;
+  ResearchInput?: ResearchInput;
+  ResearchOutput?: ResearchOutput;
+  PlanInput?: PlanInput;
+  PlanOutput?: PlanOutput;
+  ProduceInput?: ProduceInput;
+  ProduceOutput?: ProduceOutput;
+  SampleAnalyzeInput?: SampleAnalyzeInput;
+  SampleAnalyzeOutput?: SampleAnalyzeOutput;
+  FormatDraftInput?: FormatDraftInput;
+  FormatDraftOutput?: FormatDraftOutput;
 }
 /**
  * Sent by the orchestrator to ``POST /v1/tasks``.
@@ -43,6 +54,9 @@ export interface TaskEvent {
   at?: string;
   progress?: number | null;
   message?: string | null;
+  data?: {
+    [k: string]: unknown;
+  } | null;
   output?: {
     [k: string]: unknown;
   } | null;
@@ -3107,4 +3121,93 @@ export interface SampleAnalysis {
     | [string, string, string, string, string, string, string, string, string, string]
     | [string, string, string, string, string, string, string, string, string, string, string]
     | [string, string, string, string, string, string, string, string, string, string, string, string];
+}
+/**
+ * Stored on a post so retries/quick-fixes keep the same voice.
+ */
+export interface VoiceSnapshot {
+  provider?: "local" | "elevenlabs";
+  engine: string;
+  voice: string;
+  speed?: number;
+}
+export interface ResearchInput {
+  idea: string;
+  feedback?: string;
+  policy?: "auto" | "always" | "off";
+}
+export interface ResearchOutput {
+  meta: ResearchMeta;
+  record?: ResearchRecord | null;
+}
+export interface ResearchRecord {
+  version?: 1;
+  decision: ResearchDecision;
+  bundle?: ResearchBundle | null;
+  createdAt: string;
+}
+export interface PlanInput {
+  idea: string;
+  feedback?: string;
+  previous?: PlanVariant[];
+  research?: ResearchBundle | null;
+  formatProfile: FormatProfile;
+}
+export interface PlanOutput {
+  variants: PlanVariant[];
+  failures?: string[];
+  adjustments?: string[];
+}
+export interface ProduceInput {
+  projectId: string;
+  postId: string;
+  variant: PlanVariant;
+  formatProfile: FormatProfile;
+  voice: VoiceSnapshot;
+  spec?: VideoSpec | null;
+  feedback?: string | null;
+}
+export interface ProduceOutput {
+  spec: VideoSpec;
+  audio: SceneAudio[];
+  videoFile: string;
+  posterFile?: string | null;
+  thumbFiles?: string[];
+  srtFile?: string | null;
+  durationSec: number;
+}
+export interface SceneAudio {
+  index: number;
+  cacheKey: string;
+  file: string;
+  durationSec: number;
+  alignment?: Alignment | null;
+}
+export interface Alignment {
+  characters: string[];
+  starts: number[];
+  ends: number[];
+}
+export interface SampleAnalyzeInput {
+  sampleId: string;
+  file: string;
+  framesDir: string;
+  vision?: boolean;
+}
+export interface SampleAnalyzeOutput {
+  analysis: SampleAnalysis;
+  frameFiles?: string[];
+}
+export interface FormatDraftInput {
+  instruction: string;
+  baseProfile: FormatProfile;
+  nextVersion: string;
+  samples?: SampleAnalysis[];
+  sampleHashes?: string[];
+}
+export interface FormatDraftOutput {
+  proposed: FormatProfile;
+  rationale?: string;
+  warnings?: string[];
+  changeNotes?: string[];
 }

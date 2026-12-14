@@ -42,6 +42,39 @@
     },
     "SampleRecord": {
       "$ref": "#/$defs/SampleRecord"
+    },
+    "VoiceSnapshot": {
+      "$ref": "#/$defs/VoiceSnapshot"
+    },
+    "ResearchInput": {
+      "$ref": "#/$defs/ResearchInput"
+    },
+    "ResearchOutput": {
+      "$ref": "#/$defs/ResearchOutput"
+    },
+    "PlanInput": {
+      "$ref": "#/$defs/PlanInput"
+    },
+    "PlanOutput": {
+      "$ref": "#/$defs/PlanOutput"
+    },
+    "ProduceInput": {
+      "$ref": "#/$defs/ProduceInput"
+    },
+    "ProduceOutput": {
+      "$ref": "#/$defs/ProduceOutput"
+    },
+    "SampleAnalyzeInput": {
+      "$ref": "#/$defs/SampleAnalyzeInput"
+    },
+    "SampleAnalyzeOutput": {
+      "$ref": "#/$defs/SampleAnalyzeOutput"
+    },
+    "FormatDraftInput": {
+      "$ref": "#/$defs/FormatDraftInput"
+    },
+    "FormatDraftOutput": {
+      "$ref": "#/$defs/FormatDraftOutput"
     }
   },
   "$defs": {
@@ -88,6 +121,35 @@
       ],
       "type": "object",
       "title": "AgentManifest"
+    },
+    "Alignment": {
+      "properties": {
+        "characters": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "starts": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "ends": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "characters",
+        "starts",
+        "ends"
+      ],
+      "type": "object",
+      "title": "Alignment"
     },
     "Brand": {
       "additionalProperties": false,
@@ -940,6 +1002,66 @@
       "type": "object",
       "title": "FormatDraft"
     },
+    "FormatDraftInput": {
+      "properties": {
+        "instruction": {
+          "type": "string"
+        },
+        "baseProfile": {
+          "$ref": "#/$defs/FormatProfile"
+        },
+        "nextVersion": {
+          "type": "string"
+        },
+        "samples": {
+          "items": {
+            "$ref": "#/$defs/SampleAnalysis"
+          },
+          "type": "array"
+        },
+        "sampleHashes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "instruction",
+        "baseProfile",
+        "nextVersion"
+      ],
+      "type": "object",
+      "title": "FormatDraftInput"
+    },
+    "FormatDraftOutput": {
+      "properties": {
+        "proposed": {
+          "$ref": "#/$defs/FormatProfile"
+        },
+        "rationale": {
+          "default": "",
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "changeNotes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "proposed"
+      ],
+      "type": "object",
+      "title": "FormatDraftOutput"
+    },
     "FormatLimits": {
       "additionalProperties": false,
       "properties": {
@@ -1645,6 +1767,70 @@
       "type": "object",
       "title": "PlanBundle"
     },
+    "PlanInput": {
+      "properties": {
+        "idea": {
+          "type": "string"
+        },
+        "feedback": {
+          "default": "",
+          "type": "string"
+        },
+        "previous": {
+          "items": {
+            "$ref": "#/$defs/PlanVariant"
+          },
+          "type": "array"
+        },
+        "research": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResearchBundle"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "formatProfile": {
+          "$ref": "#/$defs/FormatProfile"
+        }
+      },
+      "required": [
+        "idea",
+        "formatProfile"
+      ],
+      "type": "object",
+      "title": "PlanInput"
+    },
+    "PlanOutput": {
+      "properties": {
+        "variants": {
+          "items": {
+            "$ref": "#/$defs/PlanVariant"
+          },
+          "type": "array"
+        },
+        "failures": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "adjustments": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "variants"
+      ],
+      "type": "object",
+      "title": "PlanOutput"
+    },
     "PlanVariant": {
       "properties": {
         "platform": {
@@ -1717,6 +1903,111 @@
       ],
       "type": "object",
       "title": "PlanVariant"
+    },
+    "ProduceInput": {
+      "properties": {
+        "projectId": {
+          "type": "string"
+        },
+        "postId": {
+          "type": "string"
+        },
+        "variant": {
+          "$ref": "#/$defs/PlanVariant"
+        },
+        "formatProfile": {
+          "$ref": "#/$defs/FormatProfile"
+        },
+        "voice": {
+          "$ref": "#/$defs/VoiceSnapshot"
+        },
+        "spec": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VideoSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "feedback": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "projectId",
+        "postId",
+        "variant",
+        "formatProfile",
+        "voice"
+      ],
+      "type": "object",
+      "title": "ProduceInput"
+    },
+    "ProduceOutput": {
+      "properties": {
+        "spec": {
+          "$ref": "#/$defs/VideoSpec"
+        },
+        "audio": {
+          "items": {
+            "$ref": "#/$defs/SceneAudio"
+          },
+          "type": "array"
+        },
+        "videoFile": {
+          "type": "string"
+        },
+        "posterFile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "thumbFiles": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "srtFile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "durationSec": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "spec",
+        "audio",
+        "videoFile",
+        "durationSec"
+      ],
+      "type": "object",
+      "title": "ProduceOutput"
     },
     "ProfileMetadata": {
       "additionalProperties": false,
@@ -2291,6 +2582,31 @@
       "type": "object",
       "title": "ResearchFact"
     },
+    "ResearchInput": {
+      "properties": {
+        "idea": {
+          "type": "string"
+        },
+        "feedback": {
+          "default": "",
+          "type": "string"
+        },
+        "policy": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "always",
+            "off"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "idea"
+      ],
+      "type": "object",
+      "title": "ResearchInput"
+    },
     "ResearchMeta": {
       "description": "Per-project research status shown in the UI.",
       "properties": {
@@ -2474,6 +2790,29 @@
       "type": "object",
       "title": "ResearchNumber"
     },
+    "ResearchOutput": {
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/ResearchMeta"
+        },
+        "record": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResearchRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "meta"
+      ],
+      "type": "object",
+      "title": "ResearchOutput"
+    },
     "ResearchQuery": {
       "properties": {
         "q": {
@@ -2527,6 +2866,40 @@
       ],
       "type": "object",
       "title": "ResearchQuery"
+    },
+    "ResearchRecord": {
+      "properties": {
+        "version": {
+          "const": 1,
+          "default": 1,
+          "type": "integer"
+        },
+        "decision": {
+          "$ref": "#/$defs/ResearchDecision"
+        },
+        "bundle": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResearchBundle"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "createdAt": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision",
+        "createdAt"
+      ],
+      "type": "object",
+      "title": "ResearchRecord"
     },
     "ResearchSource": {
       "properties": {
@@ -2716,6 +3089,48 @@
       "type": "object",
       "title": "SampleAnalysis"
     },
+    "SampleAnalyzeInput": {
+      "properties": {
+        "sampleId": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "framesDir": {
+          "type": "string"
+        },
+        "vision": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sampleId",
+        "file",
+        "framesDir"
+      ],
+      "type": "object",
+      "title": "SampleAnalyzeInput"
+    },
+    "SampleAnalyzeOutput": {
+      "properties": {
+        "analysis": {
+          "$ref": "#/$defs/SampleAnalysis"
+        },
+        "frameFiles": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "analysis"
+      ],
+      "type": "object",
+      "title": "SampleAnalyzeOutput"
+    },
     "SampleRecord": {
       "additionalProperties": false,
       "properties": {
@@ -2793,6 +3208,41 @@
       ],
       "type": "object",
       "title": "SampleRecord"
+    },
+    "SceneAudio": {
+      "properties": {
+        "index": {
+          "type": "integer"
+        },
+        "cacheKey": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "alignment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Alignment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "index",
+        "cacheKey",
+        "file",
+        "durationSec"
+      ],
+      "type": "object",
+      "title": "SceneAudio"
     },
     "SceneChoice": {
       "properties": {
@@ -3056,6 +3506,18 @@
           ],
           "default": null
         },
+        "data": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "output": {
           "anyOf": [
             {
@@ -3297,6 +3759,37 @@
       ],
       "type": "object",
       "title": "Visual"
+    },
+    "VoiceSnapshot": {
+      "description": "Stored on a post so retries/quick-fixes keep the same voice.",
+      "properties": {
+        "provider": {
+          "default": "local",
+          "enum": [
+            "local",
+            "elevenlabs"
+          ],
+          "type": "string"
+        },
+        "engine": {
+          "type": "string"
+        },
+        "voice": {
+          "type": "string"
+        },
+        "speed": {
+          "default": 1.0,
+          "maximum": 2.0,
+          "minimum": 0.5,
+          "type": "number"
+        }
+      },
+      "required": [
+        "engine",
+        "voice"
+      ],
+      "type": "object",
+      "title": "VoiceSnapshot"
     },
     "VoiceStyle": {
       "additionalProperties": false,

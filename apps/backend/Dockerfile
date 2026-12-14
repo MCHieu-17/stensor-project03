@@ -9,5 +9,7 @@ COPY apps/backend apps/backend
 COPY services/agents services/agents
 RUN uv sync --frozen --no-dev --package stensor-backend
 WORKDIR /app/apps/backend
+RUN /app/.venv/bin/python manage.py collectstatic --noinput
 EXPOSE 8000
-CMD ["/app/.venv/bin/gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000", "--workers", "3"]
+ENV PATH="/app/.venv/bin:${PATH}"
+CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 3 --timeout 120"]
