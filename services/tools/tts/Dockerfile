@@ -46,7 +46,6 @@ RUN apt-get update \
 
 COPY app ./app
 COPY assets ./assets
-COPY tests ./tests
 
 EXPOSE 8000
 
