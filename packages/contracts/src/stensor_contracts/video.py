@@ -1,0 +1,265 @@
+"""Plan, scene and render-time models (ported from ``legacy/src/video/spec.ts``)."""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal, get_args
+
+from pydantic import Field
+
+from .base import CamelModel, bounded
+
+IllustrationName = Literal[
+    "person", "person-thinking", "robot-arm", "car", "gamepad", "phone", "globe", "chip", "lock",
+    "chat", "comment", "cloud", "clock", "mountain", "sun", "tree", "ball-fall", "database",
+    "document", "play", "spark", "world-grid", "cube", "graph", "check", "cross",
+]  # fmt: skip
+ILLUSTRATION_NAMES: tuple[str, ...] = get_args(IllustrationName)
+# UI-only glyphs are not selectable by the planner.
+PROMPT_ILLUSTRATIONS = tuple(n for n in ILLUSTRATION_NAMES if n not in {"check", "cross"})
+
+Platform = Literal["tiktok", "reels", "shorts"]
+PLATFORMS: tuple[str, ...] = get_args(Platform)
+PLATFORM_LABEL: dict[str, str] = {
+    "tiktok": "TikTok",
+    "reels": "Instagram Reels",
+    "shorts": "YouTube Shorts",
+}
+
+# --------------------------------------------------------------------------- plans
+
+
+class ChapterOutline(CamelModel):
+    """Structural schema only; display limits are applied by the planner's normalizer."""
+
+    label: bounded(40, 2)
+    narration: bounded(900, 40)
+    visual_idea: bounded(400, 3)
+    source: bounded(200) | None = None
+
+
+class PlanVariant(CamelModel):
+    platform: Platform
+    angle: bounded(160, 4)
+    title: bounded(160, 3)
+    hook: bounded(180, 3)
+    caption: bounded(1000, 10)
+    hashtags: list[bounded(40, 2)] = Field(min_length=1, max_length=10)
+    why_it_works: bounded(600, 10)
+    est_duration_sec: int = Field(ge=1, le=600)
+    outline: list[ChapterOutline] = Field(min_length=4, max_length=12)
+
+
+class PlanBundle(CamelModel):
+    variants: list[PlanVariant] = Field(min_length=1, max_length=3)
+
+
+# --------------------------------------------------------------------------- scenes
+
+
+class HookAnalogy(CamelModel):
+    layout: Literal["hookAnalogy"]
+    badge: bounded(24, 1) | None = None
+    payoff: bounded(24, 1)
+    illustration: IllustrationName
+    side_note: bounded(46, 1) | None = None
+    supporting_text: bounded(60, 1) | None = None
+
+
+class DefinitionCard(CamelModel):
+    layout: Literal["definitionCard"]
+    icon: IllustrationName
+    term: bounded(30, 1)
+    subtitle: bounded(76, 1)
+    chips: list[bounded(18, 1)] | None = Field(default=None, max_length=3)
+
+
+class FlowDiagram(CamelModel):
+    layout: Literal["flowDiagram"]
+    badge: bounded(24, 1) | None = None
+    left_label: bounded(26, 1)
+    right_label: bounded(26, 1)
+    left_illustration: IllustrationName
+    right_illustration: IllustrationName
+    arrow_label: bounded(18, 1) | None = None
+
+
+class PromptWorld(CamelModel):
+    layout: Literal["promptWorld"]
+    badge: bounded(24, 1) | None = None
+    prompt: bounded(64, 1)
+    illustration: IllustrationName
+    note: bounded(48, 1) | None = None
+
+
+class StatHero(CamelModel):
+    layout: Literal["statHero"]
+    value: bounded(10, 1)
+    unit: bounded(20, 1)
+    label: bounded(64, 1)
+    note: bounded(64, 1) | None = None
+
+
+class CountGrid(CamelModel):
+    layout: Literal["countGrid"]
+    value: bounded(10, 1)
+    label: bounded(52, 1)
+    total: int = Field(ge=20, le=200)
+    filled: int = Field(ge=1, le=200)
+
+
+class CapabilityMeter(CamelModel):
+    layout: Literal["capabilityMeter"]
+    value: bounded(10, 1)
+    unit: bounded(18, 1)
+    label: bounded(52, 1)
+    percent: float = Field(ge=0, le=100)
+    note: bounded(64, 1) | None = None
+
+
+class TimelineItem(CamelModel):
+    year: bounded(10, 1)
+    label: bounded(44, 1)
+
+
+class Timeline(CamelModel):
+    layout: Literal["timeline"]
+    items: list[TimelineItem] = Field(min_length=2, max_length=4)
+
+
+class ComparisonSplit(CamelModel):
+    layout: Literal["comparisonSplit"]
+    left_title: bounded(26, 1)
+    right_title: bounded(26, 1)
+    left_items: list[bounded(34, 2)] = Field(min_length=1, max_length=2)
+    right_items: list[bounded(34, 2)] = Field(min_length=1, max_length=2)
+    left_tone: Literal["good", "bad"]
+
+
+class QuizOption(CamelModel):
+    label: bounded(18, 1)
+    illustration: IllustrationName
+    highlight: bool
+
+
+class QuizCards(CamelModel):
+    layout: Literal["quizCards"]
+    question: bounded(54, 1)
+    options: list[QuizOption] = Field(min_length=2, max_length=3)
+
+
+class CtaCard(CamelModel):
+    layout: Literal["ctaCard"]
+    title: bounded(30, 1)
+    action: bounded(30, 1)
+    subtitle: bounded(48, 1)
+    illustration: IllustrationName
+
+
+class BulletItem(CamelModel):
+    icon: IllustrationName
+    title: bounded(28, 1)
+    text: bounded(44, 1) | None = None
+
+
+class BulletIcons(CamelModel):
+    layout: Literal["bulletIcons"]
+    title: bounded(44, 1) | None = None
+    items: list[BulletItem] = Field(min_length=2, max_length=3)
+
+
+class HeroCard(CamelModel):
+    layout: Literal["heroCard"]
+    badge: bounded(24, 1) | None = None
+    title: bounded(44, 1)
+    subtitle: bounded(78, 1)
+    illustration: IllustrationName
+    footnote: bounded(50, 1) | None = None
+
+
+Scene = Annotated[
+    HookAnalogy | DefinitionCard | FlowDiagram | PromptWorld | StatHero | CountGrid
+    | CapabilityMeter | Timeline | ComparisonSplit | QuizCards | CtaCard | BulletIcons | HeroCard,
+    Field(discriminator="layout"),
+]  # fmt: skip
+SceneLayoutName = Literal[
+    "hookAnalogy", "definitionCard", "flowDiagram", "promptWorld", "statHero", "countGrid",
+    "capabilityMeter", "timeline", "comparisonSplit", "quizCards", "ctaCard", "bulletIcons",
+    "heroCard",
+]  # fmt: skip
+SCENE_LAYOUTS: tuple[str, ...] = get_args(SceneLayoutName)
+
+# --------------------------------------------------------------------------- video spec
+
+Highlights = Annotated[list[bounded(60, 2)], Field(min_length=1, max_length=3)]
+
+
+class ChapterSpec(CamelModel):
+    label: bounded(40, 2)
+    narration: bounded(900, 40)
+    caption: bounded(900, 10)
+    highlights: Highlights
+    source: bounded(120) | None = None
+    scene: Scene
+
+
+class VideoSpec(CamelModel):
+    title: bounded(120, 3)
+    chapters: list[ChapterSpec] = Field(min_length=4, max_length=12)
+
+
+class SceneChoice(CamelModel):
+    highlights: Highlights
+    source: bounded(120) | None = None
+    scene: Scene
+
+
+class Agent02Output(CamelModel):
+    """What the spec-writing LLM returns: one visual choice per chapter."""
+
+    chapters: list[SceneChoice] = Field(min_length=4, max_length=12)
+
+
+# --------------------------------------------------------------------------- render props
+
+
+class WordTiming(CamelModel):
+    text: str
+    start: float  # seconds, relative to chapter audio start
+    end: float
+    char_start: int  # index of the first character inside the caption
+    highlight: bool
+
+
+class RenderChapter(CamelModel):
+    label: str
+    narration: str
+    caption: str
+    highlights: list[str]
+    source: str | None = None
+    scene: Scene
+    audio_src: str
+    audio_duration_sec: float
+    start_frame: int
+    duration_in_frames: int
+    lead_frames: int
+    words: list[WordTiming]
+
+
+class RenderBrand(CamelModel):
+    wordmark: str
+    source_prefix: str
+
+
+class RenderFormat(CamelModel):
+    palette: dict[str, str]
+    brand: RenderBrand
+
+
+class ExplainerProps(CamelModel):
+    title: str
+    brand: str
+    chapters: list[RenderChapter]
+    bgm_src: str | None = None
+    bgm_volume: float = 0.09
+    media_base: str = ""  # absolute base URL serving audio + fonts
+    format: RenderFormat | None = None

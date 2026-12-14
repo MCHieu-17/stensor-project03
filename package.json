@@ -1,5 +1,11 @@
 {
   "name": "stensor-workspace",
   "private": true,
-  "workspaces": ["apps/web", "services/tools/renderer"]
+  "workspaces": [
+    "apps/web",
+    "services/tools/renderer"
+  ],
+  "devDependencies": {
+    "json-schema-to-typescript": "^16.0.0"
+  }
 }

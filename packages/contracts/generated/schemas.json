@@ -1,0 +1,3357 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Contracts",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "TaskEnvelope": {
+      "$ref": "#/$defs/TaskEnvelope"
+    },
+    "TaskEvent": {
+      "$ref": "#/$defs/TaskEvent"
+    },
+    "TaskState": {
+      "$ref": "#/$defs/TaskState"
+    },
+    "AgentManifest": {
+      "$ref": "#/$defs/AgentManifest"
+    },
+    "PlanBundle": {
+      "$ref": "#/$defs/PlanBundle"
+    },
+    "VideoSpec": {
+      "$ref": "#/$defs/VideoSpec"
+    },
+    "Agent02Output": {
+      "$ref": "#/$defs/Agent02Output"
+    },
+    "ExplainerProps": {
+      "$ref": "#/$defs/ExplainerProps"
+    },
+    "ResearchBundle": {
+      "$ref": "#/$defs/ResearchBundle"
+    },
+    "ResearchMeta": {
+      "$ref": "#/$defs/ResearchMeta"
+    },
+    "FormatProfile": {
+      "$ref": "#/$defs/FormatProfile"
+    },
+    "FormatDraft": {
+      "$ref": "#/$defs/FormatDraft"
+    },
+    "SampleRecord": {
+      "$ref": "#/$defs/SampleRecord"
+    }
+  },
+  "$defs": {
+    "Agent02Output": {
+      "description": "What the spec-writing LLM returns: one visual choice per chapter.",
+      "properties": {
+        "chapters": {
+          "items": {
+            "$ref": "#/$defs/SceneChoice"
+          },
+          "maxItems": 12,
+          "minItems": 4,
+          "type": "array"
+        }
+      },
+      "required": [
+        "chapters"
+      ],
+      "type": "object",
+      "title": "Agent02Output"
+    },
+    "AgentManifest": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "department": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "capabilities": {
+          "items": {
+            "$ref": "#/$defs/CapabilityInfo"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "department",
+        "version"
+      ],
+      "type": "object",
+      "title": "AgentManifest"
+    },
+    "Brand": {
+      "additionalProperties": false,
+      "properties": {
+        "wordmark": {
+          "maxLength": 24,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sourcePrefix": {
+          "maxLength": 24,
+          "minLength": 0,
+          "type": "string"
+        }
+      },
+      "required": [
+        "wordmark",
+        "sourcePrefix"
+      ],
+      "type": "object",
+      "title": "Brand"
+    },
+    "BulletIcons": {
+      "properties": {
+        "layout": {
+          "const": "bulletIcons",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 44,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/BulletItem"
+          },
+          "maxItems": 3,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "layout",
+        "items"
+      ],
+      "type": "object",
+      "title": "BulletIcons"
+    },
+    "BulletItem": {
+      "properties": {
+        "icon": {
+          "enum": [
+            "person",
+            "person-thinking",
+            "robot-arm",
+            "car",
+            "gamepad",
+            "phone",
+            "globe",
+            "chip",
+            "lock",
+            "chat",
+            "comment",
+            "cloud",
+            "clock",
+            "mountain",
+            "sun",
+            "tree",
+            "ball-fall",
+            "database",
+            "document",
+            "play",
+            "spark",
+            "world-grid",
+            "cube",
+            "graph",
+            "check",
+            "cross"
+          ],
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 28,
+          "minLength": 1,
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 44,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "icon",
+        "title"
+      ],
+      "type": "object",
+      "title": "BulletItem"
+    },
+    "CapabilityInfo": {
+      "description": "One unit of work an agent can perform, e.g. ``marketing.plan``.",
+      "properties": {
+        "name": {
+          "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "type": "string"
+        },
+        "max_concurrency": {
+          "default": 1,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "input_schema": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "output_schema": {
+          "additionalProperties": true,
+          "type": "object"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object",
+      "title": "CapabilityInfo"
+    },
+    "CapabilityMeter": {
+      "properties": {
+        "layout": {
+          "const": "capabilityMeter",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 10,
+          "minLength": 1,
+          "type": "string"
+        },
+        "unit": {
+          "maxLength": 18,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 52,
+          "minLength": 1,
+          "type": "string"
+        },
+        "percent": {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "number"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "value",
+        "unit",
+        "label",
+        "percent"
+      ],
+      "type": "object",
+      "title": "CapabilityMeter"
+    },
+    "ChapterOutline": {
+      "description": "Structural schema only; display limits are applied by the planner's normalizer.",
+      "properties": {
+        "label": {
+          "maxLength": 40,
+          "minLength": 2,
+          "type": "string"
+        },
+        "narration": {
+          "maxLength": 900,
+          "minLength": 40,
+          "type": "string"
+        },
+        "visualIdea": {
+          "maxLength": 400,
+          "minLength": 3,
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "label",
+        "narration",
+        "visualIdea"
+      ],
+      "type": "object",
+      "title": "ChapterOutline"
+    },
+    "ChapterSpec": {
+      "properties": {
+        "label": {
+          "maxLength": 40,
+          "minLength": 2,
+          "type": "string"
+        },
+        "narration": {
+          "maxLength": 900,
+          "minLength": 40,
+          "type": "string"
+        },
+        "caption": {
+          "maxLength": 900,
+          "minLength": 10,
+          "type": "string"
+        },
+        "highlights": {
+          "items": {
+            "maxLength": 60,
+            "minLength": 2,
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scene": {
+          "discriminator": {
+            "mapping": {
+              "bulletIcons": "#/$defs/BulletIcons",
+              "capabilityMeter": "#/$defs/CapabilityMeter",
+              "comparisonSplit": "#/$defs/ComparisonSplit",
+              "countGrid": "#/$defs/CountGrid",
+              "ctaCard": "#/$defs/CtaCard",
+              "definitionCard": "#/$defs/DefinitionCard",
+              "flowDiagram": "#/$defs/FlowDiagram",
+              "heroCard": "#/$defs/HeroCard",
+              "hookAnalogy": "#/$defs/HookAnalogy",
+              "promptWorld": "#/$defs/PromptWorld",
+              "quizCards": "#/$defs/QuizCards",
+              "statHero": "#/$defs/StatHero",
+              "timeline": "#/$defs/Timeline"
+            },
+            "propertyName": "layout"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/HookAnalogy"
+            },
+            {
+              "$ref": "#/$defs/DefinitionCard"
+            },
+            {
+              "$ref": "#/$defs/FlowDiagram"
+            },
+            {
+              "$ref": "#/$defs/PromptWorld"
+            },
+            {
+              "$ref": "#/$defs/StatHero"
+            },
+            {
+              "$ref": "#/$defs/CountGrid"
+            },
+            {
+              "$ref": "#/$defs/CapabilityMeter"
+            },
+            {
+              "$ref": "#/$defs/Timeline"
+            },
+            {
+              "$ref": "#/$defs/ComparisonSplit"
+            },
+            {
+              "$ref": "#/$defs/QuizCards"
+            },
+            {
+              "$ref": "#/$defs/CtaCard"
+            },
+            {
+              "$ref": "#/$defs/BulletIcons"
+            },
+            {
+              "$ref": "#/$defs/HeroCard"
+            }
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "narration",
+        "caption",
+        "highlights",
+        "scene"
+      ],
+      "type": "object",
+      "title": "ChapterSpec"
+    },
+    "ComparisonSplit": {
+      "properties": {
+        "layout": {
+          "const": "comparisonSplit",
+          "type": "string"
+        },
+        "leftTitle": {
+          "maxLength": 26,
+          "minLength": 1,
+          "type": "string"
+        },
+        "rightTitle": {
+          "maxLength": 26,
+          "minLength": 1,
+          "type": "string"
+        },
+        "leftItems": {
+          "items": {
+            "maxLength": 34,
+            "minLength": 2,
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "type": "array"
+        },
+        "rightItems": {
+          "items": {
+            "maxLength": 34,
+            "minLength": 2,
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "type": "array"
+        },
+        "leftTone": {
+          "enum": [
+            "good",
+            "bad"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "layout",
+        "leftTitle",
+        "rightTitle",
+        "leftItems",
+        "rightItems",
+        "leftTone"
+      ],
+      "type": "object",
+      "title": "ComparisonSplit"
+    },
+    "CountGrid": {
+      "properties": {
+        "layout": {
+          "const": "countGrid",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 10,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 52,
+          "minLength": 1,
+          "type": "string"
+        },
+        "total": {
+          "maximum": 200,
+          "minimum": 20,
+          "type": "integer"
+        },
+        "filled": {
+          "maximum": 200,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "layout",
+        "value",
+        "label",
+        "total",
+        "filled"
+      ],
+      "type": "object",
+      "title": "CountGrid"
+    },
+    "CtaCard": {
+      "properties": {
+        "layout": {
+          "const": "ctaCard",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 30,
+          "minLength": 1,
+          "type": "string"
+        },
+        "action": {
+          "maxLength": 30,
+          "minLength": 1,
+          "type": "string"
+        },
+        "subtitle": {
+          "maxLength": 48,
+          "minLength": 1,
+          "type": "string"
+        },
+        "illustration": {
+          "enum": [
+            "person",
+            "person-thinking",
+            "robot-arm",
+            "car",
+            "gamepad",
+            "phone",
+            "globe",
+            "chip",
+            "lock",
+            "chat",
+            "comment",
+            "cloud",
+            "clock",
+            "mountain",
+            "sun",
+            "tree",
+            "ball-fall",
+            "database",
+            "document",
+            "play",
+            "spark",
+            "world-grid",
+            "cube",
+            "graph",
+            "check",
+            "cross"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "layout",
+        "title",
+        "action",
+        "subtitle",
+        "illustration"
+      ],
+      "type": "object",
+      "title": "CtaCard"
+    },
+    "DefinitionCard": {
+      "properties": {
+        "layout": {
+          "const": "definitionCard",
+          "type": "string"
+        },
+        "icon": {
+          "enum": [
+            "person",
+            "person-thinking",
+            "robot-arm",
+            "car",
+            "gamepad",
+            "phone",
+            "globe",
+            "chip",
+            "lock",
+            "chat",
+            "comment",
+            "cloud",
+            "clock",
+            "mountain",
+            "sun",
+            "tree",
+            "ball-fall",
+            "database",
+            "document",
+            "play",
+            "spark",
+            "world-grid",
+            "cube",
+            "graph",
+            "check",
+            "cross"
+          ],
+          "type": "string"
+        },
+        "term": {
+          "maxLength": 30,
+          "minLength": 1,
+          "type": "string"
+        },
+        "subtitle": {
+          "maxLength": 76,
+          "minLength": 1,
+          "type": "string"
+        },
+        "chips": {
+          "anyOf": [
+            {
+              "items": {
+                "maxLength": 18,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 3,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "icon",
+        "term",
+        "subtitle"
+      ],
+      "type": "object",
+      "title": "DefinitionCard"
+    },
+    "ExplainerProps": {
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "brand": {
+          "type": "string"
+        },
+        "chapters": {
+          "items": {
+            "$ref": "#/$defs/RenderChapter"
+          },
+          "type": "array"
+        },
+        "bgmSrc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bgmVolume": {
+          "default": 0.09,
+          "type": "number"
+        },
+        "mediaBase": {
+          "default": "",
+          "type": "string"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RenderFormat"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "title",
+        "brand",
+        "chapters"
+      ],
+      "type": "object",
+      "title": "ExplainerProps"
+    },
+    "FlowDiagram": {
+      "properties": {
+        "layout": {
+          "const": "flowDiagram",
+          "type": "string"
+        },
+        "badge": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "leftLabel": {
+          "maxLength": 26,
+          "minLength": 1,
+          "type": "string"
+        },
+        "rightLabel": {
+          "maxLength": 26,
+          "minLength": 1,
+          "type": "string"
+        },
+        "leftIllustration": {
+          "enum": [
+            "person",
+            "person-thinking",
+            "robot-arm",
+            "car",
+            "gamepad",
+            "phone",
+            "globe",
+            "chip",
+            "lock",
+            "chat",
+            "comment",
+            "cloud",
+            "clock",
+            "mountain",
+            "sun",
+            "tree",
+            "ball-fall",
+            "database",
+            "document",
+            "play",
+            "spark",
+            "world-grid",
+            "cube",
+            "graph",
+            "check",
+            "cross"
+          ],
+          "type": "string"
+        },
+        "rightIllustration": {
+          "enum": [
+            "person",
+            "person-thinking",
+            "robot-arm",
+            "car",
+            "gamepad",
+            "phone",
+            "globe",
+            "chip",
+            "lock",
+            "chat",
+            "comment",
+            "cloud",
+            "clock",
+            "mountain",
+            "sun",
+            "tree",
+            "ball-fall",
+            "database",
+            "document",
+            "play",
+            "spark",
+            "world-grid",
+            "cube",
+            "graph",
+            "check",
+            "cross"
+          ],
+          "type": "string"
+        },
+        "arrowLabel": {
+          "anyOf": [
+            {
+              "maxLength": 18,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "leftLabel",
+        "rightLabel",
+        "leftIllustration",
+        "rightIllustration"
+      ],
+      "type": "object",
+      "title": "FlowDiagram"
+    },
+    "FormatDraft": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "type": "integer"
+        },
+        "id": {
+          "maxLength": 40,
+          "minLength": 4,
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "ready",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "instruction": {
+          "maxLength": 2000,
+          "minLength": 10,
+          "type": "string"
+        },
+        "baseVersion": {
+          "pattern": "^v\\d+$",
+          "type": "string"
+        },
+        "sampleHashes": {
+          "items": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "proposed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FormatProfile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rationale": {
+          "anyOf": [
+            {
+              "maxLength": 3000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "changeNotes": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "instruction",
+        "baseVersion",
+        "sampleHashes",
+        "createdAt",
+        "updatedAt"
+      ],
+      "type": "object",
+      "title": "FormatDraft"
+    },
+    "FormatLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "chapters": {
+          "maximum": 12,
+          "minimum": 4,
+          "type": "integer"
+        },
+        "narrationWordsMin": {
+          "maximum": 60,
+          "minimum": 12,
+          "type": "integer"
+        },
+        "narrationWordsMax": {
+          "maximum": 70,
+          "minimum": 16,
+          "type": "integer"
+        },
+        "narrationWordsTotalMin": {
+          "maximum": 840,
+          "minimum": 40,
+          "type": "integer"
+        },
+        "narrationWordsTotalMax": {
+          "maximum": 840,
+          "minimum": 40,
+          "type": "integer"
+        },
+        "lastChapterWordsMin": {
+          "maximum": 40,
+          "minimum": 5,
+          "type": "integer"
+        },
+        "captionCharsMax": {
+          "maximum": 300,
+          "minimum": 120,
+          "type": "integer"
+        },
+        "postCaptionWordsMax": {
+          "maximum": 80,
+          "minimum": 15,
+          "type": "integer"
+        },
+        "postCaptionCharsMax": {
+          "maximum": 500,
+          "minimum": 180,
+          "type": "integer"
+        },
+        "angleCharsMax": {
+          "maximum": 200,
+          "minimum": 40,
+          "type": "integer"
+        },
+        "titleCharsMax": {
+          "maximum": 200,
+          "minimum": 40,
+          "type": "integer"
+        },
+        "hookCharsMax": {
+          "maximum": 220,
+          "minimum": 40,
+          "type": "integer"
+        },
+        "whyItWorksCharsMax": {
+          "maximum": 600,
+          "minimum": 80,
+          "type": "integer"
+        },
+        "visualIdeaCharsMax": {
+          "maximum": 400,
+          "minimum": 60,
+          "type": "integer"
+        },
+        "chapterLabelMax": {
+          "maximum": 40,
+          "minimum": 8,
+          "type": "integer"
+        },
+        "sourceCharsMax": {
+          "maximum": 120,
+          "minimum": 20,
+          "type": "integer"
+        },
+        "durationSecMin": {
+          "maximum": 240,
+          "minimum": 30,
+          "type": "integer"
+        },
+        "durationSecMax": {
+          "maximum": 300,
+          "minimum": 45,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "chapters",
+        "narrationWordsMin",
+        "narrationWordsMax",
+        "narrationWordsTotalMin",
+        "narrationWordsTotalMax",
+        "lastChapterWordsMin",
+        "captionCharsMax",
+        "postCaptionWordsMax",
+        "postCaptionCharsMax",
+        "angleCharsMax",
+        "titleCharsMax",
+        "hookCharsMax",
+        "whyItWorksCharsMax",
+        "visualIdeaCharsMax",
+        "chapterLabelMax",
+        "sourceCharsMax",
+        "durationSecMin",
+        "durationSecMax"
+      ],
+      "type": "object",
+      "title": "FormatLimits"
+    },
+    "FormatProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "brand": {
+          "$ref": "#/$defs/Brand"
+        },
+        "palette": {
+          "$ref": "#/$defs/Palette"
+        },
+        "timing": {
+          "$ref": "#/$defs/Timing"
+        },
+        "limits": {
+          "$ref": "#/$defs/FormatLimits"
+        },
+        "structure": {
+          "items": {
+            "$ref": "#/$defs/FormatStructureBeat"
+          },
+          "maxItems": 12,
+          "minItems": 4,
+          "type": "array"
+        },
+        "language": {
+          "$ref": "#/$defs/Language"
+        },
+        "visual": {
+          "$ref": "#/$defs/Visual"
+        },
+        "sourcePolicy": {
+          "$ref": "#/$defs/SourcePolicy"
+        },
+        "voiceStyle": {
+          "$ref": "#/$defs/VoiceStyle"
+        },
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "type": "integer"
+        },
+        "id": {
+          "pattern": "^v\\d+$",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "active",
+            "archived"
+          ],
+          "type": "string"
+        },
+        "createdAt": {
+          "maxLength": 40,
+          "minLength": 10,
+          "type": "string"
+        },
+        "publishedAt": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 10,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "basedOn": {
+          "anyOf": [
+            {
+              "pattern": "^v\\d+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "renderSpecVersion": {
+          "const": 1,
+          "default": 1,
+          "type": "integer"
+        },
+        "instruction": {
+          "maxLength": 4000,
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 800,
+          "minLength": 3,
+          "type": "string"
+        },
+        "sampleHashes": {
+          "items": {
+            "pattern": "^[a-f0-9]{64}$",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "type": "array"
+        },
+        "metadata": {
+          "$ref": "#/$defs/ProfileMetadata"
+        }
+      },
+      "required": [
+        "label",
+        "brand",
+        "palette",
+        "timing",
+        "limits",
+        "structure",
+        "language",
+        "visual",
+        "sourcePolicy",
+        "voiceStyle",
+        "id",
+        "status",
+        "createdAt",
+        "basedOn",
+        "instruction",
+        "summary",
+        "sampleHashes",
+        "metadata"
+      ],
+      "type": "object",
+      "title": "FormatProfile"
+    },
+    "FormatStructureBeat": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "maxLength": 24,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 24,
+          "minLength": 2,
+          "type": "string"
+        },
+        "goal": {
+          "maxLength": 240,
+          "minLength": 8,
+          "type": "string"
+        },
+        "preferredLayouts": {
+          "items": {
+            "enum": [
+              "hookAnalogy",
+              "definitionCard",
+              "flowDiagram",
+              "promptWorld",
+              "statHero",
+              "countGrid",
+              "capabilityMeter",
+              "timeline",
+              "comparisonSplit",
+              "quizCards",
+              "ctaCard",
+              "bulletIcons",
+              "heroCard"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "goal",
+        "preferredLayouts"
+      ],
+      "type": "object",
+      "title": "FormatStructureBeat"
+    },
+    "HeroCard": {
+      "properties": {
+        "layout": {
+          "const": "heroCard",
+          "type": "string"
+        },
+        "badge": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "title": {
+          "maxLength": 44,
+          "minLength": 1,
+          "type": "string"
+        },
+        "subtitle": {
+          "maxLength": 78,
+          "minLength": 1,
+          "type": "string"
+        },
+        "illustration": {
+          "enum": [
+            "person",
+            "person-thinking",
+            "robot-arm",
+            "car",
+            "gamepad",
+            "phone",
+            "globe",
+            "chip",
+            "lock",
+            "chat",
+            "comment",
+            "cloud",
+            "clock",
+            "mountain",
+            "sun",
+            "tree",
+            "ball-fall",
+            "database",
+            "document",
+            "play",
+            "spark",
+            "world-grid",
+            "cube",
+            "graph",
+            "check",
+            "cross"
+          ],
+          "type": "string"
+        },
+        "footnote": {
+          "anyOf": [
+            {
+              "maxLength": 50,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "title",
+        "subtitle",
+        "illustration"
+      ],
+      "type": "object",
+      "title": "HeroCard"
+    },
+    "HookAnalogy": {
+      "properties": {
+        "layout": {
+          "const": "hookAnalogy",
+          "type": "string"
+        },
+        "badge": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "payoff": {
+          "maxLength": 24,
+          "minLength": 1,
+          "type": "string"
+        },
+        "illustration": {
+          "enum": [
+            "person",
+            "person-thinking",
+            "robot-arm",
+            "car",
+            "gamepad",
+            "phone",
+            "globe",
+            "chip",
+            "lock",
+            "chat",
+            "comment",
+            "cloud",
+            "clock",
+            "mountain",
+            "sun",
+            "tree",
+            "ball-fall",
+            "database",
+            "document",
+            "play",
+            "spark",
+            "world-grid",
+            "cube",
+            "graph",
+            "check",
+            "cross"
+          ],
+          "type": "string"
+        },
+        "sideNote": {
+          "anyOf": [
+            {
+              "maxLength": 46,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "supportingText": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "payoff",
+        "illustration"
+      ],
+      "type": "object",
+      "title": "HookAnalogy"
+    },
+    "Language": {
+      "additionalProperties": false,
+      "properties": {
+        "tone": {
+          "maxLength": 600,
+          "minLength": 10,
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "maxLength": 240,
+            "minLength": 3,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "banned": {
+          "items": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 20,
+          "type": "array"
+        },
+        "numbersAsWords": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tone",
+        "rules",
+        "banned",
+        "numbersAsWords"
+      ],
+      "type": "object",
+      "title": "Language"
+    },
+    "LayoutPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed": {
+          "items": {
+            "enum": [
+              "hookAnalogy",
+              "definitionCard",
+              "flowDiagram",
+              "promptWorld",
+              "statHero",
+              "countGrid",
+              "capabilityMeter",
+              "timeline",
+              "comparisonSplit",
+              "quizCards",
+              "ctaCard",
+              "bulletIcons",
+              "heroCard"
+            ],
+            "type": "string"
+          },
+          "maxItems": 13,
+          "minItems": 5,
+          "type": "array"
+        },
+        "first": {
+          "items": {
+            "enum": [
+              "hookAnalogy",
+              "definitionCard",
+              "flowDiagram",
+              "promptWorld",
+              "statHero",
+              "countGrid",
+              "capabilityMeter",
+              "timeline",
+              "comparisonSplit",
+              "quizCards",
+              "ctaCard",
+              "bulletIcons",
+              "heroCard"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "last": {
+          "items": {
+            "enum": [
+              "hookAnalogy",
+              "definitionCard",
+              "flowDiagram",
+              "promptWorld",
+              "statHero",
+              "countGrid",
+              "capabilityMeter",
+              "timeline",
+              "comparisonSplit",
+              "quizCards",
+              "ctaCard",
+              "bulletIcons",
+              "heroCard"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "maxRepeat": {
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "minDistinct": {
+          "maximum": 13,
+          "minimum": 3,
+          "type": "integer"
+        },
+        "noAdjacentRepeat": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "allowed",
+        "first",
+        "last",
+        "maxRepeat",
+        "minDistinct",
+        "noAdjacentRepeat"
+      ],
+      "type": "object",
+      "title": "LayoutPolicy"
+    },
+    "Palette": {
+      "additionalProperties": false,
+      "properties": {
+        "cream": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "paper": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "navy": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "coral": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "yellow": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "blue": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "sky": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "periwinkle": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "periwinkleSoft": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "teal": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "red": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "muted": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "gridLine": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        },
+        "gridLineMajor": {
+          "pattern": "(?i)^(#[0-9a-f]{3}|#[0-9a-f]{6}|rgba?\\([\\d\\s.,%]+\\))$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cream",
+        "paper",
+        "navy",
+        "coral",
+        "yellow",
+        "blue",
+        "sky",
+        "periwinkle",
+        "periwinkleSoft",
+        "teal",
+        "red",
+        "muted",
+        "gridLine",
+        "gridLineMajor"
+      ],
+      "type": "object",
+      "title": "Palette"
+    },
+    "PlanBundle": {
+      "properties": {
+        "variants": {
+          "items": {
+            "$ref": "#/$defs/PlanVariant"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "variants"
+      ],
+      "type": "object",
+      "title": "PlanBundle"
+    },
+    "PlanVariant": {
+      "properties": {
+        "platform": {
+          "enum": [
+            "tiktok",
+            "reels",
+            "shorts"
+          ],
+          "type": "string"
+        },
+        "angle": {
+          "maxLength": 160,
+          "minLength": 4,
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 160,
+          "minLength": 3,
+          "type": "string"
+        },
+        "hook": {
+          "maxLength": 180,
+          "minLength": 3,
+          "type": "string"
+        },
+        "caption": {
+          "maxLength": 1000,
+          "minLength": 10,
+          "type": "string"
+        },
+        "hashtags": {
+          "items": {
+            "maxLength": 40,
+            "minLength": 2,
+            "type": "string"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "type": "array"
+        },
+        "whyItWorks": {
+          "maxLength": 600,
+          "minLength": 10,
+          "type": "string"
+        },
+        "estDurationSec": {
+          "maximum": 600,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "outline": {
+          "items": {
+            "$ref": "#/$defs/ChapterOutline"
+          },
+          "maxItems": 12,
+          "minItems": 4,
+          "type": "array"
+        }
+      },
+      "required": [
+        "platform",
+        "angle",
+        "title",
+        "hook",
+        "caption",
+        "hashtags",
+        "whyItWorks",
+        "estDurationSec",
+        "outline"
+      ],
+      "type": "object",
+      "title": "PlanVariant"
+    },
+    "ProfileMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "changeNotes": {
+          "items": {
+            "maxLength": 240,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "maxLength": 240,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "type": "array"
+        }
+      },
+      "required": [
+        "changeNotes",
+        "warnings"
+      ],
+      "type": "object",
+      "title": "ProfileMetadata"
+    },
+    "PromptWorld": {
+      "properties": {
+        "layout": {
+          "const": "promptWorld",
+          "type": "string"
+        },
+        "badge": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "prompt": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "illustration": {
+          "enum": [
+            "person",
+            "person-thinking",
+            "robot-arm",
+            "car",
+            "gamepad",
+            "phone",
+            "globe",
+            "chip",
+            "lock",
+            "chat",
+            "comment",
+            "cloud",
+            "clock",
+            "mountain",
+            "sun",
+            "tree",
+            "ball-fall",
+            "database",
+            "document",
+            "play",
+            "spark",
+            "world-grid",
+            "cube",
+            "graph",
+            "check",
+            "cross"
+          ],
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 48,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "prompt",
+        "illustration"
+      ],
+      "type": "object",
+      "title": "PromptWorld"
+    },
+    "QuizCards": {
+      "properties": {
+        "layout": {
+          "const": "quizCards",
+          "type": "string"
+        },
+        "question": {
+          "maxLength": 54,
+          "minLength": 1,
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/QuizOption"
+          },
+          "maxItems": 3,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "layout",
+        "question",
+        "options"
+      ],
+      "type": "object",
+      "title": "QuizCards"
+    },
+    "QuizOption": {
+      "properties": {
+        "label": {
+          "maxLength": 18,
+          "minLength": 1,
+          "type": "string"
+        },
+        "illustration": {
+          "enum": [
+            "person",
+            "person-thinking",
+            "robot-arm",
+            "car",
+            "gamepad",
+            "phone",
+            "globe",
+            "chip",
+            "lock",
+            "chat",
+            "comment",
+            "cloud",
+            "clock",
+            "mountain",
+            "sun",
+            "tree",
+            "ball-fall",
+            "database",
+            "document",
+            "play",
+            "spark",
+            "world-grid",
+            "cube",
+            "graph",
+            "check",
+            "cross"
+          ],
+          "type": "string"
+        },
+        "highlight": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "label",
+        "illustration",
+        "highlight"
+      ],
+      "type": "object",
+      "title": "QuizOption"
+    },
+    "RenderBrand": {
+      "properties": {
+        "wordmark": {
+          "type": "string"
+        },
+        "sourcePrefix": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "wordmark",
+        "sourcePrefix"
+      ],
+      "type": "object",
+      "title": "RenderBrand"
+    },
+    "RenderChapter": {
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "narration": {
+          "type": "string"
+        },
+        "caption": {
+          "type": "string"
+        },
+        "highlights": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scene": {
+          "discriminator": {
+            "mapping": {
+              "bulletIcons": "#/$defs/BulletIcons",
+              "capabilityMeter": "#/$defs/CapabilityMeter",
+              "comparisonSplit": "#/$defs/ComparisonSplit",
+              "countGrid": "#/$defs/CountGrid",
+              "ctaCard": "#/$defs/CtaCard",
+              "definitionCard": "#/$defs/DefinitionCard",
+              "flowDiagram": "#/$defs/FlowDiagram",
+              "heroCard": "#/$defs/HeroCard",
+              "hookAnalogy": "#/$defs/HookAnalogy",
+              "promptWorld": "#/$defs/PromptWorld",
+              "quizCards": "#/$defs/QuizCards",
+              "statHero": "#/$defs/StatHero",
+              "timeline": "#/$defs/Timeline"
+            },
+            "propertyName": "layout"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/HookAnalogy"
+            },
+            {
+              "$ref": "#/$defs/DefinitionCard"
+            },
+            {
+              "$ref": "#/$defs/FlowDiagram"
+            },
+            {
+              "$ref": "#/$defs/PromptWorld"
+            },
+            {
+              "$ref": "#/$defs/StatHero"
+            },
+            {
+              "$ref": "#/$defs/CountGrid"
+            },
+            {
+              "$ref": "#/$defs/CapabilityMeter"
+            },
+            {
+              "$ref": "#/$defs/Timeline"
+            },
+            {
+              "$ref": "#/$defs/ComparisonSplit"
+            },
+            {
+              "$ref": "#/$defs/QuizCards"
+            },
+            {
+              "$ref": "#/$defs/CtaCard"
+            },
+            {
+              "$ref": "#/$defs/BulletIcons"
+            },
+            {
+              "$ref": "#/$defs/HeroCard"
+            }
+          ]
+        },
+        "audioSrc": {
+          "type": "string"
+        },
+        "audioDurationSec": {
+          "type": "number"
+        },
+        "startFrame": {
+          "type": "integer"
+        },
+        "durationInFrames": {
+          "type": "integer"
+        },
+        "leadFrames": {
+          "type": "integer"
+        },
+        "words": {
+          "items": {
+            "$ref": "#/$defs/WordTiming"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "narration",
+        "caption",
+        "highlights",
+        "scene",
+        "audioSrc",
+        "audioDurationSec",
+        "startFrame",
+        "durationInFrames",
+        "leadFrames",
+        "words"
+      ],
+      "type": "object",
+      "title": "RenderChapter"
+    },
+    "RenderFormat": {
+      "properties": {
+        "palette": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "brand": {
+          "$ref": "#/$defs/RenderBrand"
+        }
+      },
+      "required": [
+        "palette",
+        "brand"
+      ],
+      "type": "object",
+      "title": "RenderFormat"
+    },
+    "ResearchBundle": {
+      "properties": {
+        "summary": {
+          "maxLength": 900,
+          "minLength": 10,
+          "type": "string"
+        },
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/ResearchFact"
+          },
+          "maxItems": 10,
+          "type": "array"
+        },
+        "numbers": {
+          "items": {
+            "$ref": "#/$defs/ResearchNumber"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "timeline": {
+          "items": {
+            "$ref": "#/$defs/ResearchEvent"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "caveats": {
+          "items": {
+            "maxLength": 240,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 5,
+          "type": "array"
+        },
+        "version": {
+          "const": 1,
+          "default": 1,
+          "type": "integer"
+        },
+        "decision": {
+          "$ref": "#/$defs/ResearchDecision"
+        },
+        "provider": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "queries": {
+          "items": {
+            "maxLength": 160,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "createdAt": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/ResearchSource"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "credits": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cached": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "summary",
+        "decision",
+        "provider",
+        "queries",
+        "createdAt",
+        "sources"
+      ],
+      "type": "object",
+      "title": "ResearchBundle"
+    },
+    "ResearchDecision": {
+      "properties": {
+        "reason": {
+          "maxLength": 400,
+          "minLength": 3,
+          "type": "string"
+        },
+        "confidence": {
+          "default": "medium",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        },
+        "queries": {
+          "items": {
+            "$ref": "#/$defs/ResearchQuery"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "mustVerify": {
+          "items": {
+            "maxLength": 180,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "needsSearch": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "reason",
+        "needsSearch"
+      ],
+      "type": "object",
+      "title": "ResearchDecision"
+    },
+    "ResearchEvent": {
+      "properties": {
+        "date": {
+          "maxLength": 24,
+          "minLength": 0,
+          "type": "string"
+        },
+        "event": {
+          "maxLength": 220,
+          "minLength": 0,
+          "type": "string"
+        },
+        "sourceIds": {
+          "items": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "date",
+        "event",
+        "sourceIds"
+      ],
+      "type": "object",
+      "title": "ResearchEvent"
+    },
+    "ResearchFact": {
+      "properties": {
+        "claim": {
+          "maxLength": 260,
+          "minLength": 8,
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sourceIds": {
+          "items": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "type": "array"
+        },
+        "confidence": {
+          "default": "medium",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "claim",
+        "sourceIds"
+      ],
+      "type": "object",
+      "title": "ResearchFact"
+    },
+    "ResearchMeta": {
+      "description": "Per-project research status shown in the UI.",
+      "properties": {
+        "policy": {
+          "enum": [
+            "auto",
+            "always",
+            "off"
+          ],
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "running",
+            "done",
+            "skipped",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "needsSearch": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sourceCount": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "credits": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cached": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "attemptId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "policy",
+        "status"
+      ],
+      "type": "object",
+      "title": "ResearchMeta"
+    },
+    "ResearchNumber": {
+      "properties": {
+        "value": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "context": {
+          "maxLength": 200,
+          "minLength": 0,
+          "type": "string"
+        },
+        "asOf": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "confidence": {
+          "default": "medium",
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        },
+        "sourceIds": {
+          "items": {
+            "maxLength": 20,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "value",
+        "context",
+        "sourceIds"
+      ],
+      "type": "object",
+      "title": "ResearchNumber"
+    },
+    "ResearchQuery": {
+      "properties": {
+        "q": {
+          "maxLength": 180,
+          "minLength": 3,
+          "type": "string"
+        },
+        "lang": {
+          "default": "vi",
+          "enum": [
+            "vi",
+            "en"
+          ],
+          "type": "string"
+        },
+        "topic": {
+          "default": "general",
+          "enum": [
+            "general",
+            "news"
+          ],
+          "type": "string"
+        },
+        "timeRange": {
+          "default": "any",
+          "enum": [
+            "day",
+            "week",
+            "month",
+            "year",
+            "any"
+          ],
+          "type": "string"
+        },
+        "purpose": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "q"
+      ],
+      "type": "object",
+      "title": "ResearchQuery"
+    },
+    "ResearchSource": {
+      "properties": {
+        "id": {
+          "maxLength": 20,
+          "minLength": 1,
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 0,
+          "type": "string"
+        },
+        "url": {
+          "maxLength": 600,
+          "minLength": 0,
+          "type": "string"
+        },
+        "publisher": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        },
+        "publishedAt": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "score": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "url",
+        "publisher"
+      ],
+      "type": "object",
+      "title": "ResearchSource"
+    },
+    "SampleAnalysis": {
+      "additionalProperties": false,
+      "properties": {
+        "durationSec": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "fps": {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        "videoCodec": {
+          "maxLength": 40,
+          "type": "string"
+        },
+        "audioCodec": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bitrate": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "wordCount": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "speechRateWpm": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "pauseCount": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "estimatedChapters": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "palette": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "visualNotes": {
+          "anyOf": [
+            {
+              "maxLength": 3000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "transcriptExcerpt": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 12,
+          "type": "array"
+        }
+      },
+      "required": [
+        "durationSec",
+        "width",
+        "height",
+        "fps",
+        "videoCodec",
+        "bitrate"
+      ],
+      "type": "object",
+      "title": "SampleAnalysis"
+    },
+    "SampleRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1,
+          "default": 1,
+          "type": "integer"
+        },
+        "id": {
+          "pattern": "^sample-[a-f0-9]{8}$",
+          "type": "string"
+        },
+        "fileName": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "relativePath": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        },
+        "hash": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "size": {
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "uploadedAt": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "processing",
+            "ready",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "analysis": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SampleAnalysis"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "fileName",
+        "relativePath",
+        "hash",
+        "size",
+        "uploadedAt",
+        "status"
+      ],
+      "type": "object",
+      "title": "SampleRecord"
+    },
+    "SceneChoice": {
+      "properties": {
+        "highlights": {
+          "items": {
+            "maxLength": 60,
+            "minLength": 2,
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scene": {
+          "discriminator": {
+            "mapping": {
+              "bulletIcons": "#/$defs/BulletIcons",
+              "capabilityMeter": "#/$defs/CapabilityMeter",
+              "comparisonSplit": "#/$defs/ComparisonSplit",
+              "countGrid": "#/$defs/CountGrid",
+              "ctaCard": "#/$defs/CtaCard",
+              "definitionCard": "#/$defs/DefinitionCard",
+              "flowDiagram": "#/$defs/FlowDiagram",
+              "heroCard": "#/$defs/HeroCard",
+              "hookAnalogy": "#/$defs/HookAnalogy",
+              "promptWorld": "#/$defs/PromptWorld",
+              "quizCards": "#/$defs/QuizCards",
+              "statHero": "#/$defs/StatHero",
+              "timeline": "#/$defs/Timeline"
+            },
+            "propertyName": "layout"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/HookAnalogy"
+            },
+            {
+              "$ref": "#/$defs/DefinitionCard"
+            },
+            {
+              "$ref": "#/$defs/FlowDiagram"
+            },
+            {
+              "$ref": "#/$defs/PromptWorld"
+            },
+            {
+              "$ref": "#/$defs/StatHero"
+            },
+            {
+              "$ref": "#/$defs/CountGrid"
+            },
+            {
+              "$ref": "#/$defs/CapabilityMeter"
+            },
+            {
+              "$ref": "#/$defs/Timeline"
+            },
+            {
+              "$ref": "#/$defs/ComparisonSplit"
+            },
+            {
+              "$ref": "#/$defs/QuizCards"
+            },
+            {
+              "$ref": "#/$defs/CtaCard"
+            },
+            {
+              "$ref": "#/$defs/BulletIcons"
+            },
+            {
+              "$ref": "#/$defs/HeroCard"
+            }
+          ]
+        }
+      },
+      "required": [
+        "highlights",
+        "scene"
+      ],
+      "type": "object",
+      "title": "SceneChoice"
+    },
+    "SourcePolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "maxCreditedChapters": {
+          "maximum": 5,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "creditFormat": {
+          "maxLength": 80,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "maxCreditedChapters",
+        "creditFormat"
+      ],
+      "type": "object",
+      "title": "SourcePolicy"
+    },
+    "StatHero": {
+      "properties": {
+        "layout": {
+          "const": "statHero",
+          "type": "string"
+        },
+        "value": {
+          "maxLength": 10,
+          "minLength": 1,
+          "type": "string"
+        },
+        "unit": {
+          "maxLength": 20,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "value",
+        "unit",
+        "label"
+      ],
+      "type": "object",
+      "title": "StatHero"
+    },
+    "TaskEnvelope": {
+      "description": "Sent by the orchestrator to ``POST /v1/tasks``.",
+      "properties": {
+        "task_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "capability": {
+          "type": "string"
+        },
+        "input": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "callback_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "storage_prefix": {
+          "default": "",
+          "maxLength": 200,
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "capability"
+      ],
+      "type": "object",
+      "title": "TaskEnvelope"
+    },
+    "TaskError": {
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object",
+      "title": "TaskError"
+    },
+    "TaskEvent": {
+      "description": "Posted by agents to the task's ``callback_url``.",
+      "properties": {
+        "task_id": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "progress",
+            "log",
+            "succeeded",
+            "failed",
+            "cancelled"
+          ],
+          "type": "string"
+        },
+        "at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "output": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "task_id",
+        "type"
+      ],
+      "type": "object",
+      "title": "TaskEvent"
+    },
+    "TaskState": {
+      "description": "Returned by ``GET /v1/tasks/{id}``; lets the orchestrator reconcile lost callbacks.",
+      "properties": {
+        "task_id": {
+          "type": "string"
+        },
+        "capability": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/TaskStatus"
+        },
+        "progress": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "output": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TaskError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "task_id",
+        "capability",
+        "status"
+      ],
+      "type": "object",
+      "title": "TaskState"
+    },
+    "TaskStatus": {
+      "enum": [
+        "queued",
+        "running",
+        "succeeded",
+        "failed",
+        "cancelled"
+      ],
+      "type": "string",
+      "title": "TaskStatus"
+    },
+    "Timeline": {
+      "properties": {
+        "layout": {
+          "const": "timeline",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/TimelineItem"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "layout",
+        "items"
+      ],
+      "type": "object",
+      "title": "Timeline"
+    },
+    "TimelineItem": {
+      "properties": {
+        "year": {
+          "maxLength": 10,
+          "minLength": 1,
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 44,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "year",
+        "label"
+      ],
+      "type": "object",
+      "title": "TimelineItem"
+    },
+    "Timing": {
+      "additionalProperties": false,
+      "properties": {
+        "wordsPerSecond": {
+          "maximum": 5,
+          "minimum": 1,
+          "type": "number"
+        },
+        "targetWpm": {
+          "maximum": 260,
+          "minimum": 60,
+          "type": "integer"
+        },
+        "leadSec": {
+          "maximum": 2,
+          "minimum": 0,
+          "type": "number"
+        },
+        "tailSec": {
+          "maximum": 3,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "wordsPerSecond",
+        "targetWpm",
+        "leadSec",
+        "tailSec"
+      ],
+      "type": "object",
+      "title": "Timing"
+    },
+    "VideoSpec": {
+      "properties": {
+        "title": {
+          "maxLength": 120,
+          "minLength": 3,
+          "type": "string"
+        },
+        "chapters": {
+          "items": {
+            "$ref": "#/$defs/ChapterSpec"
+          },
+          "maxItems": 12,
+          "minItems": 4,
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "chapters"
+      ],
+      "type": "object",
+      "title": "VideoSpec"
+    },
+    "Visual": {
+      "additionalProperties": false,
+      "properties": {
+        "brief": {
+          "maxLength": 1200,
+          "minLength": 10,
+          "type": "string"
+        },
+        "layoutPolicy": {
+          "$ref": "#/$defs/LayoutPolicy"
+        }
+      },
+      "required": [
+        "brief",
+        "layoutPolicy"
+      ],
+      "type": "object",
+      "title": "Visual"
+    },
+    "VoiceStyle": {
+      "additionalProperties": false,
+      "properties": {
+        "pace": {
+          "maxLength": 80,
+          "minLength": 0,
+          "type": "string"
+        },
+        "delivery": {
+          "maxLength": 300,
+          "minLength": 0,
+          "type": "string"
+        },
+        "englishTerms": {
+          "maxLength": 200,
+          "minLength": 0,
+          "type": "string"
+        }
+      },
+      "required": [
+        "pace",
+        "delivery",
+        "englishTerms"
+      ],
+      "type": "object",
+      "title": "VoiceStyle"
+    },
+    "WordTiming": {
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        },
+        "charStart": {
+          "type": "integer"
+        },
+        "highlight": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text",
+        "start",
+        "end",
+        "charStart",
+        "highlight"
+      ],
+      "type": "object",
+      "title": "WordTiming"
+    }
+  }
+}

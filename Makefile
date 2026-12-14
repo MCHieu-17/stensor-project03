@@ -1,4 +1,4 @@
-.PHONY: setup dev up down test lint migrate import-legacy
+.PHONY: contracts setup dev up down test lint migrate import-legacy
 
 setup:            ## cài dependency Python + Node
 	uv sync --all-packages
@@ -26,3 +26,6 @@ migrate:
 
 import-legacy:     ## nhập dữ liệu JSON cũ (data/) vào Postgres
 	cd apps/backend && uv run --all-packages python manage.py import_legacy
+
+contracts:        ## sinh JSON Schema + TS types từ pydantic contracts
+	uv run --all-packages python scripts/gen_contracts.py

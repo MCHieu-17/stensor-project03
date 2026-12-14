@@ -1,0 +1,123 @@
+import json
+from pathlib import Path
+
+import pytest
+from pydantic import TypeAdapter, ValidationError
+from stensor_contracts.format import FormatIndex, FormatProfile, format_profile_issues
+from stensor_contracts.research import ResearchDecision, ResearchDecisionWire
+from stensor_contracts.tasks import TaskEvent, TaskStatus
+from stensor_contracts.video import (
+    ILLUSTRATION_NAMES,
+    SCENE_LAYOUTS,
+    ExplainerProps,
+    PlanVariant,
+    Scene,
+)
+
+LEGACY_FORMATS = Path(__file__).resolve().parents[3] / "legacy" / "content" / "formats"
+
+
+def _variant(**over):
+    data = {
+        "platform": "tiktok",
+        "angle": "Góc nhìn mới",
+        "title": "World model là gì",
+        "hook": "Bạn có biết AI đang học thế giới?",
+        "caption": "Một caption đủ dài để hợp lệ nhé",
+        "hashtags": ["#ai"],
+        "whyItWorks": "Dễ hiểu, gần gũi, có ví dụ.",
+        "estDurationSec": 60,
+        "outline": [
+            {"label": f"Ch {i}", "narration": "x" * 45, "visualIdea": "một hình minh hoạ"}
+            for i in range(4)
+        ],
+    }
+    return {**data, **over}
+
+
+def test_plan_variant_camel_roundtrip():
+    variant = PlanVariant.model_validate(_variant())
+    wire = variant.wire()
+    assert wire["whyItWorks"] and wire["outline"][0]["visualIdea"]
+    assert "why_it_works" not in wire
+    assert PlanVariant.model_validate(wire) == variant
+
+
+def test_plan_variant_rejects_bad_platform():
+    with pytest.raises(ValidationError):
+        PlanVariant.model_validate(_variant(platform="myspace"))
+
+
+def test_scene_union_discriminates_and_enforces_limits():
+    adapter = TypeAdapter(Scene)
+    scene = adapter.validate_python(
+        {"layout": "statHero", "value": "42", "unit": "%", "label": "một nhãn"}
+    )
+    assert scene.layout == "statHero"
+    with pytest.raises(ValidationError):
+        adapter.validate_python(
+            {"layout": "statHero", "value": "x" * 11, "unit": "%", "label": "l"}
+        )
+    with pytest.raises(ValidationError):
+        adapter.validate_python({"layout": "nope"})
+
+
+def test_all_scene_layouts_and_illustrations_registered():
+    assert len(SCENE_LAYOUTS) == 13
+    assert len(ILLUSTRATION_NAMES) == 26
+
+
+def test_research_decision_wire_infers_needs_search():
+    wire = ResearchDecisionWire.model_validate(
+        {"reason": "tin mới", "queries": [{"q": "world model 2026"}]}
+    )
+    assert wire.normalize().needs_search is True
+    with pytest.raises(ValidationError):
+        ResearchDecision.model_validate({"needsSearch": True, "reason": "cần tìm", "queries": []})
+
+
+def test_legacy_format_profile_is_valid_and_roundtrips():
+    raw = json.loads((LEGACY_FORMATS / "v1.json").read_text(encoding="utf-8"))
+    profile = FormatProfile.model_validate(raw)
+    assert format_profile_issues(profile) == []
+    # lossless against the stored legacy JSON (wire() drops nulls, basedOn is nullable)
+    assert {**profile.wire(), "basedOn": None} == raw
+
+
+def test_legacy_format_index_is_valid():
+    raw = json.loads((LEGACY_FORMATS / "index.json").read_text(encoding="utf-8"))
+    assert FormatIndex.model_validate(raw).active.startswith("v")
+
+
+def test_format_profile_cross_field_rule_fires():
+    raw = json.loads((LEGACY_FORMATS / "v1.json").read_text(encoding="utf-8"))
+    raw["limits"]["durationSecMax"] = 45
+    with pytest.raises(ValidationError, match="Thời lượng tối đa"):
+        FormatProfile.model_validate(raw)
+
+
+def test_explainer_props_json_schema_exports():
+    schema = ExplainerProps.model_json_schema(by_alias=True)
+    assert "chapters" in schema["properties"] and "mediaBase" in schema["properties"]
+
+
+def test_task_event_and_status():
+    event = TaskEvent(task_id="t1", type="progress", progress=0.5)
+    assert event.model_dump(mode="json")["type"] == "progress"
+    with pytest.raises(ValidationError):
+        TaskEvent(task_id="t1", type="progress", progress=1.5)
+    assert TaskStatus.SUCCEEDED.terminal and not TaskStatus.RUNNING.terminal
+
+
+def test_generated_schemas_are_up_to_date():
+    """Fails when a contract changed but `make contracts` was not run."""
+    import importlib.util
+
+    root = Path(__file__).resolve().parents[3]
+    spec = importlib.util.spec_from_file_location(
+        "gen_contracts", root / "scripts" / "gen_contracts.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    committed = json.loads((root / "packages/contracts/generated/schemas.json").read_text("utf-8"))
+    assert module.build_schema() == committed

@@ -1,3 +1,4 @@
-from stensor_agent_kit import create_agent_app
+from stensor_agent_kit import Agent
 
-app = create_agent_app(name="marketing-planner", department="marketing")
+agent = Agent(name="marketing-planner", department="marketing")
+app = agent.build_app()

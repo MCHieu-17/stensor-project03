@@ -2,19 +2,24 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from typing import Any
+
+from pydantic import Field
+
+from .base import Model
 
 
-class CapabilityInfo(BaseModel):
+class CapabilityInfo(Model):
     """One unit of work an agent can perform, e.g. ``marketing.plan``."""
 
     name: str = Field(pattern=r"^[a-z0-9_]+(\.[a-z0-9_]+)+$")
     description: str = ""
-    input_schema: dict = Field(default_factory=dict)
-    output_schema: dict = Field(default_factory=dict)
+    max_concurrency: int = Field(default=1, ge=1)
+    input_schema: dict[str, Any] = Field(default_factory=dict)
+    output_schema: dict[str, Any] = Field(default_factory=dict)
 
 
-class AgentManifest(BaseModel):
+class AgentManifest(Model):
     name: str
     department: str
     version: str
