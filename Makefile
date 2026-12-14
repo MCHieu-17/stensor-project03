@@ -20,6 +20,7 @@ test: db          ## pytest toàn workspace
 	uv run --all-packages pytest packages -q
 	for d in services/agents/marketing/*/; do (cd $$d && uv run --all-packages pytest -q || [ $$? -eq 5 ]) || exit 1; done
 	cd apps/backend && uv run --all-packages pytest -q
+	npm test --workspace @stensor/renderer   # RENDER_E2E=1 để render thật (cần Chrome)
 
 lint:
 	uv run ruff check .

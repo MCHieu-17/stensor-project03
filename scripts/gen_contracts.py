@@ -29,6 +29,14 @@ from stensor_contracts.marketing import (
     VoiceSnapshot,
 )  # fmt: skip
 from stensor_contracts.research import ResearchBundle, ResearchMeta
+from stensor_contracts.tools import (
+    InspectMediaInput,
+    InspectMediaOutput,
+    RenderStillInput,
+    RenderStillOutput,
+    RenderVideoInput,
+    RenderVideoOutput,
+)
 from stensor_contracts.video import Agent02Output, ExplainerProps, PlanBundle, VideoSpec
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,6 +48,8 @@ MODELS: list[type[BaseModel]] = [
     ResearchBundle, ResearchMeta, FormatProfile, FormatDraft, SampleRecord,
     VoiceSnapshot, ResearchInput, ResearchOutput, PlanInput, PlanOutput, ProduceInput,
     ProduceOutput, SampleAnalyzeInput, SampleAnalyzeOutput, FormatDraftInput, FormatDraftOutput,
+    RenderVideoInput, RenderVideoOutput, RenderStillInput, RenderStillOutput,
+    InspectMediaInput, InspectMediaOutput,
 ]  # fmt: skip
 
 

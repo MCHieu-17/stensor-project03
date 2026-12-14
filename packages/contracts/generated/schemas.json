@@ -75,6 +75,24 @@
     },
     "FormatDraftOutput": {
       "$ref": "#/$defs/FormatDraftOutput"
+    },
+    "RenderVideoInput": {
+      "$ref": "#/$defs/RenderVideoInput"
+    },
+    "RenderVideoOutput": {
+      "$ref": "#/$defs/RenderVideoOutput"
+    },
+    "RenderStillInput": {
+      "$ref": "#/$defs/RenderStillInput"
+    },
+    "RenderStillOutput": {
+      "$ref": "#/$defs/RenderStillOutput"
+    },
+    "InspectMediaInput": {
+      "$ref": "#/$defs/InspectMediaInput"
+    },
+    "InspectMediaOutput": {
+      "$ref": "#/$defs/InspectMediaOutput"
     }
   },
   "$defs": {
@@ -780,6 +798,22 @@
       ],
       "type": "object",
       "title": "ExplainerProps"
+    },
+    "ExtractedFrame": {
+      "properties": {
+        "at_sec": {
+          "type": "number"
+        },
+        "file": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "at_sec",
+        "file"
+      ],
+      "type": "object",
+      "title": "ExtractedFrame"
     },
     "FlowDiagram": {
       "properties": {
@@ -1537,6 +1571,82 @@
       "type": "object",
       "title": "HookAnalogy"
     },
+    "InspectMediaInput": {
+      "description": "Probe a video, sample frames and optionally extract mono 16 kHz audio for transcription.",
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "frames_dir": {
+          "type": "string"
+        },
+        "audio_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "frame_count": {
+          "default": 6,
+          "maximum": 12,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "frames_dir"
+      ],
+      "type": "object",
+      "title": "InspectMediaInput"
+    },
+    "InspectMediaOutput": {
+      "properties": {
+        "tech": {
+          "$ref": "#/$defs/MediaTech"
+        },
+        "frames": {
+          "items": {
+            "$ref": "#/$defs/ExtractedFrame"
+          },
+          "type": "array"
+        },
+        "palette": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "audio_file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "tech",
+        "frames"
+      ],
+      "type": "object",
+      "title": "InspectMediaOutput"
+    },
     "Language": {
       "additionalProperties": false,
       "properties": {
@@ -1670,6 +1780,53 @@
       ],
       "type": "object",
       "title": "LayoutPolicy"
+    },
+    "MediaTech": {
+      "properties": {
+        "duration_sec": {
+          "type": "number"
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "fps": {
+          "type": "number"
+        },
+        "video_codec": {
+          "type": "string"
+        },
+        "audio_codec": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bitrate": {
+          "type": "number"
+        },
+        "size_bytes": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "duration_sec",
+        "width",
+        "height",
+        "fps",
+        "video_codec",
+        "bitrate",
+        "size_bytes"
+      ],
+      "type": "object",
+      "title": "MediaTech"
     },
     "Palette": {
       "additionalProperties": false,
@@ -2354,6 +2511,88 @@
       ],
       "type": "object",
       "title": "RenderFormat"
+    },
+    "RenderStillInput": {
+      "properties": {
+        "props": {
+          "$ref": "#/$defs/ExplainerProps"
+        },
+        "output_file": {
+          "type": "string"
+        },
+        "frame": {
+          "default": 0,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "props",
+        "output_file"
+      ],
+      "type": "object",
+      "title": "RenderStillInput"
+    },
+    "RenderStillOutput": {
+      "properties": {
+        "file": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "type": "object",
+      "title": "RenderStillOutput"
+    },
+    "RenderVideoInput": {
+      "properties": {
+        "props": {
+          "$ref": "#/$defs/ExplainerProps"
+        },
+        "output_file": {
+          "type": "string"
+        },
+        "concurrency": {
+          "anyOf": [
+            {
+              "maximum": 32,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "props",
+        "output_file"
+      ],
+      "type": "object",
+      "title": "RenderVideoInput"
+    },
+    "RenderVideoOutput": {
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "duration_sec": {
+          "type": "number"
+        },
+        "frames": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file",
+        "duration_sec",
+        "frames"
+      ],
+      "type": "object",
+      "title": "RenderVideoOutput"
     },
     "ResearchBundle": {
       "properties": {

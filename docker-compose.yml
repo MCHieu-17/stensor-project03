@@ -127,6 +127,12 @@ services:
     volumes:
       - ./storage:/storage
     shm_size: "4gb"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
   tts:
     build:

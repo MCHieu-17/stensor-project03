@@ -32,6 +32,12 @@ export interface Contracts {
   SampleAnalyzeOutput?: SampleAnalyzeOutput;
   FormatDraftInput?: FormatDraftInput;
   FormatDraftOutput?: FormatDraftOutput;
+  RenderVideoInput?: RenderVideoInput;
+  RenderVideoOutput?: RenderVideoOutput;
+  RenderStillInput?: RenderStillInput;
+  RenderStillOutput?: RenderStillOutput;
+  InspectMediaInput?: InspectMediaInput;
+  InspectMediaOutput?: InspectMediaOutput;
 }
 /**
  * Sent by the orchestrator to ``POST /v1/tasks``.
@@ -3210,4 +3216,52 @@ export interface FormatDraftOutput {
   rationale?: string;
   warnings?: string[];
   changeNotes?: string[];
+}
+export interface RenderVideoInput {
+  props: ExplainerProps;
+  output_file: string;
+  concurrency?: number | null;
+}
+export interface RenderVideoOutput {
+  file: string;
+  duration_sec: number;
+  frames: number;
+}
+export interface RenderStillInput {
+  props: ExplainerProps;
+  output_file: string;
+  frame?: number;
+}
+export interface RenderStillOutput {
+  file: string;
+}
+/**
+ * Probe a video, sample frames and optionally extract mono 16 kHz audio for transcription.
+ */
+export interface InspectMediaInput {
+  file: string;
+  frames_dir: string;
+  audio_file?: string | null;
+  frame_count?: number;
+}
+export interface InspectMediaOutput {
+  tech: MediaTech;
+  frames: ExtractedFrame[];
+  palette?: string[];
+  audio_file?: string | null;
+  warnings?: string[];
+}
+export interface MediaTech {
+  duration_sec: number;
+  width: number;
+  height: number;
+  fps: number;
+  video_codec: string;
+  audio_codec?: string | null;
+  bitrate: number;
+  size_bytes: number;
+}
+export interface ExtractedFrame {
+  at_sec: number;
+  file: string;
 }
