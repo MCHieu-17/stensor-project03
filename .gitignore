@@ -1,3 +1,4 @@
+# --- dependencies / build ---
 node_modules/
 .next/
 out/
@@ -5,38 +6,33 @@ dist/
 *.tsbuildinfo
 next-env.d.ts
 
-# python (TTS sidecar)
+# --- python ---
 __pycache__/
 *.py[cod]
 .venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
 
-# runtime working data (plans, specs, tts cache, renders)
-data/*
-!data/.gitkeep
+# --- runtime data (db dumps, audio, video, tts weights) ---
+storage/*
+!storage/.gitkeep
+data/
 
-# sample videos are local media; keep only the reference clip + README
-videos/*
-!videos/README.md
-!videos/template_video.mp4
+# --- documentation is local-only by request (do not push) ---
+docs/
+legacy/README.md
+legacy/video-format-guide.md
 
-# approved videos are runtime output
-output/*
-!output/.gitkeep
-!output/accepted/
-output/accepted/*
-!output/accepted/.gitkeep
-
-# licensed background music (do not commit)
-assets/*
-!assets/.gitkeep
-!assets/README.md
-
-# secrets
+# --- secrets ---
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
-# os
+# --- os / editor ---
 .DS_Store
 Thumbs.db
 desktop.ini
+.idea/
+.vscode/

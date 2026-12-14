@@ -1,4 +1,4 @@
-# GPU overlay for the TTS sidecar (OmniVoice).
+# GPU overlay for the TTS tool (OmniVoice):
 #   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 services:
   tts:

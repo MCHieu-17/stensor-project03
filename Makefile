@@ -1,0 +1,28 @@
+.PHONY: setup dev up down test lint migrate import-legacy
+
+setup:            ## cài dependency Python + Node
+	uv sync --all-packages
+	npm install --no-audit --no-fund
+
+up:               ## chạy toàn bộ stack bằng Docker (CPU)
+	docker compose up --build
+
+up-gpu:           ## như trên, bật GPU cho TTS
+	docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+
+down:
+	docker compose down
+
+test:             ## pytest toàn workspace
+	uv run --all-packages pytest packages services -q
+	cd apps/backend && uv run --all-packages pytest -q
+
+lint:
+	uv run ruff check .
+	npm run typecheck --workspaces --if-present
+
+migrate:
+	cd apps/backend && uv run --all-packages python manage.py migrate
+
+import-legacy:     ## nhập dữ liệu JSON cũ (data/) vào Postgres
+	cd apps/backend && uv run --all-packages python manage.py import_legacy
