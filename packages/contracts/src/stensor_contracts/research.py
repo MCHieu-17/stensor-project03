@@ -1,4 +1,4 @@
-"""Research (Agent 00) models, ported from ``legacy/src/research/schema.ts``."""
+"""Research (Agent 00) models, ported from ``the old TypeScript code (tag legacy-nextjs-monolith)``."""
 
 from __future__ import annotations
 

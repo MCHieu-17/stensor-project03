@@ -24,8 +24,6 @@ data/
 
 # --- documentation is local-only by request (do not push) ---
 docs/
-legacy/README.md
-legacy/video-format-guide.md
 
 # --- secrets ---
 .env

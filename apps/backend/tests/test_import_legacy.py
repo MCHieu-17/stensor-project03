@@ -81,7 +81,7 @@ def legacy(tmp_path):
 def run(legacy, *extra):
     call_command(
         "import_legacy", "--data-dir", legacy["data"], "--videos-dir", legacy["videos"],
-        "--accepted-dir", legacy["accepted"], "--formats-dir", REPO / "legacy/content/formats", *extra,
+        "--accepted-dir", legacy["accepted"], "--formats-dir", REPO / "apps/backend/departments/marketing/fixtures/legacy_formats", *extra,
     )  # fmt: skip
 
 

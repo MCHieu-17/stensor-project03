@@ -1,4 +1,4 @@
-"""Plan, scene and render-time models (ported from ``legacy/src/video/spec.ts``)."""
+"""Plan, scene and render-time models (ported from ``the old TypeScript code (tag legacy-nextjs-monolith)``)."""
 
 from __future__ import annotations
 

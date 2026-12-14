@@ -50,11 +50,11 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "data")
         parser.add_argument(
-            "--formats-dir", type=Path, default=REPO_ROOT / "legacy/content/formats"
+            "--formats-dir", type=Path, default=REPO_ROOT / "apps/backend/departments/marketing/fixtures/legacy_formats"
         )
-        parser.add_argument("--videos-dir", type=Path, default=REPO_ROOT / "legacy/videos")
+        parser.add_argument("--videos-dir", type=Path, default=REPO_ROOT / "videos")
         parser.add_argument(
-            "--accepted-dir", type=Path, default=REPO_ROOT / "legacy/output/accepted"
+            "--accepted-dir", type=Path, default=REPO_ROOT / "output/accepted"
         )
         parser.add_argument(
             "--skip-cache", action="store_true", help="Do not copy the TTS audio cache."

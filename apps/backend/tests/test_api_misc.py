@@ -172,7 +172,7 @@ def test_draft_to_new_active_version(api, agents):
         api.post(f"/api/v1/marketing/formats/drafts/{draft_id}/publish").status_code == 400
     )  # not ready
 
-    proposed = json.loads((REPO / "legacy/content/formats/v1.json").read_text())
+    proposed = json.loads((REPO / "apps/backend/departments/marketing/fixtures/legacy_formats/v1.json").read_text())
     proposed.update(id="v2", status="draft", summary="Nhịp nhanh hơn")
     emit(
         task,

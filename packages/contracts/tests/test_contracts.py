@@ -14,7 +14,7 @@ from stensor_contracts.video import (
     Scene,
 )
 
-LEGACY_FORMATS = Path(__file__).resolve().parents[3] / "legacy" / "content" / "formats"
+LEGACY_FORMATS = Path(__file__).resolve().parents[3] / "apps" / "backend" / "departments" / "marketing" / "fixtures" / "legacy_formats"
 
 
 def _variant(**over):

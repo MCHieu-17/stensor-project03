@@ -1,4 +1,4 @@
-"""Format profile models (versioned video rules), ported from ``legacy/src/format/schema.ts``."""
+"""Format profile models (versioned video rules), ported from ``the old TypeScript code (tag legacy-nextjs-monolith)``."""
 
 from __future__ import annotations
 
