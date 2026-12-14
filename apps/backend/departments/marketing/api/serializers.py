@@ -78,6 +78,7 @@ def _accepted_urls(p: Post) -> dict | None:
 def project_json(project: Project) -> dict:
     return {
         "id": project.id,
+        "createdBy": project.created_by.get_username() if project.created_by else None,
         "idea": project.idea,
         "slug": project.slug,
         "createdAt": _iso(project.created_at),
@@ -102,6 +103,7 @@ def project_summary(project: Project) -> dict:
     cover = next((p for p in posts if p.poster_file or p.video_file), None)
     return {
         "id": project.id,
+        "createdBy": project.created_by.get_username() if project.created_by else None,
         "idea": project.idea,
         "stage": project.stage,
         "createdAt": _iso(project.created_at),

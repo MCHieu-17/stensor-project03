@@ -1,5 +1,7 @@
 from core.errors import DomainError, NotFoundError
-from org.models import Capability
+from django.db.models import Q
+from org.models import Capability, Department
+from org.permissions import departments_of
 from org.registry import agent_for_token
 from pydantic import ValidationError
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -39,6 +41,10 @@ def task_event(request, task_id):
     return Response(status=204)
 
 
+def _my_departments(user) -> list[str]:
+    return departments_of(user, Department.objects.values_list("slug", flat=True))
+
+
 def _gate(gate: ReviewGate) -> dict:
     return {
         "id": str(gate.id),
@@ -55,9 +61,10 @@ def _gate(gate: ReviewGate) -> dict:
 
 @api_view(["GET"])
 def gates(request):
-    """Inbox of everything waiting for a human decision, across departments."""
+    """Inbox of everything waiting for a human decision, in the departments the user belongs to."""
     queryset = ReviewGate.objects.select_related("workflow").filter(
-        status=request.query_params.get("status", ReviewGate.Status.PENDING)
+        status=request.query_params.get("status", ReviewGate.Status.PENDING),
+        workflow__department__in=_my_departments(request.user),
     )
     if department := request.query_params.get("department"):
         queryset = queryset.filter(workflow__department=department)
@@ -66,7 +73,10 @@ def gates(request):
 
 @api_view(["GET"])
 def tasks(request):
-    queryset = TaskRun.objects.order_by("-created_at")
+    mine = Q(pk__in=[])  # capabilities are named "<department>.<action>"
+    for department in _my_departments(request.user):
+        mine |= Q(capability__startswith=f"{department}.")
+    queryset = TaskRun.objects.filter(mine).order_by("-created_at")
     if status := request.query_params.get("status"):
         queryset = queryset.filter(status=status)
     return Response(

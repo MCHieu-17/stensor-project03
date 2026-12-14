@@ -30,9 +30,20 @@ def storage_root(settings, tmp_path):
     return settings.STORAGE_ROOT
 
 
+def make_user(username: str, *roles: str):
+    """A user holding ``roles`` (``member``/``reviewer``) in the marketing department."""
+    from django.contrib.auth.models import Group
+    from org.permissions import group_name
+
+    user = get_user_model().objects.create_user(username, password="pw")
+    for role in roles:
+        user.groups.add(Group.objects.get_or_create(name=group_name("marketing", role))[0])
+    return user
+
+
 @pytest.fixture
 def user(db):
-    return get_user_model().objects.create_user("tester", password="pw")
+    return make_user("tester", "member", "reviewer")
 
 
 @pytest.fixture

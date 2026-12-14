@@ -1,6 +1,7 @@
 """Marketing department domain: idea -> plan attempts -> posts (videos) -> accepted output."""
 
 from core.models import TimeStamped
+from django.conf import settings
 from django.db import models
 from workflows.models import WorkflowRun
 
@@ -23,6 +24,13 @@ class Project(TimeStamped):
     format_version = models.CharField(max_length=12, default="v1")
     workflow = models.ForeignKey(
         WorkflowRun, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="marketing_projects",
     )
 
     class Meta:

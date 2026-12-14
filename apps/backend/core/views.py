@@ -3,6 +3,7 @@
 from django.contrib.auth import authenticate, login, logout
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
+from org.permissions import roles_of
 from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -21,7 +22,7 @@ class LoginSerializer(serializers.Serializer):
 
 
 def _user_payload(user) -> dict:
-    return {"username": user.get_username(), "isStaff": user.is_staff}
+    return {"username": user.get_username(), "isStaff": user.is_staff, "roles": roles_of(user)}
 
 
 @api_view(["GET"])

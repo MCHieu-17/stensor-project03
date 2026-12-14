@@ -114,7 +114,7 @@ def planning_input(project: Project, attempt: PlanAttempt, research_bundle: dict
 
 
 @transaction.atomic
-def create_project(idea: str, research_policy: str = "auto") -> Project:
+def create_project(idea: str, research_policy: str = "auto", user=None) -> Project:
     idea = idea.strip()
     slug = slugify(idea)
     project_id = f"{slug}-{short_id(2)}"
@@ -130,6 +130,7 @@ def create_project(idea: str, research_policy: str = "auto") -> Project:
         research={"policy": research_policy, "status": "pending"},
         format_version=active.id,
         workflow=workflow,
+        created_by=user if getattr(user, "is_authenticated", False) else None,
     )
     add_event(project, "Đã nhận ý tưởng, chờ lên kế hoạch.")
     _new_attempt(project, PlanAttempt.Mode.INITIAL)

@@ -8,6 +8,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from .models import AgentService, Capability, Department
+from .permissions import ensure_groups
 
 log = logging.getLogger(__name__)
 
@@ -32,9 +33,11 @@ def ensure_configured_agents() -> list[AgentService]:
     agents = []
     for slug, config in settings.AGENT_SERVICES.items():
         department = config["department"]
-        dept, _ = Department.objects.get_or_create(
+        dept, created = Department.objects.get_or_create(
             slug=department, defaults={"name": department.title()}
         )
+        if created:
+            ensure_groups(department)
         agent, _ = AgentService.objects.update_or_create(
             slug=slug, defaults={"department": dept, "base_url": config["url"].rstrip("/")}
         )

@@ -5,11 +5,14 @@ import re
 from core import storage
 from core.errors import NotFoundError
 from django.http import FileResponse, HttpResponse
+from org.permissions import has_role
 from rest_framework.decorators import api_view
+from rest_framework.exceptions import PermissionDenied
 
 # ---- media -------------------------------------------------------------------------------------
 
-MEDIA_ROOTS = ("projects/", "accepted/", "samples/")
+# Served storage roots and the department that owns each (its members may read them).
+MEDIA_ROOTS = {"projects/": "marketing", "accepted/": "marketing", "samples/": "marketing"}
 MIME = {
     ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".mkv": "video/x-matroska",
     ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
@@ -21,8 +24,11 @@ MIME = {
 def file_response(request, relative: str):
     """Serve a file from storage with HTTP Range support (needed for video seeking)."""
     clean = relative.replace("\\", "/").lstrip("/")
-    if not clean.startswith(MEDIA_ROOTS):
+    owner = next((dept for root, dept in MEDIA_ROOTS.items() if clean.startswith(root)), None)
+    if owner is None:
         raise NotFoundError("Not found.")
+    if not has_role(request.user, owner):
+        raise PermissionDenied(f"Bạn cần quyền thành viên của phòng {owner} để xem tệp này.")
     try:
         file = storage.path(clean)
     except ValueError as exc:

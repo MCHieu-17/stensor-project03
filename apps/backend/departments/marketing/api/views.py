@@ -2,7 +2,8 @@ from core.errors import DomainError, NotFoundError
 from django.http import HttpResponse
 from media.views import file_response
 from rest_framework import serializers
-from rest_framework.decorators import api_view
+from org.permissions import department_role
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from workflows import engine
 from workflows.models import TaskRun
@@ -12,9 +13,20 @@ from ..services import formats, projects, samples, voices
 from ..services.projects import lock_project  # noqa: F401  (re-exported for tests)
 from . import serializers as out
 
+DEPARTMENT = "marketing"
+
+
+def marketing_api(methods: list[str], *, role: str = "member"):
+    """``@api_view`` restricted to the marketing department (``reviewer`` for human decisions)."""
+
+    def decorate(view):
+        return api_view(methods)(permission_classes([department_role(DEPARTMENT, role)])(view))
+
+    return decorate
+
 
 def _project_or_404(project_id: str) -> Project:
-    project = Project.objects.filter(pk=project_id).first()
+    project = Project.objects.select_related("created_by").filter(pk=project_id).first()
     if project is None:
         raise NotFoundError("Không tìm thấy project.")
     return project
@@ -37,20 +49,20 @@ class CreateProject(serializers.Serializer):
     researchPolicy = serializers.ChoiceField(choices=["auto", "always", "off"], default="auto")
 
 
-@api_view(["GET", "POST"])
+@marketing_api(["GET", "POST"])
 def project_list(request):
     if request.method == "POST":
         data = CreateProject(data=request.data)
         data.is_valid(raise_exception=True)
         project = projects.create_project(
-            data.validated_data["idea"], data.validated_data["researchPolicy"]
+            data.validated_data["idea"], data.validated_data["researchPolicy"], user=request.user
         )
         return Response({"project": out.project_json(project)}, status=201)
-    queryset = Project.objects.prefetch_related("attempts", "posts")
+    queryset = Project.objects.select_related("created_by").prefetch_related("attempts", "posts")
     return Response({"projects": [out.project_summary(p) for p in queryset]})
 
 
-@api_view(["GET", "DELETE"])
+@marketing_api(["GET", "DELETE"])
 def project_detail(request, project_id):
     if request.method == "DELETE":
         removed = projects.delete_project(project_id)
@@ -58,7 +70,7 @@ def project_detail(request, project_id):
     return _detail(project_id)
 
 
-@api_view(["GET"])
+@marketing_api(["GET"])
 def project_research(request, project_id):
     project = _project_or_404(project_id)
     attempt_id = request.query_params.get("attemptId") or project.active_attempt_id
@@ -70,7 +82,7 @@ class ReplanBody(serializers.Serializer):
     feedback = serializers.CharField(required=False, allow_blank=True, max_length=2000, default="")
 
 
-@api_view(["POST"])
+@marketing_api(["POST"])
 def project_plan(request, project_id):
     data = ReplanBody(data=request.data or {})
     data.is_valid(raise_exception=True)
@@ -86,7 +98,7 @@ class SelectBody(serializers.Serializer):
     feedback = serializers.CharField(required=False, allow_blank=True, max_length=2000, default="")
 
 
-@api_view(["POST"])
+@marketing_api(["POST"], role="reviewer")
 def project_select(request, project_id):
     data = SelectBody(data=request.data)
     data.is_valid(raise_exception=True)
@@ -102,7 +114,7 @@ class ReviewBody(serializers.Serializer):
     feedback = serializers.CharField(required=False, allow_blank=True, max_length=2000, default="")
 
 
-@api_view(["POST"])
+@marketing_api(["POST"], role="reviewer")
 def post_review(request, project_id, post_id):
     data = ReviewBody(data=request.data)
     data.is_valid(raise_exception=True)
@@ -113,13 +125,13 @@ def post_review(request, project_id, post_id):
     return _detail(project_id)
 
 
-@api_view(["POST"])
+@marketing_api(["POST"])
 def post_retry(request, project_id, post_id):
     projects.retry_post(project_id, post_id)
     return _detail(project_id)
 
 
-@api_view(["POST"])
+@marketing_api(["POST"])
 def post_cancel(request, project_id, post_id):
     projects.cancel_post(project_id, post_id)
     return _detail(project_id)
@@ -128,7 +140,7 @@ def post_cancel(request, project_id, post_id):
 # ---- voices ------------------------------------------------------------------------------------
 
 
-@api_view(["GET"])
+@marketing_api(["GET"])
 def voice_catalog(request):
     catalog = voices.fetch_catalog()
     payload = {"online": catalog is not None, **(catalog or {"engines": []})}
@@ -142,14 +154,14 @@ class VoiceBody(serializers.Serializer):
     speed = serializers.FloatField(min_value=0.5, max_value=2, default=1)
 
 
-@api_view(["POST"])
+@marketing_api(["POST"])
 def voice_select(request):
     data = VoiceBody(data=request.data)
     data.is_valid(raise_exception=True)
     return Response({"settings": {"tts": voices.save_setting(**data.validated_data)}})
 
 
-@api_view(["GET"])
+@marketing_api(["GET"])
 def voice_preview(request):
     engine_id = request.query_params.get("engine", "").strip()
     if not engine_id:
@@ -172,7 +184,7 @@ def voice_preview(request):
 # ---- formats -----------------------------------------------------------------------------------
 
 
-@api_view(["GET"])
+@marketing_api(["GET"])
 def format_overview(request):
     active = formats.active_version()
     return Response(
@@ -185,13 +197,13 @@ def format_overview(request):
     )
 
 
-@api_view(["GET"])
+@marketing_api(["GET"])
 def format_versions(request):
     versions = sorted(FormatVersion.objects.all(), key=lambda v: -v.number)
     return Response({"versions": [v.profile for v in versions]})
 
 
-@api_view(["GET"])
+@marketing_api(["GET"])
 def format_version_detail(request, version_id):
     version = FormatVersion.objects.filter(pk=version_id).first()
     if version is None:
@@ -199,7 +211,7 @@ def format_version_detail(request, version_id):
     return Response({"profile": version.profile, "checksum": version.checksum})
 
 
-@api_view(["GET", "POST"])
+@marketing_api(["GET", "POST"])
 def sample_list(request):
     if request.method == "GET":
         return Response({"samples": [out.sample_json(s) for s in Sample.objects.all()]})
@@ -212,7 +224,7 @@ def sample_list(request):
     return Response({"sample": out.sample_json(sample)}, status=201)
 
 
-@api_view(["POST"])
+@marketing_api(["POST"])
 def sample_scan(request):
     return Response({"samples": [out.sample_json(s) for s in samples.scan_folder()]})
 
@@ -224,7 +236,7 @@ def _sample_or_404(sample_id: str) -> Sample:
     return sample
 
 
-@api_view(["GET", "DELETE"])
+@marketing_api(["GET", "DELETE"])
 def sample_detail(request, sample_id):
     if request.method == "DELETE":
         samples.delete(sample_id, remove_file=request.query_params.get("keepFile") != "1")
@@ -232,12 +244,12 @@ def sample_detail(request, sample_id):
     return Response({"sample": out.sample_json(_sample_or_404(sample_id))})
 
 
-@api_view(["POST"])
+@marketing_api(["POST"])
 def sample_retry(request, sample_id):
     return Response({"sample": out.sample_json(samples.retry(sample_id))})
 
 
-@api_view(["GET"])
+@marketing_api(["GET"])
 def sample_frame(request, sample_id, index):
     sample = _sample_or_404(sample_id)
     if not 0 <= index < len(sample.frame_files):
@@ -256,7 +268,7 @@ class DraftBody(serializers.Serializer):
     )
 
 
-@api_view(["GET", "POST"])
+@marketing_api(["GET", "POST"])
 def draft_list(request):
     if request.method == "GET":
         return Response({"drafts": [out.draft_json(d) for d in FormatDraft.objects.all()]})
@@ -268,7 +280,7 @@ def draft_list(request):
     return Response({"draft": out.draft_json(draft)}, status=201)
 
 
-@api_view(["GET", "DELETE"])
+@marketing_api(["GET", "DELETE"])
 def draft_detail(request, draft_id):
     draft = FormatDraft.objects.filter(pk=draft_id).first()
     if draft is None:
@@ -283,7 +295,7 @@ def draft_detail(request, draft_id):
     return Response({"draft": out.draft_json(draft)})
 
 
-@api_view(["POST"])
+@marketing_api(["POST"], role="reviewer")
 def draft_publish(request, draft_id):
     version = formats.publish_draft(draft_id)
     return Response({"id": version.id, "checksum": version.checksum, "profile": version.profile})
