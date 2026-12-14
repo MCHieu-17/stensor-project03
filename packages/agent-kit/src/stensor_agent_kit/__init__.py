@@ -6,6 +6,7 @@ from .llm import LLMClient, LLMError
 from .runner import AgentTaskError, TaskCancelled, TaskContext
 from .settings import AgentSettings, LLMSettings, get_settings
 from .storage import Storage
+from .tools import ToolClient
 
 __all__ = [
     "Agent",
@@ -19,5 +20,6 @@ __all__ = [
     "Storage",
     "TaskCancelled",
     "TaskContext",
+    "ToolClient",
     "get_settings",
 ]

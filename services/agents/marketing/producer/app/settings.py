@@ -1,0 +1,39 @@
+"""Producer configuration (environment variables; secrets come from the shared ``.env``)."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ProducerSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
+
+    tts_url: str = "http://tts:8000"
+    renderer_url: str = "http://renderer:8000"
+    internal_token: str = "dev-internal-token"
+    mock_agents: bool = False
+    mock_tts: bool = False  # silent audio instead of a real voice
+    mock_tts_seconds: str = ""  # cap on the silent clip length; part of the cache key like before
+    local_tts_timeout_ms: int = 900_000
+    tts_overrides: str = ""  # "GPU=gờ pi diu;AI=ây ai"
+    # ElevenLabs (optional second provider)
+    elevenlabs_api_key: str = ""
+    elevenlabs_voice_id: str = ""
+    elevenlabs_model: str = "eleven_v3"
+    elevenlabs_output_format: str = "mp3_44100_128"
+    elevenlabs_stability: float = 0.5
+    elevenlabs_similarity: float = 0.75
+    elevenlabs_style: float = 0.05
+    elevenlabs_speed: float = 1.0
+    # Video
+    bgm_file: str = ""  # path inside storage, e.g. "bgm/track.mp3"
+    bgm_volume: float = 0.09
+    brand_name: str = ""
+    format_vision: str = "auto"  # auto | off
+
+
+@lru_cache
+def get_producer_settings() -> ProducerSettings:
+    return ProducerSettings()

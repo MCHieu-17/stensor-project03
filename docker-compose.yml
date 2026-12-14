@@ -114,6 +114,9 @@ services:
         PACKAGE: stensor-marketing-producer
         APP_DIR: services/agents/marketing/producer
     image: stensor-marketing-producer:latest
+    environment:
+      RENDERER_URL: http://renderer:8000
+      TTS_URL: http://tts:8000
     depends_on:
       - renderer
       - tts
