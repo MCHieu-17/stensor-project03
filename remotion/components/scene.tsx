@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
-import type { RenderChapter } from "../../lib/video/spec";
+import type { RenderChapter } from "../../src/video/spec";
 import { C, LAYOUT } from "../theme";
 import { ChapterHeader, CaptionBlock, pickCaptionSize } from "./header";
 import { CornerBrackets, GridBackground, SourceLine, Wordmark } from "./parts";
@@ -11,7 +11,8 @@ export const SceneView: React.FC<{
   index: number;
   total: number;
   brand: string;
-}> = ({ chapter, index, total, brand }) => {
+  sourcePrefix: string;
+}> = ({ chapter, index, total, brand, sourcePrefix }) => {
   const frame = useCurrentFrame();
   const progress = chapter.durationInFrames > 0 ? frame / chapter.durationInFrames : 0;
   const size = pickCaptionSize(chapter.caption, LAYOUT.captionMaxHeight);
@@ -52,7 +53,7 @@ export const SceneView: React.FC<{
         fps={30}
       />
 
-      <SourceLine text={chapter.source} />
+      <SourceLine text={chapter.source} prefix={sourcePrefix} />
       <Wordmark brand={brand} />
     </AbsoluteFill>
   );

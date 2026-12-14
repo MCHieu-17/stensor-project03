@@ -14,7 +14,7 @@ for (const key of [
 }
 dotenv.config({ path: envFile, quiet: true });
 
-import { getSearchProvider, isSearchConfigured } from "../lib/search";
+import { getSearchProvider, isSearchConfigured } from "../src/research/search";
 
 async function main() {
   const query = process.argv.slice(2).join(" ").trim();

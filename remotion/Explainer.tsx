@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Audio, Sequence, interpolate, useVideoConfig } from "remotion";
-import type { ExplainerProps } from "../lib/video/spec";
+import type { ExplainerProps } from "../src/video/spec";
 import { useBrandFonts } from "./fonts";
 import { SceneView } from "./components/scene";
 import { C } from "./theme";
@@ -11,12 +11,16 @@ export const Explainer: React.FC<ExplainerProps> = ({
   bgmSrc,
   bgmVolume,
   mediaBase,
+  format,
 }) => {
   useBrandFonts(mediaBase);
   const { durationInFrames } = useVideoConfig();
+  const cssVars = Object.fromEntries(
+    Object.entries(format?.palette ?? {}).map(([key, value]) => [`--st-${key}`, value]),
+  ) as React.CSSProperties;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.cream }}>
+    <AbsoluteFill style={{ ...cssVars, backgroundColor: C.cream }}>
       {chapters.map((chapter, index) => (
         <Sequence
           key={index}
@@ -29,6 +33,7 @@ export const Explainer: React.FC<ExplainerProps> = ({
             index={index}
             total={chapters.length}
             brand={brand}
+            sourcePrefix={format?.brand.sourcePrefix ?? "NGUỒN:"}
           />
           <Sequence from={chapter.leadFrames} name="voice">
             <Audio src={chapter.audioSrc} />

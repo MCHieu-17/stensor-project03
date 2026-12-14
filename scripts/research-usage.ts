@@ -4,7 +4,7 @@ import dotenv from "dotenv";
 const envFile = path.join(process.cwd(), process.env.ENV_FILE?.trim() || ".env");
 dotenv.config({ path: envFile, quiet: true });
 
-import { usageSummary } from "../lib/research/usage";
+import { usageSummary } from "../src/research/usage";
 
 async function main() {
   const summary = await usageSummary();

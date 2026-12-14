@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import base64
+import io
 import logging
 import os
 import threading
 from contextlib import asynccontextmanager
 from typing import Any, Dict, Optional
 
+import numpy as np
+import soundfile as sf
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel, Field
 
@@ -70,6 +73,22 @@ class SpeechRequest(BaseModel):
     align_text: Optional[str] = Field(default=None, max_length=4000)
     speed: float = Field(default=1.0, ge=0.5, le=2.0)
     align: bool = True
+
+
+class TranscribeRequest(BaseModel):
+    audioBase64: str = Field(..., min_length=16, max_length=60_000_000)
+    language: str = Field(default="vi", max_length=12)
+
+
+def wav_to_float(raw: bytes) -> tuple[np.ndarray, int]:
+    try:
+        data, sample_rate = sf.read(io.BytesIO(raw), dtype="float32", always_2d=True)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Không đọc được WAV: {exc}") from exc
+    if data.size == 0:
+        raise HTTPException(status_code=400, detail="WAV rỗng.")
+    audio = data.mean(axis=1)
+    return np.asarray(audio, dtype=np.float32), int(sample_rate)
 
 
 def _gpu_info() -> Dict[str, Any]:
@@ -186,6 +205,16 @@ def tts_with_timestamps(payload: SpeechRequest) -> Dict[str, Any]:
         "alignment": alignment,
         "aligner": aligner_info,
     }
+
+
+@app.post("/transcribe")
+def transcribe_audio(payload: TranscribeRequest) -> Dict[str, Any]:
+    try:
+        raw = base64.b64decode(payload.audioBase64)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="audioBase64 không hợp lệ") from exc
+    audio, sample_rate = wav_to_float(raw)
+    return align.transcribe(audio, sample_rate, payload.language)
 
 
 @app.get("/")

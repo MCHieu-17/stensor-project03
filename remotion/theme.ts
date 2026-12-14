@@ -1,7 +1,18 @@
-import format from "../docs/format.json";
+import format from "../content/render/v1.json";
 
 export const F = format;
-export const C = format.palette;
+
+/**
+ * Palette tokens become CSS variables with the current palette as fallback.
+ * The composition root injects the pinned profile's palette, so a versioned
+ * format can change colors without rewriting every illustration component.
+ */
+export const C = Object.fromEntries(
+  Object.entries(format.palette).map(([key, value]) => [
+    key,
+    `var(--st-${key}, ${value})`,
+  ]),
+) as Record<keyof typeof format.palette, string>;
 export const LAYOUT = format.layout;
 export const TYPE = format.typography;
 export const CANVAS = format.canvas;

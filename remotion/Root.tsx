@@ -1,6 +1,6 @@
 import React from "react";
 import { Composition, type CalculateMetadataFunction } from "remotion";
-import { defaultExplainerProps, type ExplainerProps } from "../lib/video/spec";
+import { defaultExplainerProps, type ExplainerProps } from "../src/video/spec";
 import { Explainer } from "./Explainer";
 
 const calculateMetadata: CalculateMetadataFunction<ExplainerProps> = ({ props }) => {

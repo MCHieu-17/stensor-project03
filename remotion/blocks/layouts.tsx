@@ -1,6 +1,6 @@
 import React from "react";
 import { interpolate, useCurrentFrame } from "remotion";
-import type { Scene } from "../../lib/video/spec";
+import type { Scene } from "../../src/video/spec";
 import { C, FONT_BODY, FONT_MONO, shadow, stroke } from "../theme";
 import { BodyText, Card, Dot, MonoLabel, Pill, useSpringIn } from "../components/parts";
 import { Illustration } from "../illustrations";
@@ -317,7 +317,7 @@ const CountGridScene: React.FC<{ scene: CountGrid }> = ({ scene }) => {
               width: cell,
               height: cell,
               borderRadius: 5,
-              background: i < shown ? C.coral : "#DAD3C3",
+              background: i < shown ? C.coral : C.periwinkleSoft,
               border: `1.5px solid ${C.navy}`,
               opacity: i < shown ? 1 : 0.75,
             }}
@@ -365,7 +365,7 @@ const CapabilityMeterScene: React.FC<{ scene: CapabilityMeter }> = ({ scene }) =
             height: 46,
             borderRadius: 23,
             border: `${stroke}px solid ${C.navy}`,
-            background: "#DAD3C3",
+            background: C.periwinkleSoft,
             overflow: "hidden",
           }}
         >
@@ -509,7 +509,13 @@ const ComparisonSplitScene: React.FC<{ scene: ComparisonSplit }> = ({ scene }) =
   return (
     <Card delay={2} style={{ height: 520, display: "flex", padding: 0 }}>
       {column(scene.leftTitle, scene.leftItems, leftGood)}
-      <div style={{ width: 2, borderLeft: `2px dashed rgba(16,32,58,0.25)`, margin: "44px 0" }} />
+      <div
+        style={{
+          width: 2,
+          borderLeft: `2px dashed color-mix(in srgb, ${C.navy} 25%, transparent)`,
+          margin: "44px 0",
+        }}
+      />
       {column(scene.rightTitle, scene.rightItems, !leftGood)}
     </Card>
   );
@@ -610,7 +616,10 @@ const BulletIconsScene: React.FC<{ scene: BulletIcons }> = ({ scene }) => (
             alignItems: "center",
             gap: 22,
             padding: "18px 0",
-            borderTop: i === 0 ? "none" : `2px dashed rgba(16,32,58,0.18)`,
+            borderTop:
+              i === 0
+                ? "none"
+                : `2px dashed color-mix(in srgb, ${C.navy} 18%, transparent)`,
           }}
         >
           <Illustration name={item.icon} size={84} />

@@ -54,7 +54,7 @@ export const ChapterHeader: React.FC<{
               fontFamily: `${FONT_MONO}, monospace`,
               fontWeight: 400,
               fontSize: TYPE.chapterLabel.size,
-              color: "rgba(253,252,245,0.55)",
+              color: `color-mix(in srgb, ${C.paper} 55%, transparent)`,
               letterSpacing: "0.02em",
             }}
           >

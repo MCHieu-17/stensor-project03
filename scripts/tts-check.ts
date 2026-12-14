@@ -43,8 +43,8 @@ if (provider === "elevenlabs" && arg("voice")) {
   process.env.ELEVENLABS_VOICE_ID = arg("voice");
 }
 
-import { synthesizeChapter, supportsStitching } from "../lib/media/tts";
-import { countWords } from "../lib/video/lint";
+import { synthesizeChapter, supportsStitching } from "../src/media/tts";
+import { countWords } from "../src/video/lint";
 
 const TEXT =
   "Xin chào, đây là bài kiểm tra giọng đọc tiếng Việt cho kênh stensor. " +

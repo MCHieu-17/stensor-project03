@@ -35,10 +35,9 @@ FROM base AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json package-lock.json tsconfig.json next.config.ts ./
-COPY app ./app
-COPY components ./components
-COPY lib ./lib
+COPY src ./src
 COPY remotion ./remotion
+COPY content ./content
 COPY public ./public
 COPY docs ./docs
 RUN npm run build
@@ -52,16 +51,14 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
 COPY package.json package-lock.json tsconfig.json next.config.ts ./
-COPY app ./app
-COPY components ./components
-COPY lib ./lib
+COPY src ./src
 COPY remotion ./remotion
+COPY content ./content
 COPY public ./public
 COPY docs ./docs
-COPY worker ./worker
 
 # These are normally bind-mounted by docker-compose, but must exist for `docker run`.
-RUN mkdir -p data accepted_post assets
+RUN mkdir -p data output/accepted videos assets
 
 EXPOSE 3000
 CMD ["npm", "run", "start:web"]

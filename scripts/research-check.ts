@@ -17,8 +17,8 @@ for (const key of [
 }
 dotenv.config({ path: envFile, quiet: true });
 
-import { collectResearch, decideResearch } from "../lib/research/collect";
-import type { ResearchPolicy } from "../lib/research/schema";
+import { collectResearch, decideResearch } from "../src/research/collect";
+import type { ResearchPolicy } from "../src/research/schema";
 
 const IDEAS = [
   "GPT-5.3 ra mắt ngày nào, giá bao nhiêu",

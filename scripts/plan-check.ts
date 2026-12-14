@@ -16,10 +16,12 @@ for (const key of [
 }
 dotenv.config({ path: envFile, quiet: true });
 
-import { collectResearch } from "../lib/research/collect";
-import type { ResearchBundle, ResearchPolicy } from "../lib/research/schema";
-import { generateAndPreparePlans } from "../lib/pipeline/producer";
-import { countWords, lintPlanFinal } from "../lib/video/lint";
+import { collectResearch } from "../src/research/collect";
+import type { ResearchBundle, ResearchPolicy } from "../src/research/schema";
+import { generateAndPreparePlans } from "../src/pipeline/producer";
+import { countWords, lintPlanFinal } from "../src/video/lint";
+import { activeProfile } from "../src/format/store";
+import { limitsForProfile } from "../src/video/limits";
 
 async function main() {
   const args = process.argv.slice(2);
@@ -56,8 +58,15 @@ async function main() {
     }
   }
 
+  const profile = await activeProfile();
+  console.log(`[check:format] ${profile.id} · ${profile.limits.chapters} chương · ${profile.limits.narrationWordsMin}–${profile.limits.narrationWordsMax} từ`);
+
   const started = Date.now();
-  const { variants, failures, adjustments } = await generateAndPreparePlans({ idea, research });
+  const { variants, failures, adjustments } = await generateAndPreparePlans({
+    idea,
+    research,
+    profile,
+  });
   const elapsed = ((Date.now() - started) / 1000).toFixed(1);
 
   console.log(`\n[check:plan] ${variants.length} phương án trong ${elapsed}s`);
@@ -79,14 +88,14 @@ async function main() {
         `  ${chapterIndex + 1}. [${chapter.label}] ${countWords(chapter.narration)} từ / ${chapter.narration.length} ký tự`,
       );
     });
-    const problems = lintPlanFinal(variant);
+    const problems = lintPlanFinal(variant, limitsForProfile(profile));
     console.log(problems.length ? `  LINT: ${problems.join(" | ")}` : "  LINT: OK");
   });
 
   if (failures.length) console.log(`\nLỗi:\n${failures.join("\n")}`);
   if (adjustments.length) console.log(`\nĐã chuẩn hoá:\n${adjustments.join("\n")}`);
 
-  if (variants.length < 3 || failures.length || variants.some((v) => lintPlanFinal(v).length)) {
+  if (variants.length < 3 || failures.length || variants.some((v) => lintPlanFinal(v, limitsForProfile(profile)).length)) {
     process.exitCode = 2;
   }
 }

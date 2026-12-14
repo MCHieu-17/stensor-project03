@@ -10,7 +10,9 @@ x-app: &app
       required: false
   volumes:
     - ./data:/app/data
-    - ./accepted_post:/app/accepted_post
+    - ./output:/app/output
+    - ./videos:/app/videos
+    - ./content:/app/content
     - ./assets:/app/assets:ro
   restart: unless-stopped
 
@@ -74,6 +76,7 @@ services:
       TZ: Asia/Ho_Chi_Minh
       TTS_PROVIDER: "${TTS_PROVIDER:-local}"
       LOCAL_TTS_URL: "http://tts:8000"
+      SAMPLE_MAX_MB: "${SAMPLE_MAX_MB:-300}"
     depends_on:
       tts:
         condition: service_healthy
@@ -99,13 +102,20 @@ services:
     environment:
       NODE_ENV: production
       MEDIA_PORT: "3987"
+      PLAN_CONCURRENCY: "${PLAN_CONCURRENCY:-2}"
+      POST_CONCURRENCY: "${POST_CONCURRENCY:-2}"
+      SAMPLE_CONCURRENCY: "${SAMPLE_CONCURRENCY:-1}"
+      FORMAT_CONCURRENCY: "${FORMAT_CONCURRENCY:-1}"
+      RENDER_BUDGET: "${RENDER_BUDGET:-6}"
       RENDER_CONCURRENCY: "${RENDER_CONCURRENCY:-4}"
+      WORKER_SHUTDOWN_WAIT_MS: "${WORKER_SHUTDOWN_WAIT_MS:-15000}"
+      FORMAT_VISION: "${FORMAT_VISION:-auto}"
       TZ: Asia/Ho_Chi_Minh
       TTS_PROVIDER: "${TTS_PROVIDER:-local}"
       LOCAL_TTS_URL: "http://tts:8000"
     init: true
-    # Chrome needs shared memory; the default 64MB is not enough for 1080x1920 renders.
-    shm_size: "2gb"
+    # Chrome needs shared memory; two concurrent 1080x1920 renders need headroom.
+    shm_size: "4gb"
     healthcheck:
       test:
         [

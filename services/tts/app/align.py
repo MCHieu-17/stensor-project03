@@ -144,6 +144,62 @@ def _fill_gaps(times: List[Optional[WordTime]], tokens: Sequence[str], total: fl
         index = end
 
 
+def transcribe(
+    audio: np.ndarray,
+    sample_rate: int,
+    language: str = "vi",
+) -> Dict[str, Any]:
+    """Open-ended transcription for analysing reference videos."""
+    model = _load_model()
+    if model is None:
+        return {"text": "", "words": [], "segments": [], "aligner": status()}
+
+    audio16 = resample(audio, sample_rate, 16000)
+    words: List[Dict[str, Any]] = []
+    segments: List[Dict[str, Any]] = []
+    text_parts: List[str] = []
+    try:
+        with _transcribe_lock:
+            raw_segments, info = model.transcribe(
+                audio16,
+                language=language or None,
+                word_timestamps=True,
+                condition_on_previous_text=False,
+                vad_filter=True,
+            )
+            for segment in raw_segments:
+                segment_text = (segment.text or "").strip()
+                if segment_text:
+                    text_parts.append(segment_text)
+                    segments.append(
+                        {
+                            "text": segment_text,
+                            "start": round(float(segment.start), 3),
+                            "end": round(float(segment.end), 3),
+                        }
+                    )
+                for word in segment.words or []:
+                    if word.start is None or word.end is None:
+                        continue
+                    words.append(
+                        {
+                            "text": (word.word or "").strip(),
+                            "start": round(float(word.start), 3),
+                            "end": round(float(word.end), 3),
+                        }
+                    )
+        return {
+            "text": " ".join(text_parts).strip(),
+            "words": words,
+            "segments": segments,
+            "language": getattr(info, "language", language),
+            "aligner": status() | {"coverage": 1.0, "words": len(words)},
+        }
+    except Exception as exc:  # pragma: no cover - runtime guard
+        log.warning("transcribe lỗi: %s", exc)
+        return {"text": "", "words": [], "segments": [], "aligner": status() | {"error": str(exc)}}
+
+
 def align_words(audio: np.ndarray, sample_rate: int, text: str) -> Tuple[List[WordTime], Dict[str, Any]]:
     tokens = tokenize(text)
     duration = max(0.2, float(len(audio)) / float(sample_rate))

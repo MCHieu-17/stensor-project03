@@ -4,7 +4,7 @@ node_modules
 .gitignore
 .gitattributes
 data
-accepted_post
+output
 videos
 assets
 scripts

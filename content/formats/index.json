@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "active": "v1",
+  "versions": [
+    {
+      "id": "v1",
+      "status": "active",
+      "createdAt": "2026-12-14T00:00:00.000Z",
+      "publishedAt": "2026-12-14T00:00:00.000Z",
+      "checksum": "bcd3f32be35019e534d7d4c80a9c037197efd9dfbd2a87d9261980bb63a75677",
+      "sampleHashes": [
+        "b27269e9c2d800f44a001e345dd26f4bbdfac0dd2737be36b9dcdb19bb9cc4f4"
+      ],
+      "summary": "8 chương, mỗi chương 28–45 từ, câu hoàn chỉnh; giải thích công nghệ bằng ví dụ đời thường, kết bằng CTA nhẹ."
+    }
+  ]
+}

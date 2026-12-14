@@ -5,13 +5,15 @@ import dotenv from "dotenv";
 dotenv.config({ path: path.join(process.cwd(), ".env.local"), quiet: true });
 dotenv.config({ quiet: true });
 
-import { mockPlans, mockSpec } from "../lib/agents/mock";
-import { buildExplainerProps, totalFrames, totalSeconds } from "../lib/video/build";
-import { lintPlan, lintSpec } from "../lib/video/lint";
-import { silentWavBuffer } from "../lib/media/silence";
-import { startMediaServer } from "../lib/media/server";
-import { renderExplainerStill, renderExplainerVideo } from "../lib/render/renderVideo";
-import { TTS_CACHE_DIR, ensureDirs, writeJsonAtomic } from "../lib/store";
+import { mockPlans, mockSpec } from "../src/agents/mock";
+import { buildExplainerProps, totalFrames, totalSeconds } from "../src/video/build";
+import { lintPlan, lintSpec } from "../src/video/lint";
+import { silentWavBuffer } from "../src/media/silence";
+import { startMediaServer } from "../src/media/server";
+import { renderExplainerStill, renderExplainerVideo } from "../src/render/renderVideo";
+import { TTS_CACHE_DIR, ensureDirs, writeJsonAtomic } from "../src/core/store";
+import { activeProfile } from "../src/format/store";
+import { limitsForProfile } from "../src/video/limits";
 
 const IDEA = process.argv[2] ?? "world model";
 const WITH_VIDEO = process.argv.includes("--video");
@@ -21,13 +23,15 @@ async function main() {
   const server = await startMediaServer(Number(process.env.MEDIA_PORT ?? 3987));
   console.log(`[demo] media server ${server.base}`);
 
+  const profile = await activeProfile();
+  const limits = limitsForProfile(profile);
   const variants = mockPlans(IDEA);
   const variant = variants[0];
-  const planErrors = lintPlan(variant);
+  const planErrors = lintPlan(variant, limits);
   if (planErrors.length) console.warn("[demo] plan lint:", planErrors);
 
   const spec = mockSpec(variant);
-  const specErrors = lintSpec(spec, variant.outline);
+  const specErrors = lintSpec(spec, variant.outline, limits);
   if (specErrors.length) throw new Error(`spec lint: ${specErrors.join(" | ")}`);
 
   const audio = [] as Array<{ url: string; durationSec: number; alignment: null }>;
@@ -48,6 +52,7 @@ async function main() {
     spec,
     audio,
     mediaBase: server.base,
+    format: profile,
   });
 
   const outDir = path.join(process.cwd(), "data", "demo");

@@ -35,6 +35,10 @@ RUN if [ "$INSTALL_OMNIVOICE" = "1" ]; then \
       && pip install -r requirements-omnivoice.txt; \
     fi
 
+# Kept in its own layer so adding audio decoding does not invalidate the huge
+# torch layer above.
+RUN pip install "soundfile>=0.12"
+
 # Triton JIT-compiles its kernels at runtime, so the CUDA image needs a C compiler.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends gcc g++ \

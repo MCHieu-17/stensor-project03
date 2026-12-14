@@ -69,7 +69,7 @@ export const GridBackground: React.FC = () => {
 export const CornerBrackets: React.FC = () => {
   const inset = 26;
   const len = 26;
-  const color = "rgba(16,32,58,0.45)";
+  const color = `color-mix(in srgb, ${C.navy} 45%, transparent)`;
   const corners: React.CSSProperties[] = [
     { top: inset, left: inset },
     { top: inset, right: inset, transform: "scaleX(-1)" },
@@ -106,7 +106,10 @@ export const Wordmark: React.FC<{ brand: string }> = ({ brand }) => (
   </div>
 );
 
-export const SourceLine: React.FC<{ text?: string }> = ({ text }) => {
+export const SourceLine: React.FC<{ text?: string; prefix?: string }> = ({
+  text,
+  prefix = "NGUỒN:",
+}) => {
   if (!text) return null;
   return (
     <div
@@ -119,14 +122,16 @@ export const SourceLine: React.FC<{ text?: string }> = ({ text }) => {
         fontWeight: 400,
         fontSize: 22,
         letterSpacing: TYPE.source.letterSpacing,
-        color: "rgba(16,32,58,0.62)",
+        color: `color-mix(in srgb, ${C.navy} 62%, transparent)`,
         textTransform: "uppercase",
         whiteSpace: "nowrap",
         overflow: "hidden",
         textOverflow: "ellipsis",
       }}
     >
-      <span style={{ color: "rgba(16,32,58,0.4)" }}>NGUỒN: </span>
+      <span style={{ color: `color-mix(in srgb, ${C.navy} 40%, transparent)` }}>
+        {prefix}{" "}
+      </span>
       {text}
     </div>
   );

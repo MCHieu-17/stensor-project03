@@ -12,7 +12,7 @@ Nguồn số liệu: đo trực tiếp từ video mẫu (ffprobe/OpenCV) + phân
 |---|---|---|
 | Khung hình | 1080 × 1920 (9:16) | dọc, TikTok / Reels / Shorts |
 | FPS | 30 | cố định |
-| Thời lượng | 85–150 giây | mẫu: 139 giây |
+| Thời lượng | 85–160 giây | mẫu: 139 giây |
 | Video codec | H.264, CRF 20, preset medium | `pixelFormat` mặc định yuv420p |
 | Audio | AAC 192 kbps, 48 kHz | giọng đọc + nhạc nền (nếu có) |
 | Số chương | 8 | mẫu: 8 chương, 11–24 giây/chương |
@@ -77,7 +77,7 @@ Nền: kem + grid 60px (đậm hơn mỗi 5 ô = 300px) + lớp chấm li ti t�
 
 ### Caption
 - Caption **chính là lời thoại** của chương (không viết lại), nên luôn khớp với giọng đọc.
-- Hiển thị nguyên văn, tối đa 210 ký tự/chương; tự chọn cỡ chữ nhỏ nhất còn vừa 302px.
+- Hiển thị nguyên văn, tối đa 260 ký tự/chương (luật v1); tự chọn cỡ chữ nhỏ nhất còn vừa 302px.
 - 1–3 cụm được highlight mỗi chương; highlight phải là **chuỗi con chính xác** của caption.
 - Highlight là nền vàng bo 7px, tô từ trái sang phải bắt đầu đúng thời điểm cụm từ được đọc (dùng alignment ký tự của TTS sidecar).
 - Gạch coral dọc cao bằng khối chữ, cách chữ 40px.
@@ -89,7 +89,7 @@ Nền: kem + grid 60px (đậm hơn mỗi 5 ô = 300px) + lớp chấm li ti t�
 
 ## 6. Bộ layout (13 block cố định)
 
-Agent 02 chỉ được chọn trong danh sách này. Mô tả đầy đủ + ví dụ JSON nằm trong `lib/agents/catalog.ts` (được nhúng vào prompt).
+Agent 02 chỉ được chọn trong danh sách này. Mô tả đầy đủ + ví dụ JSON nằm trong `src/agents/catalog.ts` (được nhúng vào prompt).
 
 | Layout | Dùng khi | Trường chính |
 |---|---|---|
@@ -144,7 +144,9 @@ Rút từ video mẫu (world model):
 8. **KẾT** — chốt ý + câu hỏi tương tác + follow.
 
 Agent 01 luôn viết đúng 8 chương, giữ đủ: hook → định nghĩa → bằng chứng → giới hạn → CTA.
-Mỗi chương 28–32 từ (đích 30) để video luôn dưới 150 giây và caption trên hình không quá 210 ký tự.
+Mỗi chương là câu hoàn chỉnh, kết thúc bằng dấu câu; **không dùng dấu ba chấm** và không bỏ lửng câu.
+Nếu chương vượt ngân sách, hệ thống viết lại nguyên câu; không cắt bớt chữ để tránh TTS đọc dở.
+Mỗi chương 28–45 từ (đích 32–36) để video luôn dưới 160 giây và caption trên hình không quá 260 ký tự. Giới hạn thật lấy từ luật format đang pin cho dự án.
 
 ## 10. Giọng đọc & âm thanh
 
@@ -154,8 +156,8 @@ Mỗi chương 28–32 từ (đích 30) để video luôn dưới 150 giây và 
 - Fallback: đặt `TTS_PROVIDER=elevenlabs` để dùng lại `eleven_v3`
   (`eleven_multilingual_v2` **không** hỗ trợ tiếng Việt). `eleven_v3` không hỗ trợ
   `previous_text`/`next_text`; app tự bỏ qua và các chương vẫn nối bằng nội dung.
-- Tốc độ mục tiêu ~147 từ/phút; mỗi chương 28–32 từ (chương cuối tối thiểu 10).
-  Video 8 chương ≈ 224–256 từ ≈ 91–104 giây, luôn dưới 150 giây.
+- Tốc độ mục tiêu ~147 từ/phút; mỗi chương 28–45 từ (chương cuối tối thiểu 10).
+  Video 8 chương ≈ 224–360 từ ≈ 91–147 giây, luôn dưới 160 giây.
 - Số trong lời thoại viết bằng chữ ("năm mươi ba giờ", "năm 2018"); thuật ngữ tiếng Anh
   giữ nguyên — các engine local đọc từ tiếng Anh chen trong câu tiếng Việt nhờ G2P
   song ngữ.
@@ -167,30 +169,30 @@ Mỗi chương 28–32 từ (đích 30) để video luôn dưới 150 giây và 
 - Nhạc nền: một track cố định (`BGM_PATH`), loop toàn video, volume 0.09, fade in 24
   frame / fade out 48 frame. Voice luôn ở mức 1.0.
 
-## 11. Giới hạn kỹ thuật (nguồn: `docs/format.json`)
+## 11. Giới hạn kỹ thuật (luật v1 trong `content/formats/v1.json`)
 
 | Giới hạn | Giá trị |
 |---|---|
 | Số chương | 8 |
-| Từ mỗi chương | 28–32 (chương cuối ≥ 10) |
-| Tổng từ | 224–256 |
-| Ký tự caption trên hình | ≤ 210 |
+| Từ mỗi chương | 28–45 (chương cuối ≥ 10) |
+| Tổng từ | 224–360 |
+| Ký tự caption trên hình | ≤ 260 |
 | Caption đăng bài | ≤ 45 từ / ≤ 320 ký tự |
 | Nhãn chương | ≤ 24 ký tự |
 | Highlight | 1–3 cụm, mỗi cụm 2–44 ký tự, phải là substring của caption |
 | Credit nguồn | ≤ 64 ký tự |
-| Thời lượng dự kiến | 85–150 giây (tính từ tổng từ, 2,45 từ/giây) |
+| Thời lượng dự kiến | 85–160 giây (tính từ tổng từ, 2,45 từ/giây) |
 
-Các giới hạn này được kiểm tra **trước khi render** (`lib/video/lint.ts`).
-`lib/video/normalize.ts` là lưới an toàn tất định: rút chương/caption vượt khung và tính lại thời lượng,
+Các giới hạn này được kiểm tra **trước khi render** (`src/video/lint.ts`).
+`src/video/normalize.ts` là lưới an toàn tất định: rút chương/caption vượt khung và tính lại thời lượng,
 nên một chương lệch vài ký tự không làm hỏng cả lượt lên kế hoạch.
-Sau khi TTS, nếu tổng thời lượng thật ≥ 150 giây, video bị chặn trước khi render.
+Sau khi TTS, nếu tổng thời lượng thật ≥ 160 giây, video bị chặn trước khi render.
 
 ## 12. Checklist QA
 
 Trước khi render:
-- [ ] Đúng 8 chương, mỗi chương 28–32 từ và ≤ 210 ký tự.
-- [ ] Tổng 224–256 từ; video ước tính < 150 giây.
+- [ ] Đúng 8 chương, mỗi chương 28–45 từ và ≤ 260 ký tự.
+- [ ] Tổng 224–360 từ; video ước tính < 160 giây.
 - [ ] Caption đăng bài ≤ 45 từ, 1–2 câu, không hashtag trong caption.
 - [ ] Không bịa số liệu; nếu có research, chương có số liệu phải có `source` nằm trong danh sách nguồn đã tìm.
 - [ ] Nếu dự án không dùng research, không hiển thị `source` để tránh nguồn giả.
@@ -200,32 +202,51 @@ Trước khi render:
 Sau khi render:
 - [ ] 3 still QA không tràn chữ, không đè wordmark.
 - [ ] Caption khớp tiếng (highlight sáng đúng lúc).
-- [ ] Tổng thời lượng 85–150 giây.
+- [ ] Tổng thời lượng 85–160 giây.
 - [ ] Có tiếng ở mọi chương; không có khoảng lặng bất thường.
 - [ ] SRT tải được và đúng timing.
 
-## 13. Muốn đổi format thì sửa ở đâu?
+## 13. Muốn đổi format thì làm ở đâu?
 
-1. `docs/format.json` — tokens, toạ độ, giới hạn, tốc độ. Đây là nguồn sự thật.
-2. `remotion/theme.ts` + `remotion/components/` — hình thức khung, header, caption.
+### Đổi luật nội dung/nhịp/cấu trúc/palette (không cần code)
+
+1. Vào `/formats`, thêm video mẫu hoặc bấm **Quét thư mục videos**.
+2. Nhập yêu cầu và bấm **Nhờ trợ lý chốt format**.
+3. Xem bản nháp + diff, bấm **Áp dụng** để tạo `content/formats/vN.json`.
+4. Dự án mới dùng luật mới; dự án cũ giữ version cũ.
+
+CLI tương đương:
+
+```bash
+npm run format:list
+npm run format:analyze -- videos/template_video.mp4
+npm run format:draft -- "nhịp nhanh hơn, caption ngắn hơn"
+npm run format:publish -- <draftId>
+npm run format:check
+```
+
+### Đổi cấu trúc dựng hình (cần code)
+
+1. `content/render/v1.json` — canvas, typography, toạ độ, scene prop limits. Đây là hợp đồng với component.
+2. `remotion/theme.ts` + `remotion/components/` — khung, header, caption; palette nhận qua CSS variables.
 3. `remotion/blocks/layouts.tsx` — 13 layout.
 4. `remotion/illustrations/` — bộ minh họa.
-5. `lib/agents/catalog.ts` — mô tả layout cho Agent 02 (phải khớp component).
-6. `lib/agents/prompts.ts` — luật kể chuyện cho Agent 01.
-7. `lib/video/lint.ts` / `lib/video/spec.ts` — luật kiểm tra.
+5. `src/agents/catalog.ts` — mô tả layout cho Agent 02 (phải khớp component).
+6. `src/agents/prompts.ts` — prompt dựng từ luật format.
+7. `src/video/lint.ts` / `src/video/spec.ts` — luật kiểm tra.
 
-Nếu thay đổi làm video khác đi rõ rệt, tăng `version` trong `docs/format.json` và ghi lại trong tài liệu này.
+Nếu thay đổi renderer làm video khác đi rõ rệt, tăng `renderSpecVersion` và ghi lại trong tài liệu này. Agent 03 không được tự đổi các file trên.
 
 ## 14. Đầu ra khi duyệt
 
 ```
-accepted_post/<YYYY-MM-DD>_<slug>-<suffix>/
+output/accepted/<YYYY-MM-DD>_<slug>-<suffix>/
 ├─ video.mp4          # 1080×1920, H.264 + AAC
 ├─ thumbnail.jpg      # frame QA đầu tiên
 ├─ subtitles.srt      # sinh từ alignment
 ├─ caption.md         # nền tảng, hook, caption, hashtag, dàn ý
 ├─ description.txt    # caption + hashtag để dán khi đăng
-└─ metadata.json      # idea, plan snapshot, video spec, voice, audio, review
+└─ metadata.json      # idea, plan snapshot, video spec, voice, audio, review, format version + profile
 ```
 
 `metadata.json` đủ để tái lập video: giữ nguyên spec, voice ID, model, settings và đường dẫn audio đã cache.

@@ -1,24 +1,25 @@
 # stensor studio — Video automation
 
-Từ **một ý tưởng** → **3 phương án** → **video dọc hoàn chỉnh** → **duyệt** → `accepted_post/`.
+Từ **một ý tưởng** → **3 phương án** → **video dọc hoàn chỉnh** → **duyệt** → `output/accepted/`.
 
 Hệ thống gồm 3 bước agent và một orchestrator tất định:
 
 ```
 Ý tưởng
   └─▶ Agent 00 (LLM)  : quyết định + tìm nguồn web (tuỳ chọn)
-        └─▶ Agent 01 (LLM)  : 3 phương án caption + dàn ý 8 chương (28–32 từ/chương)
+        └─▶ Agent 01 (LLM)  : 3 phương án caption + dàn ý 8 chương (28–45 từ/chương)
         └─▶ Bạn chọn 1..3 phương án (không chọn ⇒ bắt buộc feedback ⇒ replan)
               └─▶ Agent 02 (LLM) : chọn layout + minh họa cho từng chương
                     └─▶ TTS local   : VieNeu / ZeroTTS / OmniVoice + alignment từng ký tự
                           └─▶ Remotion : render 1080×1920, caption highlight theo nhịp đọc
                                 └─▶ Bạn duyệt (Duyệt / Sửa nhanh / Replan)
-                                      └─▶ accepted_post/<ngày>_<slug>/
+                                      └─▶ output/accepted/<ngày>_<slug>/
 ```
 
-Video tuân theo một format duy nhất lấy từ `videos/template_video.mp4` — xem
-[`docs/video-format-guide.md`](docs/video-format-guide.md). Các token/giới hạn máy đọc nằm ở
-[`docs/format.json`](docs/format.json), dùng chung cho prompt và component Remotion.
+Video tuân theo **luật format có version** trong `content/formats/`. Luật này được tạo từ
+video mẫu trong `videos/` và do Agent 03 đề xuất, con người duyệt trước khi áp dụng. Xem
+[`docs/video-format-guide.md`](docs/video-format-guide.md). Thông số renderer cố định nằm ở
+`content/render/v1.json`.
 
 ---
 
@@ -64,7 +65,15 @@ WHISPER_MODEL=small               # large-v3 nếu cần timestamp chính xác h
 BGM_PATH=                         # tuỳ chọn: đường dẫn file nhạc bạn có bản quyền
 BGM_VOLUME=0.09
 
-RENDER_CONCURRENCY=6
+PLAN_CONCURRENCY=2                # số plan chạy song song
+POST_CONCURRENCY=2                # số video sản xuất song song
+SAMPLE_CONCURRENCY=1              # số video mẫu phân tích song song
+FORMAT_CONCURRENCY=1              # số bản nháp format chạy song song
+RENDER_BUDGET=6                   # tổng frame-worker chia cho các video đang render
+RENDER_CONCURRENCY=4              # mức tối đa mỗi video
+WORKER_SHUTDOWN_WAIT_MS=15000
+FORMAT_VISION=auto                # auto | off
+SAMPLE_MAX_MB=300
 MEDIA_PORT=3987
 MOCK_AGENTS=0
 MOCK_TTS=0
@@ -100,17 +109,21 @@ Mở `http://localhost:3000`. Ba service:
 | Service | Việc |
 |---|---|
 | `web` | Next.js UI + API, cổng 3000 |
-| `worker` | Agent 01/02, gọi TTS, Remotion render, media server nội bộ 3987 |
-| `tts` | Sidecar Python: VieNeu + ZeroTTS + OmniVoice + aligner, cổng nội bộ 8000 |
+| `worker` | Agent 00/01/02/03, gọi TTS, Remotion render, media server nội bộ 3987 |
+| `tts` | Sidecar Python: VieNeu + ZeroTTS + OmniVoice + aligner/transcribe, cổng nội bộ 8000 |
 
 Dữ liệu nằm trên máy host:
 
 ```
-./data                     trạng thái project, cache TTS, video đang làm
+./data                     trạng thái project, cache TTS, mẫu đã phân tích
 ./data/cache/research      cache kết quả web + usage credit theo ngày
 ./data/projects/<id>/research  brief + nguồn của từng lượt lên kế hoạch
+./data/samples             frame/transcript/palette của video mẫu
 ./data/models/tts          weights của 3 engine TTS (~10 GB sau khi tải)
-./accepted_post            video đã duyệt (video.mp4, caption.md, SRT, metadata…)
+./content/formats          luật format đã publish (v1.json, v2.json…, index.json)
+./content/render           thông số renderer cố định (canvas, typography, layout)
+./videos                   video mẫu (được mount vào web/worker)
+./output/accepted          video đã duyệt (video.mp4, caption.md, SRT, metadata…)
 ./assets                   nhạc nền read-only (đặt file vào đây: assets/bgm.mp3)
 ```
 
@@ -143,8 +156,8 @@ Lưu ý khi dùng Docker:
 - Image TTS (`stensor-tts`) nặng ~8GB vì có PyTorch CUDA cho OmniVoice. Máy không có GPU:
   đặt `INSTALL_OMNIVOICE=0` trong `.env` để bỏ torch và chỉ dùng VieNeu/ZeroTTS.
 - Lần đầu chạy `npm run tts:models` tải ~10GB weights vào `./data/models/tts`.
-- Worker được cấp `shm_size: 2gb` cho Chromium. Nên cấp Docker ≥ 4GB RAM (thêm ~6GB nếu chạy OmniVoice).
-- Compose lấy `RENDER_CONCURRENCY` từ `.env` (mặc định 4 nếu chưa đặt). Máy yếu giảm còn 2, máy khoẻ có thể tăng.
+- Worker được cấp `shm_size: 4gb` cho Chromium vì có thể dựng 2 video cùng lúc. Nên cấp Docker ≥ 8GB RAM (thêm ~6GB nếu chạy OmniVoice).
+- Worker chạy song song mặc định **2 video** (`POST_CONCURRENCY=2`) và **2 plan**. `RENDER_BUDGET=6` chia frame-worker cho các video đang render. Máy yếu giảm `POST_CONCURRENCY=1` hoặc `RENDER_BUDGET=4`.
 - Docker dùng file **`.env`**; chạy local dùng `.env.local` (hoặc `.env`). Đừng commit các file này.
 - `MEDIA_PORT=3987` là cổng nội bộ giữa worker và Chrome, **không cần** mở ra host.
 - Cổng 3000 chưa có đăng nhập — chỉ mở trong mạng nội bộ, không expose trực tiếp ra internet.
@@ -242,7 +255,7 @@ Dùng để test UI/pipeline mà không tốn tiền. UI hiện banner cảnh b�
 3. **Theo dõi sản xuất**: mỗi video đi qua `writing_spec → synthesizing → rendering`, có % tiến độ,
    nút huỷ và log.
 4. **Duyệt video cuối**:
-   - `Duyệt & lưu` → copy vào `accepted_post/`;
+   - `Duyệt & lưu` → copy vào `output/accepted/`;
    - `Sửa nhanh` → Agent 02 làm lại hình, **giữ nguyên lời thoại** (TTS cache được tái sử dụng);
    - `Lên kế hoạch lại` → Agent 01 nhận feedback và tạo 3 phương án mới.
 5. Video đã duyệt hiển thị trong mục `Đã lưu`, tải được video + SRT + caption.
@@ -250,48 +263,62 @@ Dùng để test UI/pipeline mà không tốn tiền. UI hiện banner cảnh b�
 ## 8. Cấu trúc project
 
 ```
-app/                      Next.js App Router (UI + API route handlers)
-├─ page.tsx               trang chủ: nhập ý tưởng + danh sách dự án
-├─ p/[id]/page.tsx        trang dự án (polling 1.5s)
-├─ voices/page.tsx        nghe thử + chọn giọng đọc
-└─ api/...                projects, plan, select, review, retry, cancel, media, voices
-
-components/               UI thuần (SiteHeader, IdeaForm, ProjectView, VoicePicker, ResearchPanel)
-
-lib/
-├─ agents/                Agent 01 (planner), Agent 02 (specWriter), prompt, catalog, mock
-├─ research/              Agent 00: quyết định search, brief, nguồn, cache, budget
-├─ search/                Tavily client + interface provider
-├─ llm/client.ts          OpenAI-compatible + JSON repair + logging
-├─ media/                 TTS provider (local/ElevenLabs) + cache, WAV im lặng, media server, SRT
-├─ tts/catalog.ts         đọc catalog engine/giọng từ sidecar
-├─ settings.ts            data/settings.json (giọng mặc định)
-├─ pipeline/              producer (orchestrator), publish (accepted_post)
-├─ render/renderVideo.ts  bundle + selectComposition + renderMedia/renderStill
-├─ video/                 schema zod, lint, timing, build props
-├─ store.ts               lưu JSON trên đĩa + lock liên tiến trình
-├─ types.ts               Project / Attempt / Post
-└─ labels.ts              nhãn UI
-
-services/tts/             sidecar Python: 3 engine + faster-whisper aligner
-├─ app/main.py            /engines /preview /tts-with-timestamps
-├─ app/engines/           vieneu, zerotts, omnivoice
-├─ app/align.py           forced alignment → word timestamps
-└─ app/chars.py           word → char (khớp 100% caption)
+src/
+├─ app/                     Next.js App Router (UI + API route handlers)
+│  ├─ page.tsx              trang chủ: nhập ý tưởng + danh sách dự án
+│  ├─ p/[id]/page.tsx       trang dự án (polling 1.5s)
+│  ├─ formats/page.tsx      video mẫu + luật format
+│  ├─ voices/page.tsx       nghe thử + chọn giọng đọc
+│  └─ api/...               projects, plan, select, review, formats, media, voices
+├─ components/              UI thuần (SiteHeader, IdeaForm, ProjectView, FormatsView…)
+├─ core/                    store, types, settings, labels, util, apiError
+├─ agents/                  Agent 01 planner, Agent 02 specWriter, Agent 03 format
+├─ research/                Agent 00 + cache/nguồn/budget
+│  └─ search/               Tavily client + interface provider
+├─ format/                  profile schema/store, phân tích mẫu, vision, agent
+├─ video/                   schema zod, lint, normalize, text, timing, build props
+├─ media/                   TTS provider + cache, WAV im lặng, media server, SRT
+├─ tts/                     catalog engine/giọng từ sidecar
+├─ pipeline/                producer (orchestrator), publish (output/accepted)
+├─ render/renderVideo.ts    bundle + selectComposition + renderMedia/renderStill
+├─ llm/client.ts            OpenAI-compatible + JSON repair + logging (vision-ready)
+└─ worker/                  scheduler (2 video song song) + media server 3987
 
 remotion/
-├─ index.ts, Root.tsx     đăng ký composition "Explainer" (1080×1920, 30fps)
-├─ Explainer.tsx          ghép scene + audio + BGM
-├─ components/            background grid, header, caption, card, pill…
-├─ blocks/layouts.tsx     13 layout scene
-├─ illustrations/         26 minh họa SVG
-└─ theme.ts               import docs/format.json
+├─ index.ts, Root.tsx       composition "Explainer" (1080×1920, 30fps)
+├─ Explainer.tsx            ghép scene + audio + BGM + palette CSS vars
+├─ components/              background grid, header, caption, card, pill…
+├─ blocks/layouts.tsx       13 layout scene
+├─ illustrations/           26 minh họa SVG
+└─ theme.ts                 palette mặc định + CSS variable tokens
 
-worker/index.ts           vòng lặp job + media server (port 3987)
-docs/                     format.json, video-format-guide.md
-videos/template_video.mp4 video mẫu tham chiếu
-data/                     dữ liệu làm việc (gitignored)
-accepted_post/            đầu ra đã duyệt
+content/
+├─ formats/                 v1.json, v2.json…, index.json (luật đã publish)
+└─ render/v1.json           canvas/typography/layout cố định của renderer
+
+videos/                     video mẫu (được mount vào web/worker)
+output/accepted/            video đã duyệt + metadata (gồm format version)
+data/                       dữ liệu làm việc (gitignored)
+services/tts/               sidecar Python: 3 engine + aligner + /transcribe
+scripts/                    check:plan, check:tts, format:*, research:*
+docs/                       video-format-guide.md, tài liệu vận hành
+```
+
+### Luật format hoạt động thế nào
+
+1. Bạn thêm video vào `videos/` hoặc upload ở `/formats`.
+2. Worker đọc metadata, transcript, palette, frame và ghi chú hình ảnh.
+3. Bạn nhập yêu cầu, ví dụ “nhịp nhanh hơn, caption ngắn hơn”.
+4. Agent 03 tạo **bản nháp luật mới** dựa trên mẫu + luật hiện tại.
+5. Bạn xem diff, bấm **Áp dụng** → `content/formats/vN.json` được tạo.
+6. Dự án mới pin version mới; dự án cũ giữ version cũ. Metadata video đã duyệt lưu cả profile để tái lập.
+
+```bash
+npm run format:list
+npm run format:analyze -- videos/template_video.mp4
+npm run format:draft -- "nhịp nhanh hơn, caption ngắn hơn"
+npm run format:publish -- <draftId>
+npm run format:check
 ```
 
 ## 9. API
@@ -310,6 +337,15 @@ accepted_post/            đầu ra đã duyệt
 | POST | `/api/voices/select` | lưu giọng mặc định |
 | GET | `/api/voices/preview?engine=&voice=` | stream WAV nghe thử (có cache) |
 | GET | `/api/media?p=...` · `/api/media?a=...` | stream video/ảnh/SRT có Range |
+| GET | `/api/formats` | luật đang dùng + lịch sử + mẫu + nháp |
+| POST | `/api/formats/samples` | upload video mẫu (stream thẳng ra đĩa) |
+| POST | `/api/formats/samples/scan` | quét thư mục `videos/` |
+| GET/DELETE | `/api/formats/samples/:id` | chi tiết / xoá mẫu |
+| GET | `/api/formats/samples/:id/frame/:index` | xem frame đã trích |
+| POST | `/api/formats/drafts` | nhờ Agent 03 chốt format |
+| GET/DELETE | `/api/formats/drafts/:id` | theo dõi / huỷ nháp |
+| POST | `/api/formats/drafts/:id/publish` | áp dụng luật mới (tạo version) |
+| GET | `/api/formats/versions` · `/:id` | lịch sử luật |
 
 ## 10. Sự cố thường gặp
 
@@ -334,7 +370,12 @@ accepted_post/            đầu ra đã duyệt
 | ElevenLabs 400 `previous_text or next_text is not supported with eleven_v3` | Đã sửa: app tự bỏ 2 trường này với `eleven_v3`. Rebuild image rồi bấm “Thử lại” cho post lỗi. |
 | LLM `404 Model ... is not available` / `not found` | `OPENAI_MODEL` phải khớp đúng `id` trong `GET /v1/models` của provider. Với river.ai: `deepseek-ai/DeepSeek-V4.1-Flash-1017` (giữ nguyên tiền tố). Đừng đổi sang tên rút gọn nếu `/models` không liệt kê tên đó. |
 | LLM `402 ... Pass allowance` | Tài khoản LLM đã hết hạn mức trong kỳ. Nạp thêm hoặc bật “keep working after allowance”; đây không phải lỗi code. |
-| Kế hoạch báo “quá dài” / “caption tối đa” | Agent 01 sửa theo chương 2 vòng, sau đó `lib/video/normalize.ts` rút tiếp. Xem log `[agent01]` để biết chương nào bị rút. |
+| Kế hoạch báo “quá dài” / “caption tối đa” | Hệ thống **viết lại từng chương** trong ngân sách, không cắt câu. Nếu sau nhiều lần vẫn không đạt, phương án đó bị loại để tránh video lỗi; xem log `[agent01]`. |
+| Câu bị cắt “...” trong video cũ | Luật mới chặn dấu ba chấm trước TTS. Video cũ đã render vẫn giữ nguyên; lên kế hoạch lại nếu muốn sửa. |
+| Trang `/formats` báo “Chưa có mẫu sẵn sàng” | Video mẫu đang chờ worker đọc. Xem `docker compose logs -f worker`; nếu lỗi, bấm **Thử lại**. |
+| Format agent không nhận ảnh | Đặt `FORMAT_VISION=off` để chỉ dùng metadata/transcript/palette; agent vẫn tạo được luật. |
+| Muốn tắt gửi frame mẫu ra ngoài | `FORMAT_VISION=off`. Transcript và palette vẫn được phân tích cục bộ. |
+| 2 video render chậm hoặc hết RAM | Giảm `POST_CONCURRENCY=1` hoặc `RENDER_BUDGET=4`; đảm bảo Docker có ≥8GB RAM. |
 | Render rất chậm | Giảm `RENDER_CONCURRENCY` (máy yếu) hoặc tăng (máy khoẻ). Video 2 phút ≈ 1–3 phút render trên i5-12400F. |
 | Font sai trong video | Kiểm tra `public/fonts/*.ttf` còn đủ 7 file; worker/media server phải chạy. |
 | Worker restart giữa render | Job dở được đưa lại hàng đợi khi worker khởi động; nhấn “Thử lại” nếu cần. |
@@ -342,7 +383,7 @@ accepted_post/            đầu ra đã duyệt
 
 Xem log:
 
-- `data/logs/agent00-*.json`, `data/logs/agent01-*.json`, `data/logs/agent02-*.json` — prompt + response thô
+- `data/logs/agent00-*.json`, `agent01-*.json`, `agent02-*.json`, `agent03-*.json` — prompt + response thô
 - `data/projects/<id>/project.json` — toàn bộ trạng thái
 - cửa sổ chạy `npm run dev` — log worker
 
@@ -372,7 +413,8 @@ npm run check:tts -- --provider elevenlabs --voice Xb7hH8MSUJpSbSDYk0k2
 
 - Chỉ 9:16, tiếng Việt, chưa tự đăng lên TikTok/YouTube (mới xuất file + caption).
 - Chưa có đăng nhập; dùng local, một người.
-- Render chạy tuần tự trên một máy; chưa có distributed rendering.
+- Render chạy **2 video song song** trên một máy; chưa có distributed rendering.
+- Agent 03 chỉ đổi được luật nội dung/nhịp/cấu trúc/palette/wordmark; layout và component Remotion mới vẫn cần code.
 - Bộ minh họa là 26 hình dựng sẵn (đúng style nhưng không vô hạn như designer người).
 - Nhạc nền cần file có bản quyền do bạn cung cấp.
 - Ảnh/vector không do AI sinh; chữ trên hình do LLM chọn trong khuôn layout cố định.
