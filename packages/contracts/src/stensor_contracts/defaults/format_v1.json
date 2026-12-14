@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "id": "v1",
+  "status": "active",
+  "label": "stensor explainer v1",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "publishedAt": "2026-12-14T00:00:00.000Z",
+  "basedOn": null,
+  "renderSpecVersion": 1,
+  "instruction": "Khởi tạo từ format hiện tại của kênh và video mẫu template_video.mp4.",
+  "summary": "8 chương, mỗi chương 28–45 từ, câu hoàn chỉnh; giải thích công nghệ bằng ví dụ đời thường, kết bằng CTA nhẹ.",
+  "sampleHashes": [
+    "b27269e9c2d800f44a001e345dd26f4bbdfac0dd2737be36b9dcdb19bb9cc4f4"
+  ],
+  "brand": {
+    "wordmark": "stensor",
+    "sourcePrefix": "NGUỒN:"
+  },
+  "palette": {
+    "cream": "#F2EDE1",
+    "paper": "#FDFCF5",
+    "navy": "#10203A",
+    "coral": "#F55B2D",
+    "yellow": "#FAD13E",
+    "blue": "#2F6EBF",
+    "sky": "#CEE2FD",
+    "periwinkle": "#8DA0CD",
+    "periwinkleSoft": "#B7C4DF",
+    "teal": "#0E9C7C",
+    "red": "#E03B2F",
+    "muted": "#7E7D82",
+    "gridLine": "rgba(16, 32, 58, 0.055)",
+    "gridLineMajor": "rgba(16, 32, 58, 0.09)"
+  },
+  "timing": {
+    "wordsPerSecond": 2.45,
+    "targetWpm": 147,
+    "leadSec": 0.35,
+    "tailSec": 0.6
+  },
+  "limits": {
+    "chapters": 8,
+    "narrationWordsMin": 28,
+    "narrationWordsMax": 45,
+    "narrationWordsTotalMin": 224,
+    "narrationWordsTotalMax": 360,
+    "lastChapterWordsMin": 10,
+    "captionCharsMax": 260,
+    "postCaptionWordsMax": 45,
+    "postCaptionCharsMax": 320,
+    "angleCharsMax": 100,
+    "titleCharsMax": 100,
+    "hookCharsMax": 110,
+    "whyItWorksCharsMax": 280,
+    "visualIdeaCharsMax": 180,
+    "chapterLabelMax": 24,
+    "sourceCharsMax": 64,
+    "durationSecMin": 85,
+    "durationSecMax": 160
+  },
+  "structure": [
+    {
+      "key": "hook",
+      "label": "GIỚI THIỆU",
+      "goal": "Mở bằng câu hỏi hoặc tình huống quen thuộc để người xem thấy mình trong đó.",
+      "preferredLayouts": [
+        "hookAnalogy",
+        "heroCard",
+        "promptWorld"
+      ]
+    },
+    {
+      "key": "definition",
+      "label": "ĐỊNH NGHĨA",
+      "goal": "Nói nó là gì trong một câu, không dùng thuật ngữ rối.",
+      "preferredLayouts": [
+        "definitionCard",
+        "flowDiagram",
+        "heroCard"
+      ]
+    },
+    {
+      "key": "origin",
+      "label": "GỐC RỄ",
+      "goal": "Mốc thời gian, bối cảnh hoặc người tạo ra.",
+      "preferredLayouts": [
+        "timeline",
+        "statHero",
+        "definitionCard"
+      ]
+    },
+    {
+      "key": "product",
+      "label": "SẢN PHẨM",
+      "goal": "Ví dụ cụ thể, cách dùng hoặc cách nó xuất hiện trong đời sống.",
+      "preferredLayouts": [
+        "promptWorld",
+        "flowDiagram",
+        "bulletIcons"
+      ]
+    },
+    {
+      "key": "evidence",
+      "label": "BẰNG CHỨNG",
+      "goal": "Một con số, thí nghiệm hoặc so sánh có căn cứ.",
+      "preferredLayouts": [
+        "statHero",
+        "countGrid",
+        "capabilityMeter",
+        "comparisonSplit"
+      ]
+    },
+    {
+      "key": "players",
+      "label": "NGƯỜI CHƠI LỚN",
+      "goal": "Ai khác đang làm và vì sao đáng chú ý.",
+      "preferredLayouts": [
+        "bulletIcons",
+        "comparisonSplit",
+        "heroCard"
+      ]
+    },
+    {
+      "key": "limits",
+      "label": "GIỚI HẠN",
+      "goal": "Điều gì chưa làm được hoặc cần cảnh giác.",
+      "preferredLayouts": [
+        "comparisonSplit",
+        "bulletIcons",
+        "definitionCard"
+      ]
+    },
+    {
+      "key": "cta",
+      "label": "KẾT",
+      "goal": "Chốt lại ý chính và mời bình luận hoặc theo dõi một cách nhẹ nhàng.",
+      "preferredLayouts": [
+        "ctaCard",
+        "quizCards"
+      ]
+    }
+  ],
+  "language": {
+    "tone": "Giải thích rõ ràng, gần gũi như nói với một người bạn; câu ngắn, xuống giọng cuối câu.",
+    "rules": [
+      "Tiếng Việt tự nhiên, giữ thuật ngữ tiếng Anh phổ biến.",
+      "Mỗi chương là câu hoàn chỉnh, kết thúc bằng dấu câu.",
+      "Viết số bằng chữ trong lời thoại.",
+      "Không markdown, emoji hoặc bullet trong lời thoại.",
+      "Không bịa số liệu; số liệu phải có nguồn trong research."
+    ],
+    "banned": [
+      "dấu ba chấm",
+      "câu bỏ lửng",
+      "markdown",
+      "emoji"
+    ],
+    "numbersAsWords": true
+  },
+  "visual": {
+    "brief": "Nền kem, card trắng viền navy, minh hoạ vector phẳng, điểm nhấn coral và vàng; không ảnh chụp, không hiệu ứng hào nhoáng.",
+    "layoutPolicy": {
+      "allowed": [
+        "hookAnalogy",
+        "definitionCard",
+        "flowDiagram",
+        "promptWorld",
+        "statHero",
+        "countGrid",
+        "capabilityMeter",
+        "timeline",
+        "comparisonSplit",
+        "quizCards",
+        "ctaCard",
+        "bulletIcons",
+        "heroCard"
+      ],
+      "first": [
+        "hookAnalogy",
+        "heroCard",
+        "promptWorld"
+      ],
+      "last": [
+        "ctaCard",
+        "quizCards"
+      ],
+      "maxRepeat": 2,
+      "minDistinct": 5,
+      "noAdjacentRepeat": true
+    }
+  },
+  "sourcePolicy": {
+    "maxCreditedChapters": 3,
+    "creditFormat": "TÊN_NGUỒN"
+  },
+  "voiceStyle": {
+    "pace": "147 từ/phút",
+    "delivery": "giải thích rõ ràng, xuống giọng cuối câu, không lên giọng kiểu quảng cáo",
+    "englishTerms": "giữ nguyên tiếng Anh, đọc tự nhiên"
+  },
+  "metadata": {
+    "changeNotes": [
+      "Khởi tạo từ format hiện tại và video mẫu template_video.mp4."
+    ],
+    "warnings": []
+  }
+}

@@ -17,7 +17,8 @@ db:               ## bật Postgres cho test + dev
 	docker compose up -d postgres
 
 test: db          ## pytest toàn workspace
-	uv run --all-packages pytest packages services -q
+	uv run --all-packages pytest packages -q
+	for d in services/agents/marketing/*/; do (cd $$d && uv run --all-packages pytest -q || [ $$? -eq 5 ]) || exit 1; done
 	cd apps/backend && uv run --all-packages pytest -q
 
 lint:

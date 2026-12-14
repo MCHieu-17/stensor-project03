@@ -1,0 +1,214 @@
+"""Repair patching plus the full generate → repair → normalize → lint flow with a scripted LLM."""
+
+import json
+
+from app.planning.generate import generate_plans, prepare_variant
+from app.planning.lint import lint_plan_final
+from app.planning.repair import RepairPatch, apply_repair_patch, rewrite_chapter
+from app.research.collect import Researcher
+from app.settings import PlannerSettings
+from stensor_agent_kit import LLMClient
+
+from .conftest import BASE_TEXT, valid_variant, with_chapter, words_text
+
+
+class Script:
+    """Scripted ``chat`` function: each call pops the next reply for the matching label."""
+
+    def __init__(self, replies: dict[str, list]):
+        self.replies, self.calls = replies, []
+
+    async def __call__(self, messages, temperature, max_tokens):
+        system = messages[0]["content"]
+        for key, queue in self.replies.items():
+            if key in system and queue:
+                self.calls.append(key)
+                reply = queue.pop(0)
+                return (reply if isinstance(reply, str) else json.dumps(reply)), None
+        raise AssertionError(f"unscripted call: {system[:80]}")
+
+
+def llm_with(replies) -> tuple[LLMClient, Script]:
+    script = Script(replies)
+    return LLMClient(chat=script), script
+
+
+def test_repair_patch_changes_only_what_it_names():
+    v = valid_variant()
+    original = v.outline[2].narration
+    narration = words_text(30, "mới")
+    patch = RepairPatch.model_validate(
+        {
+            "caption": "Caption mới ngắn gọn cho video này, chỉ một hai câu.",
+            "hashtags": ["ai", "congnghe", "stensor"],
+            "chapters": [{"index": 3, "narration": narration}],
+        }
+    )
+    out = apply_repair_patch(v, patch)
+    assert out.outline[2].narration == narration
+    assert out.outline[0].narration == v.outline[0].narration
+    assert out.caption == patch.caption and len(out.outline) == 8
+    assert v.outline[2].narration == original  # input untouched
+
+
+def test_repair_patch_ignores_out_of_range_chapters():
+    v = valid_variant()
+    patch = RepairPatch.model_validate({"chapters": [{"index": 11, "narration": BASE_TEXT}]})
+    assert apply_repair_patch(v, patch).outline == v.outline
+
+
+async def test_rewrite_chapter_feeds_the_measured_error_back(profile):
+    llm, script = llm_with(
+        {"viết lại ĐÚNG MỘT chương": [{"narration": words_text(50) + "."}, {"narration": BASE_TEXT}]}
+    )
+    out = await rewrite_chapter(
+        llm, chapter=valid_variant().outline[0], index=0, total=8, label="TikTok", profile=profile
+    )
+    assert out == BASE_TEXT and len(script.calls) == 2
+
+
+async def test_rewrite_chapter_gives_up_after_four_bad_answers(profile):
+    llm, _ = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": words_text(60) + "."}] * 4})
+    out = await rewrite_chapter(
+        llm, chapter=valid_variant().outline[0], index=0, total=8, label="TikTok", profile=profile
+    )
+    assert out is None
+
+
+async def test_prepare_variant_rewrites_over_budget_chapter(profile):
+    bad = with_chapter(valid_variant(), 3, narration=words_text(60) + ".")
+    llm, script = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": BASE_TEXT}]})
+    out, failures, adjustments = await prepare_variant(llm, bad, profile)
+    assert out is not None and not failures
+    assert out.outline[3].narration == BASE_TEXT
+    assert any("viết lại 1 chương" in a for a in adjustments)
+    assert script.calls == ["viết lại ĐÚNG MỘT chương"]
+
+
+async def test_prepare_variant_drops_variant_it_cannot_fix(profile):
+    bad = with_chapter(valid_variant(), 3, narration=words_text(60) + ".")
+    llm, _ = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": words_text(60) + "."}] * 4})
+    out, _, adjustments = await prepare_variant(llm, bad, profile)
+    assert any("dừng vì không viết lại được" in a for a in adjustments)
+    assert out is None  # dropped without raising; the reason is reported in the adjustments
+
+
+async def test_prepare_variant_removes_credits_without_research(profile, limits):
+    out, _, adjustments = await prepare_variant(None, valid_variant(), profile)
+    assert out and all(c.source is None for c in out.outline)
+    assert not lint_plan_final(out, limits)
+    assert any("bỏ 1 nguồn" in a for a in adjustments)
+
+
+async def test_generate_plans_full_flow_keeps_good_and_reports_failed(profile):
+    good = valid_variant().wire()
+    replies = {
+        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN A": [{**good, "platform": "tiktok"}],
+        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN B": [{**good, "platform": "reels"}],
+        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN C": ["không phải json"] * 4,
+    }
+    llm, _ = llm_with(replies)
+    out = await generate_plans(llm, idea="World model", profile=profile)
+    assert [v.platform for v in out.variants] == ["tiktok", "reels"]
+    assert len(out.failures) == 1 and "YouTube Shorts" in out.failures[0]
+
+
+async def test_generate_plans_mock_mode_returns_three_valid_variants(profile, limits):
+    out = await generate_plans(None, idea="World model là gì", profile=profile, mock=True)
+    assert [v.platform for v in out.variants] == ["tiktok", "reels", "shorts"]
+    assert all(not lint_plan_final(v, limits) for v in out.variants)
+    assert not out.failures
+
+
+async def test_generate_plans_progress_reports(profile):
+    seen = []
+
+    async def progress(fraction, message):
+        seen.append(fraction)
+
+    await generate_plans(None, idea="x y z", profile=profile, mock=True, progress=progress)
+    assert seen == [0.6]
+
+
+# ------------------------------------------------------------------ researcher end to end
+
+
+class FakeProvider:
+    id = "tavily"
+
+    def __init__(self):
+        self.queries = []
+
+    async def search(self, query):
+        from app.research.search import SearchHit, SearchResponse
+
+        self.queries.append(query.q)
+        return SearchResponse(
+            [SearchHit("World model", "https://www.theverge.com/wm", "A world model predicts.", 0.9,
+                       "2026-12-01")],
+            credits=1,
+        )  # fmt: skip
+
+
+def researcher(tmp_path, llm, provider, **settings) -> Researcher:
+    from app.research.cache import ResearchCache
+    from app.research.usage import UsageStore
+
+    s = PlannerSettings(**{"tavily_api_key": "k", **settings})
+    root = tmp_path / "research"
+    return Researcher(s, llm, provider, ResearchCache(root, s), UsageStore(root / "usage.json", s.tz))
+
+
+DECISION = {
+    "reason": "Cần số liệu mới.", "confidence": "high",
+    "queries": [{"q": "world model", "lang": "vi", "topic": "general", "timeRange": "any"}],
+    "mustVerify": ["ngày ra mắt"],
+}  # fmt: skip
+BRIEF = {
+    "summary": "World model dự đoán trạng thái tiếp theo.",
+    "facts": [{"claim": "World model dự đoán điều xảy ra tiếp theo", "sourceIds": ["s1", "s9"],
+               "confidence": "high"}],
+}  # fmt: skip
+
+
+async def test_researcher_searches_summarises_caches_and_counts_credits(tmp_path):
+    llm, script = llm_with(
+        {"quyết định xem có cần tìm": [DECISION], "tạo một bản brief dữ kiện": [BRIEF]}
+    )
+    provider = FakeProvider()
+    r = researcher(tmp_path, llm, provider)
+
+    first = await r.collect("World model", "", "auto")
+    assert first.meta.status == "done" and first.meta.credits == 1 and first.meta.source_count == 1
+    bundle = first.record.bundle
+    assert bundle.facts[0].source_ids == ["s1"]  # invented source id s9 removed
+    assert bundle.sources[0].publisher == "The Verge"
+    assert r.usage.read().days
+
+    # second run is served from cache: no new search, no extra credit
+    again = await r.collect("World model", "", "auto", force=False)
+    assert again.meta.cached is True and again.meta.credits == 0
+    assert provider.queries == ["world model"] and script.calls.count("quyết định xem có cần tìm") == 1
+
+
+async def test_researcher_respects_daily_limit(tmp_path):
+    llm, _ = llm_with({"quyết định xem có cần tìm": [DECISION]})
+    provider = FakeProvider()
+    r = researcher(tmp_path, llm, provider, research_daily_credit_limit=1)
+    await r.usage.record(credits=1)
+    out = await r.collect("World model", "", "always")
+    assert out.meta.status == "skipped" and "hạn mức" in out.meta.reason and not provider.queries
+
+
+async def test_researcher_off_and_unconfigured_skip_without_calls(tmp_path):
+    r = researcher(tmp_path, None, None)
+    off = await r.collect("x", "", "off")
+    assert off.meta.status == "skipped" and "tắt" in off.meta.reason
+    nokey = await researcher(tmp_path, None, None, tavily_api_key="").collect("x", "", "auto")
+    assert nokey.meta.status == "skipped" and "Chưa cấu hình" in nokey.meta.reason
+
+
+async def test_researcher_falls_back_to_plain_brief_when_summary_fails(tmp_path):
+    llm, _ = llm_with({"quyết định xem có cần tìm": [DECISION], "tạo một bản brief dữ kiện": ["x"] * 4})
+    out = await researcher(tmp_path, llm, FakeProvider()).collect("World model", "", "auto")
+    assert out.meta.status == "done" and out.record.bundle.caveats

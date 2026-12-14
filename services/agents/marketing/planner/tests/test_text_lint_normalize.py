@@ -1,0 +1,165 @@
+from app.planning.lint import lint_plan, lint_plan_final
+from app.planning.normalize import (
+    estimate_duration_sec,
+    normalize_plan_variant,
+    trim_caption,
+    trim_chapter,
+)
+from app.text import (
+    count_words,
+    ends_complete_sentence,
+    has_ellipsis,
+    truncate_at_word_boundary,
+    truncate_for_display,
+)
+from stensor_contracts.video import ChapterOutline, PlanVariant
+
+from .conftest import BASE_TEXT, valid_variant, with_chapter, words_text
+
+EXTRA = "Phần này giải thích thêm về cách hệ thống xử lý dữ liệu đầu vào."
+
+
+def chapter(narration: str, label: str = "BẰNG CHỨNG") -> ChapterOutline:
+    return ChapterOutline(label=label, narration=narration, visual_idea="Card minh hoạ.")
+
+
+# ------------------------------------------------------------------ text
+
+
+def test_detects_ascii_and_unicode_ellipsis():
+    assert has_ellipsis("Những việc như mở file, gửi tin nhắn, sao chép dữ...")
+    assert has_ellipsis("Câu này bị cắt…")
+    assert not has_ellipsis("Câu này đã hoàn chỉnh.")
+
+
+def test_only_punctuated_sentences_are_complete():
+    assert ends_complete_sentence("Một câu hoàn chỉnh.")
+    assert ends_complete_sentence('Cô ấy hỏi: "Thật sao?"')
+    assert not ends_complete_sentence("Một câu bị bỏ lửng")
+    assert not ends_complete_sentence("Một câu bị cắt...")
+
+
+def test_truncate_never_splits_a_word():
+    text = "Những việc như mở file, gửi tin nhắn, sao chép dữ liệu"
+    cut = truncate_at_word_boundary(text, 40)
+    assert len(cut) <= 40 and text.startswith(cut) and not cut.endswith("dữ liệ")
+
+
+def test_truncate_for_display_keeps_ellipsis_in_budget():
+    cut = truncate_for_display("a" * 10 + " " + "b" * 50, 30)
+    assert len(cut) <= 30 and cut.endswith("…")
+
+
+# ------------------------------------------------------------------ lint
+
+
+def test_fixture_is_within_budget(variant, limits):
+    assert count_words(BASE_TEXT) == 30
+    assert lint_plan(variant, limits) == []
+
+
+def test_chapter_with_46_words_is_rejected(variant, limits):
+    v = with_chapter(variant, 2, narration=f"{BASE_TEXT} {words_text(16)}")
+    assert any("Chương 3" in e and "46 từ" in e for e in lint_plan(v, limits))
+
+
+def test_230_chars_rejected_even_with_30_words(variant, limits):
+    v = with_chapter(variant, 3, narration=words_text(30, "nghiêncứu"))
+    assert any("Chương 4" in e and "ký tự" in e for e in lint_plan(v, limits))
+
+
+def test_ellipsis_rejected(variant, limits):
+    v = with_chapter(variant, 1, narration="Những việc như mở file, gửi tin nhắn, sao chép dữ...")
+    assert any("Chương 2" in e and "ba chấm" in e for e in lint_plan(v, limits))
+
+
+def test_missing_terminal_punctuation_rejected(variant, limits):
+    v = with_chapter(variant, 2, narration="Đây là một câu giải thích ngắn gọn nhưng bị bỏ lửng")
+    assert any("Chương 3" in e and "dấu câu" in e for e in lint_plan(v, limits))
+
+
+def test_post_caption_of_46_words_rejected(limits):
+    v = valid_variant(caption=words_text(46))
+    assert any("Caption đăng bài 46 từ" in e for e in lint_plan(v, limits))
+
+
+def test_duration_only_checked_by_final_lint(limits):
+    v = valid_variant(estDurationSec=60)
+    assert not any("Thời lượng" in e for e in lint_plan(v, limits))
+    assert any("Thời lượng" in e for e in lint_plan_final(v, limits))
+
+
+# ------------------------------------------------------------------ normalize
+
+
+def test_trim_chapter_drops_trailing_sentence(limits):
+    fits = chapter(f"{BASE_TEXT} {EXTRA}")
+    assert count_words(fits.narration) == 45  # exactly at the limit: left untouched
+    assert trim_chapter(fits, False, limits).chapter == fits
+    over = chapter(f"{BASE_TEXT} {EXTRA} {EXTRA}")
+    assert count_words(over.narration) == 60
+    out = trim_chapter(over, False, limits)
+    assert out and not out.overflow
+    assert 28 <= count_words(out.chapter.narration) <= 45
+    assert len(out.chapter.narration) <= 260 and "…" not in out.chapter.narration
+
+
+def test_normalize_trims_long_chapter_and_recomputes_duration(variant, limits):
+    v = with_chapter(variant, 4, narration=f"{BASE_TEXT} {EXTRA} {EXTRA}")
+    result = normalize_plan_variant(v, limits)
+    ch = result.variant.outline[4]
+    assert count_words(ch.narration) <= 45 and len(ch.narration) <= 260
+    assert 85 <= result.variant.est_duration_sec <= 160
+    assert any("Rút chương 5" in n for n in result.notes)
+
+
+def test_normalize_merges_nine_chapters_into_eight(limits):
+    text28 = (
+        "Đây là một câu giải thích ngắn gọn về công nghệ. "
+        "Nó cho thấy cách hệ thống học từ dữ liệu và đưa ra dự đoán thực tế."
+    )
+    assert count_words(text28) == 28
+    v = valid_variant(
+        outline=[
+            {"label": f"CHƯƠNG {i + 1}", "narration": text28, "visualIdea": "Card minh hoạ."}
+            for i in range(9)
+        ]
+    )
+    out = normalize_plan_variant(v, limits).variant
+    assert len(out.outline) == 8
+    assert 224 <= sum(count_words(c.narration) for c in out.outline) <= 256
+
+
+def test_trim_chapter_never_cuts_inside_a_sentence(limits):
+    text = f"{words_text(43)}, {words_text(7)}."
+    assert count_words(text) == 50
+    out = trim_chapter(chapter(text), False, limits)
+    assert out and out.overflow and out.chapter.narration == text and "…" not in text
+
+
+def test_trim_caption_keeps_under_45_words(limits):
+    caption = trim_caption(words_text(50), limits)
+    assert count_words(caption) <= 45 and len(caption) <= 320
+
+
+def test_estimate_duration_matches_legacy_rounding(limits):
+    assert estimate_duration_sec(224, limits) == 91
+    assert estimate_duration_sec(256, limits) == 104
+
+
+def test_schema_accepts_overlong_angle_so_it_can_be_normalized():
+    PlanVariant.model_validate(valid_variant(angle="a" * 106).model_dump(by_alias=True))
+
+
+def test_normalize_cuts_display_fields_and_pads_hashtags(limits):
+    v = valid_variant(
+        angle="a" * 160, title="t" * 160, hook="h" * 180, whyItWorks="w" * 600, hashtags=["ai"]
+    )
+    v = with_chapter(v, 0, label="L" * 40, source="s" * 200, visual_idea="v" * 400)
+    out = normalize_plan_variant(v, limits)
+    n = out.variant
+    assert len(n.angle) <= 100 and len(n.title) <= 100 and len(n.hook) <= 110
+    assert len(n.why_it_works) <= 280 and len(n.hashtags) >= 3
+    assert len(n.outline[0].label) <= 24 and len(n.outline[0].visual_idea) <= 180
+    assert n.outline[0].source == "s" * 200  # sources are canonicalised later, never cut here
+    assert out.notes and lint_plan(n, limits) == []

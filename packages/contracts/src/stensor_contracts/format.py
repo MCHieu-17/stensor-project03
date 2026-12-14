@@ -294,3 +294,12 @@ def format_profile_issues(profile: FormatProfile) -> list[str]:
         if ratio is not None and ratio < 4.5:
             issues.append(f"Tương phản {fg}/{bg} chỉ {ratio:.1f}:1, cần ít nhất 4.5:1.")
     return issues
+
+
+def default_format_profile() -> FormatProfile:
+    """The built-in v1 profile (used by CLIs, tests and as the seed of a fresh database)."""
+    import json
+    from importlib.resources import files
+
+    raw = files("stensor_contracts").joinpath("defaults/format_v1.json").read_text("utf-8")
+    return FormatProfile.model_validate(json.loads(raw))
