@@ -36,14 +36,17 @@ def make_variant(**over) -> PlanVariant:
 
 
 class FakeTools:
-    """A renderer double speaking the task contract; renders by writing small files to storage."""
+    """Renderer + TTS double speaking the task contract; 'works' by writing small files to storage."""
 
     def __init__(self, storage: Storage):
         self.storage, self.tasks, self.calls = storage, {}, []
         self.fail: dict[str, dict] = {}
+        self.transcript: dict = {"text": "", "words": []}
+        self.tokens: set[str | None] = set()
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         path = request.url.path
+        self.tokens.add(request.headers.get("Authorization"))
         if request.method == "POST" and path == "/v1/tasks":
             env = json.loads(request.content)
             cap, inp = env["capability"], env["input"]
@@ -80,6 +83,21 @@ class FakeTools:
                 "audio_file": inp.get("audio_file"),
                 "warnings": [],
             }  # fmt: skip
+        if cap == "tools.tts.synthesize":
+            from marketing_producer.voice.silence import silent_wav
+
+            self.storage.path(inp["output_file"], create_parent=True).write_bytes(silent_wav(1))
+            text = inp["align_text"]
+            return {
+                "file": inp["output_file"], "engine": inp["engine"], "voice": inp["voice"],
+                "sample_rate": 24000, "duration_sec": 1.25,
+                "alignment": {"characters": list(text),
+                              "character_start_times_seconds": [i * 0.1 for i in range(len(text))],
+                              "character_end_times_seconds": [i * 0.1 + 0.08 for i in range(len(text))]},
+            }  # fmt: skip
+        if cap == "tools.tts.transcribe":
+            assert self.storage.path(inp["audio_file"]).is_file()
+            return self.transcript
         raise AssertionError(cap)
 
 
@@ -117,9 +135,12 @@ def make_deps(storage, tools):
     def factory(*, llm: LLMClient | None = None, http=None, **settings) -> Deps:
         s = ProducerSettings(**{"mock_agents": True, "mock_tts": True, **settings})
         renderer = ToolClient(
-            "http://renderer", "t", poll_interval=0.001, transport=httpx.MockTransport(tools)
+            "http://renderer", "renderer-token", poll_interval=0.001, transport=httpx.MockTransport(tools)
         )
-        return build_deps(s, storage, llm, renderer, http)
+        tts = ToolClient(
+            "http://tts", "tts-token", poll_interval=0.001, transport=httpx.MockTransport(tools)
+        )
+        return build_deps(s, storage, llm, renderer, http, tts)
 
     return factory
 

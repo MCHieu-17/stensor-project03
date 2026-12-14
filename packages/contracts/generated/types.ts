@@ -38,6 +38,10 @@ export interface Contracts {
   RenderStillOutput?: RenderStillOutput;
   InspectMediaInput?: InspectMediaInput;
   InspectMediaOutput?: InspectMediaOutput;
+  TtsSynthesizeInput?: TtsSynthesizeInput;
+  TtsSynthesizeOutput?: TtsSynthesizeOutput;
+  TranscribeInput?: TranscribeInput;
+  TranscribeOutput?: TranscribeOutput;
 }
 /**
  * Sent by the orchestrator to ``POST /v1/tasks``.
@@ -3264,4 +3268,46 @@ export interface MediaTech {
 export interface ExtractedFrame {
   at_sec: number;
   file: string;
+}
+/**
+ * Speak ``text`` and write a WAV to ``output_file``; optionally align it to ``align_text``.
+ */
+export interface TtsSynthesizeInput {
+  engine: string;
+  voice?: string | null;
+  text: string;
+  align_text?: string | null;
+  speed?: number;
+  align?: boolean;
+  output_file: string;
+}
+export interface TtsSynthesizeOutput {
+  file: string;
+  engine: string;
+  voice?: string | null;
+  sample_rate: number;
+  duration_sec: number;
+  alignment?: {
+    [k: string]: unknown;
+  } | null;
+  aligner?: {
+    [k: string]: unknown;
+  } | null;
+}
+/**
+ * Transcribe a WAV already in storage (e.g. the ``audio_file`` of ``tools.media.inspect``).
+ */
+export interface TranscribeInput {
+  audio_file: string;
+  language?: string;
+}
+export interface TranscribeOutput {
+  text?: string;
+  words?: {
+    [k: string]: unknown;
+  }[];
+  aligner?: {
+    [k: string]: unknown;
+  } | null;
+  [k: string]: unknown;
 }

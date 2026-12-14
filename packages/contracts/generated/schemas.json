@@ -93,6 +93,18 @@
     },
     "InspectMediaOutput": {
       "$ref": "#/$defs/InspectMediaOutput"
+    },
+    "TtsSynthesizeInput": {
+      "$ref": "#/$defs/TtsSynthesizeInput"
+    },
+    "TtsSynthesizeOutput": {
+      "$ref": "#/$defs/TtsSynthesizeOutput"
+    },
+    "TranscribeInput": {
+      "$ref": "#/$defs/TranscribeInput"
+    },
+    "TranscribeOutput": {
+      "$ref": "#/$defs/TranscribeOutput"
     }
   },
   "$defs": {
@@ -3956,6 +3968,176 @@
       ],
       "type": "object",
       "title": "Timing"
+    },
+    "TranscribeInput": {
+      "description": "Transcribe a WAV already in storage (e.g. the ``audio_file`` of ``tools.media.inspect``).",
+      "properties": {
+        "audio_file": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        },
+        "language": {
+          "default": "vi",
+          "maxLength": 12,
+          "type": "string"
+        }
+      },
+      "required": [
+        "audio_file"
+      ],
+      "type": "object",
+      "title": "TranscribeInput"
+    },
+    "TranscribeOutput": {
+      "additionalProperties": true,
+      "properties": {
+        "text": {
+          "default": "",
+          "type": "string"
+        },
+        "words": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "aligner": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "type": "object",
+      "title": "TranscribeOutput"
+    },
+    "TtsSynthesizeInput": {
+      "description": "Speak ``text`` and write a WAV to ``output_file``; optionally align it to ``align_text``.",
+      "properties": {
+        "engine": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "voice": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "align_text": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "speed": {
+          "default": 1.0,
+          "maximum": 2.0,
+          "minimum": 0.5,
+          "type": "number"
+        },
+        "align": {
+          "default": true,
+          "type": "boolean"
+        },
+        "output_file": {
+          "maxLength": 300,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine",
+        "text",
+        "output_file"
+      ],
+      "type": "object",
+      "title": "TtsSynthesizeInput"
+    },
+    "TtsSynthesizeOutput": {
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "engine": {
+          "type": "string"
+        },
+        "voice": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "sample_rate": {
+          "type": "integer"
+        },
+        "duration_sec": {
+          "type": "number"
+        },
+        "alignment": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "aligner": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "file",
+        "engine",
+        "sample_rate",
+        "duration_sec"
+      ],
+      "type": "object",
+      "title": "TtsSynthesizeOutput"
     },
     "VideoSpec": {
       "properties": {

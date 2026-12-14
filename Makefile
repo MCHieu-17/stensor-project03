@@ -1,4 +1,4 @@
-.PHONY: help check-env secrets clean-cache db contracts setup up up-gpu down test lint migrate import-legacy
+.PHONY: help check-env secrets clean-cache test-tts db contracts setup up up-gpu down test lint migrate import-legacy
 
 # Postgres credentials etc. come from .env (read by uv, never echoed).
 UV_RUN = uv run --all-packages $(if $(wildcard .env),--env-file $(CURDIR)/.env)
@@ -37,6 +37,10 @@ test: db          ## pytest toàn workspace
 	for d in services/agents/*/*/; do uv run --all-packages pytest -q $$d || [ $$? -eq 5 ] || exit 1; done  # one process per agent
 	cd apps/backend && $(UV_RUN) pytest -q
 	npm test --workspace @stensor/renderer   # RENDER_E2E=1 để render thật (cần Chrome)
+
+test-tts:         ## test của TTS tool (chạy trong image stensor-tts, cần build trước)
+	docker run --rm --entrypoint sh -v "$(CURDIR)/services/tools/tts/tests:/srv/tests:ro" \
+	  -e PYTHONDONTWRITEBYTECODE=1 stensor-tts:latest -c 'cd /srv && python -m unittest discover -s tests -p "test_*.py"'
 
 lint:             ## ruff + typecheck TypeScript
 	uv run ruff check .

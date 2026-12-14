@@ -123,3 +123,34 @@ def test_get_settings_error_never_echoes_the_token(monkeypatch):
         assert info.value.__cause__ is None and info.value.__suppress_context__
     finally:
         mod.get_settings.cache_clear()
+
+
+def test_build_app_runs_the_services_own_lifespan(tmp_path):
+    from contextlib import asynccontextmanager
+
+    from fastapi.testclient import TestClient
+    from pydantic import BaseModel
+    from stensor_agent_kit import Agent, AgentSettings
+
+    class In(BaseModel):
+        pass
+
+    seen = []
+
+    @asynccontextmanager
+    async def lifespan(app):
+        seen.append("start")
+        yield
+        seen.append("stop")
+
+    agent = Agent(name="t", department="tools")
+
+    @agent.capability("tools.noop", input_model=In)
+    async def noop(ctx, data):
+        return None
+
+    settings = AgentSettings(internal_token="x" * 32, storage_root=tmp_path)
+    with TestClient(agent.build_app(settings=settings, lifespan=lifespan)) as client:
+        assert client.get("/health").status_code == 200
+        assert seen == ["start"]
+    assert seen == ["start", "stop"]

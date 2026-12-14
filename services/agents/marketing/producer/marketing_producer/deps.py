@@ -18,7 +18,8 @@ class Deps:
     storage: Storage
     llm: LLMClient | None  # None in mock mode: nothing may call a model
     renderer: ToolClient
-    http: httpx.AsyncClient
+    tts: ToolClient
+    http: httpx.AsyncClient  # external APIs (ElevenLabs)
     synthesizer: Synthesizer
 
 
@@ -28,9 +29,12 @@ def build_deps(
     llm: LLMClient | None,
     renderer: ToolClient,
     http: httpx.AsyncClient | None = None,
+    tts: ToolClient | None = None,
 ) -> Deps:
     http = http or httpx.AsyncClient()
-    return Deps(settings, storage, llm, renderer, http, Synthesizer(settings, storage, http))
+    tts = tts or ToolClient(settings.tts_url, settings.tts_token)
+    synthesizer = Synthesizer(settings, storage, http, tts)
+    return Deps(settings, storage, llm, renderer, tts, http, synthesizer)
 
 
 @lru_cache

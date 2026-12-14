@@ -36,6 +36,10 @@ from stensor_contracts.tools import (
     RenderStillOutput,
     RenderVideoInput,
     RenderVideoOutput,
+    TranscribeInput,
+    TranscribeOutput,
+    TtsSynthesizeInput,
+    TtsSynthesizeOutput,
 )
 from stensor_contracts.video import Agent02Output, ExplainerProps, PlanBundle, VideoSpec
 
@@ -50,6 +54,7 @@ MODELS: list[type[BaseModel]] = [
     ProduceOutput, SampleAnalyzeInput, SampleAnalyzeOutput, FormatDraftInput, FormatDraftOutput,
     RenderVideoInput, RenderVideoOutput, RenderStillInput, RenderStillOutput,
     InspectMediaInput, InspectMediaOutput,
+    TtsSynthesizeInput, TtsSynthesizeOutput, TranscribeInput, TranscribeOutput,
 ]  # fmt: skip
 
 

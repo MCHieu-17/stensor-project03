@@ -170,7 +170,6 @@ services:
       TTS_TOKEN: "${TTS_TOKEN:-}"
       MOCK_TTS:
       MOCK_TTS_SECONDS:
-      LOCAL_TTS_TIMEOUT_MS:
       TTS_OVERRIDES:
       ELEVENLABS_API_KEY:
       ELEVENLABS_VOICE_ID:
@@ -211,7 +210,8 @@ services:
 
   tts:
     build:
-      context: ./services/tools/tts
+      context: .
+      dockerfile: services/tools/tts/Dockerfile
       args:
         INSTALL_VIENEU: "1"
         INSTALL_ZEROTTS: "1"
@@ -221,6 +221,7 @@ services:
     environment:
       TZ: Asia/Ho_Chi_Minh
       REQUIRE_SECRETS: "1"
+      STORAGE_ROOT: /storage
       INTERNAL_TOKEN: "${TTS_TOKEN:-}"
       MODELS_DIR: /models
       HF_HOME: /models/hf
@@ -244,6 +245,7 @@ services:
     ports:
       - "127.0.0.1:8100:8000"
     volumes:
+      - ./storage:/storage
       - "${TTS_MODELS_DIR:-./storage/models/tts}:/models"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]

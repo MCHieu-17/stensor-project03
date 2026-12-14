@@ -1,4 +1,3 @@
-import base64
 import json
 
 import httpx
@@ -9,7 +8,7 @@ from marketing_producer.video.srt import build_srt, timecode
 from marketing_producer.video.timing import build_word_timings
 from marketing_producer.voice.silence import silent_wav
 from marketing_producer.voice.tts import Synthesizer, apply_overrides, js_json, parse_overrides
-from stensor_agent_kit import AgentTaskError
+from stensor_agent_kit import AgentTaskError, ToolClient
 from stensor_contracts.marketing import Alignment, SceneAudio, VoiceSnapshot
 
 from .conftest import NARRATION, make_variant
@@ -17,8 +16,11 @@ from .conftest import NARRATION, make_variant
 # ------------------------------------------------------------------ cache-key compatibility
 
 
-def synth(storage, http=None, **settings) -> Synthesizer:
-    return Synthesizer(ProducerSettings(**settings), storage, http)
+def synth(storage, http=None, tools=None, **settings) -> Synthesizer:
+    tts = None
+    if tools is not None:
+        tts = ToolClient("http://tts", "tts-token", poll_interval=0.001, transport=httpx.MockTransport(tools))
+    return Synthesizer(ProducerSettings(**settings), storage, http, tts)
 
 
 def test_cache_key_matches_the_typescript_implementation(storage):
@@ -57,58 +59,37 @@ async def test_mock_tts_writes_silent_audio_once(storage, voice):
     assert meta.stat().st_mtime_ns == stamp  # served from cache
 
 
-async def test_local_tts_stores_audio_alignment_and_caches(storage, voice):
+async def test_local_tts_stores_audio_alignment_and_caches(storage, voice, tools):
     text = "Xin chào."
-    calls = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        calls.append(json.loads(request.content))
-        return httpx.Response(
-            200,
-            json={
-                "audio_base64": base64.b64encode(silent_wav(1)).decode(),
-                "durationSec": 1.25,
-                "alignment": {"characters": list(text), "starts": [i * 0.1 for i in range(len(text))],
-                              "ends": [i * 0.1 + 0.08 for i in range(len(text))]},
-            },
-        )  # fmt: skip
-
-    s = synth(storage, http=httpx.AsyncClient(transport=httpx.MockTransport(handler)), tts_overrides="Xin=Sin")
+    s = synth(storage, tools=tools, tts_overrides="Xin=Sin")
     out = await s.synthesize(text=text, voice=voice, index=0)
-    assert calls[0]["text"] == "Sin chào." and calls[0]["align_text"] == text  # override only spoken text
+    cap, inp = tools.calls[0]
+    assert cap == "tools.tts.synthesize"
+    assert inp["text"] == "Sin chào." and inp["align_text"] == text  # override only spoken text
+    assert inp["output_file"] == f"cache/tts/{out.cache_key}.wav" == out.file
+    assert storage.path(out.file).read_bytes()[:4] == b"RIFF"  # written by the tool itself
     assert out.duration_sec == 1.25 and out.alignment and len(out.alignment.starts) == len(text)
     await s.synthesize(text=text, voice=voice, index=1)
-    assert len(calls) == 1
+    assert len(tools.calls) == 1  # second call served from the cache
+    assert tools.tokens == {"Bearer tts-token"}
 
 
-async def test_local_tts_retries_5xx_then_gives_up_retryable(storage, voice, monkeypatch):
+async def test_local_tts_retries_retryable_failures_then_gives_up(storage, voice, tools, monkeypatch):
     async def no_sleep(_):
         return None
 
     monkeypatch.setattr("marketing_producer.voice.tts.asyncio.sleep", no_sleep)
-    attempts = []
-
-    def handler(request):
-        attempts.append(1)
-        return httpx.Response(503, text="busy")
-
-    s = synth(storage, http=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    tools.fail["tools.tts.synthesize"] = {"code": "synthesis_failed", "message": "busy", "retryable": True}
     with pytest.raises(AgentTaskError) as err:
-        await s.synthesize(text="Xin chào.", voice=voice, index=0)
-    assert len(attempts) == 3 and err.value.retryable and err.value.code == "tts_unavailable"
+        await synth(storage, tools=tools).synthesize(text="Xin chào.", voice=voice, index=0)
+    assert len(tools.calls) == 3 and err.value.retryable and err.value.code == "tts_unavailable"
 
 
-async def test_local_tts_client_error_is_not_retried(storage, voice):
-    attempts = []
-
-    def handler(request):
-        attempts.append(1)
-        return httpx.Response(422, text="unknown voice")
-
-    s = synth(storage, http=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
-    with pytest.raises(AgentTaskError, match="422") as err:
-        await s.synthesize(text="Xin chào.", voice=voice, index=0)
-    assert len(attempts) == 1 and not err.value.retryable
+async def test_local_tts_permanent_error_is_not_retried(storage, voice, tools):
+    tools.fail["tools.tts.synthesize"] = {"code": "engine_unavailable", "message": "unknown voice"}
+    with pytest.raises(AgentTaskError, match="unknown voice") as err:
+        await synth(storage, tools=tools).synthesize(text="Xin chào.", voice=voice, index=0)
+    assert len(tools.calls) == 1 and not err.value.retryable and err.value.code == "tts_failed"
 
 
 async def test_elevenlabs_requires_credentials(storage):

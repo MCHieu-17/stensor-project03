@@ -4,7 +4,7 @@
 
 import secrets
 from collections.abc import Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -75,13 +75,19 @@ class Agent:
         )
 
     def build_app(
-        self, *, settings: AgentSettings | None = None, sink: EventSink | None = None
+        self,
+        *,
+        settings: AgentSettings | None = None,
+        sink: EventSink | None = None,
+        lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
     ) -> FastAPI:
+        """``lifespan``: the service's own startup/shutdown, run inside the task runner's."""
         settings = settings or get_settings()
         manifest = self.manifest()
+        service_lifespan = lifespan
 
         @asynccontextmanager
-        async def lifespan(app: FastAPI):
+        async def app_lifespan(app: FastAPI):
             runner = TaskRunner(
                 self._capabilities,
                 sink or HttpEventSink(settings.internal_token, timeout=settings.event_timeout_sec),
@@ -89,10 +95,16 @@ class Agent:
                 max_finished=settings.max_finished_tasks,
             )
             app.state.runner = runner
-            yield
-            await runner.shutdown()
+            try:
+                if service_lifespan is None:
+                    yield
+                else:
+                    async with service_lifespan(app):
+                        yield
+            finally:
+                await runner.shutdown()
 
-        app = FastAPI(title=self.name, version=self.version, lifespan=lifespan)
+        app = FastAPI(title=self.name, version=self.version, lifespan=app_lifespan)
 
         def require_token(authorization: Annotated[str | None, Header()] = None) -> None:
             expected = f"Bearer {settings.internal_token}"

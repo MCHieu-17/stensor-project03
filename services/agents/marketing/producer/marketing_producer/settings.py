@@ -18,7 +18,6 @@ class ProducerSettings(BaseSettings):
     mock_agents: bool = False
     mock_tts: bool = False  # silent audio instead of a real voice
     mock_tts_seconds: str = ""  # cap on the silent clip length; part of the cache key like before
-    local_tts_timeout_ms: int = 900_000
     tts_overrides: str = ""  # "GPU=gờ pi diu;AI=ây ai"
     # ElevenLabs (optional second provider)
     elevenlabs_api_key: str = ""

@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
-import base64
 import contextlib
 import logging
 import posixpath
 
-from stensor_agent_kit import AgentTaskError, TaskContext
+from stensor_agent_kit import AgentTaskError, TaskCancelled, TaskContext
 from stensor_contracts.format import SampleAnalysis
 from stensor_contracts.marketing import SampleAnalyzeInput, SampleAnalyzeOutput
 
@@ -39,18 +37,10 @@ def speech_stats(words: list[dict]) -> dict:
     }
 
 
-async def _transcribe(deps: Deps, wav: bytes) -> dict:
-    if len(wav) > MAX_AUDIO_BYTES:
-        raise RuntimeError("Audio quá lớn để gửi sang sidecar (giới hạn 45MB).")
-    res = await deps.http.post(
-        f"{deps.settings.tts_url}/transcribe",
-        json={"audioBase64": base64.b64encode(wav).decode(), "language": "vi"},
-        headers={"Authorization": f"Bearer {deps.settings.tts_token}"},
-        timeout=240,
+async def _transcribe(deps: Deps, audio_file: str, ctx: TaskContext) -> dict:
+    return await deps.tts.run(
+        "tools.tts.transcribe", {"audio_file": audio_file, "language": "vi"}, ctx
     )
-    if res.status_code >= 400:
-        raise RuntimeError(f"Sidecar /transcribe trả {res.status_code}: {res.text[:200]}")
-    return res.json()
 
 
 async def analyze_sample(ctx: TaskContext, data: SampleAnalyzeInput, deps: Deps) -> SampleAnalyzeOutput:
@@ -72,8 +62,9 @@ async def analyze_sample(ctx: TaskContext, data: SampleAnalyzeInput, deps: Deps)
     try:
         if info.get("audio_file"):
             await ctx.progress(0.55, "Đang nhận dạng lời thoại")
-            wav = await asyncio.to_thread(wav_path.read_bytes)
-            transcript = await _transcribe(deps, wav)
+            if wav_path.stat().st_size > MAX_AUDIO_BYTES:
+                raise RuntimeError("Audio quá lớn để nhận dạng (giới hạn 45MB).")
+            transcript = await _transcribe(deps, audio_rel, ctx)
             if not transcript.get("words"):
                 aligner = (transcript.get("aligner") or {}).get("error")
                 warnings.append(
@@ -81,6 +72,8 @@ async def analyze_sample(ctx: TaskContext, data: SampleAnalyzeInput, deps: Deps)
                     if aligner
                     else "Không nhận dạng được lời thoại trong video mẫu."
                 )
+    except TaskCancelled:
+        raise
     except Exception as exc:  # noqa: BLE001 - a missing transcript must not fail the analysis
         warnings.append(f"Không trích được transcript: {exc}")
     finally:

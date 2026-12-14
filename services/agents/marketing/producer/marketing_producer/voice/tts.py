@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from stensor_agent_kit import AgentTaskError, Storage
+from stensor_agent_kit import AgentTaskError, Storage, ToolClient
 from stensor_contracts.marketing import Alignment, SceneAudio, VoiceSnapshot
 
 from ..settings import ProducerSettings
@@ -85,14 +85,20 @@ class _Request:
 
 class Synthesizer:
     def __init__(
-        self, settings: ProducerSettings, storage: Storage, client: httpx.AsyncClient | None = None
+        self,
+        settings: ProducerSettings,
+        storage: Storage,
+        client: httpx.AsyncClient | None = None,
+        tts: ToolClient | None = None,
     ) -> None:
         self.s, self.storage = settings, storage
-        self._client = client or httpx.AsyncClient()
+        self._client = client or httpx.AsyncClient()  # ElevenLabs
+        self._tts = tts or ToolClient(settings.tts_url, settings.tts_token)  # local TTS tool
         self._overrides = parse_overrides(settings.tts_overrides)
 
     async def aclose(self) -> None:
         await self._client.aclose()
+        await self._tts.aclose()
 
     # ---- cache ------------------------------------------------------------------------------
 
@@ -144,6 +150,9 @@ class Synthesizer:
     def _store(self, key: str, ext: str, audio: bytes, duration: float, alignment, mocked: bool):
         audio_file = self.storage.path(CACHE_DIR, f"{key}.{ext}", create_parent=True)
         audio_file.write_bytes(audio)
+        return self._store_meta(key, audio_file, duration, alignment, mocked)
+
+    def _store_meta(self, key: str, audio_file: Path, duration: float, alignment, mocked: bool):
         meta = {
             "cacheKey": key,
             "file": audio_file.name,
@@ -226,43 +235,48 @@ class Synthesizer:
             return None
 
     async def _local(self, key: str, req: _Request, voice: VoiceSnapshot) -> SceneAudio:
-        timeout = self.s.local_tts_timeout_ms / 1000
+        """The TTS tool writes the WAV straight into the cache folder (shared storage)."""
+        output_file = f"{CACHE_DIR}/{key}.wav"
+        payload = {
+            "engine": voice.engine,
+            "voice": voice.voice,
+            "text": req.text,
+            "align_text": req.align_text,
+            "speed": voice.speed,
+            "align": True,
+            "output_file": output_file,
+        }
+        last: AgentTaskError | None = None
+        for attempt in range(3):
+            try:
+                out = await self._tts.run("tools.tts.synthesize", payload)
+                break
+            except AgentTaskError as exc:
+                if not exc.retryable:
+                    raise AgentTaskError("tts_failed", exc.message) from exc
+                last = exc
+                if attempt < 2:
+                    await asyncio.sleep(1.2 * (attempt + 1))
+        else:
+            raise AgentTaskError(
+                "tts_unavailable",
+                f"Không gọi được TTS tại {self.s.tts_url}: {last.message if last else ''}",
+                retryable=True,
+            ) from last
 
-        async def call() -> SceneAudio:
-            res = await self._client.post(
-                f"{self.s.tts_url}/tts-with-timestamps",
-                json={
-                    "engine": voice.engine,
-                    "voice": voice.voice,
-                    "text": req.text,
-                    "align_text": req.align_text,
-                    "speed": voice.speed,
-                    "align": True,
-                },
-                headers={"Authorization": f"Bearer {self.s.tts_token}"},
-                timeout=timeout,
-            )
-            if res.status_code >= 400:
-                msg = f"TTS local {res.status_code}: {res.text[:600]}"
-                if res.status_code == 429 or res.status_code >= 500:
-                    raise RuntimeError(msg)
-                raise NonRetryable(msg)
-            body = res.json()
-            if not body.get("audio_base64"):
-                raise RuntimeError("TTS sidecar không trả về audio_base64.")
-            alignment = self._alignment(body.get("alignment"), req.align_text)
-            duration = body.get("durationSec")
-            if not (isinstance(duration, int | float) and duration > 0):
-                duration = (
-                    max(alignment.ends) + 0.05 if alignment and alignment.ends
-                    else estimate_duration(req.align_text)
-                )  # fmt: skip
-            return await asyncio.to_thread(
-                self._store, key, "wav", base64.b64decode(body["audio_base64"]),
-                float(duration), alignment, False,
+        alignment = self._alignment(out.get("alignment"), req.align_text)
+        duration = out.get("duration_sec")
+        if not (isinstance(duration, int | float) and duration > 0):
+            duration = (
+                max(alignment.ends) + 0.05 if alignment and alignment.ends
+                else estimate_duration(req.align_text)
             )  # fmt: skip
-
-        return await self._retrying(f"TTS sidecar tại {self.s.tts_url}", call)
+        audio_file = self.storage.path(output_file)
+        if not audio_file.is_file():
+            raise AgentTaskError("tts_failed", f"TTS báo xong nhưng không thấy {output_file}.")
+        return await asyncio.to_thread(
+            self._store_meta, key, audio_file, float(duration), alignment, False
+        )
 
     async def _elevenlabs(self, key: str, req: _Request) -> SceneAudio:
         s = self.s

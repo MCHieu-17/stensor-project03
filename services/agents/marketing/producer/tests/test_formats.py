@@ -1,7 +1,5 @@
-import base64
 import json
 
-import httpx
 import pytest
 from marketing_producer.formats.analyze import analyze_sample, speech_stats
 from marketing_producer.formats.editor import draft_format, merge_profile, mock_proposal
@@ -21,50 +19,64 @@ def test_speech_stats():
 
 
 async def test_analyze_sample_combines_probe_transcript_and_notes(make_deps, storage, tools):
-    seen = {}
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        seen["body"] = json.loads(request.content)
-        return httpx.Response(
-            200,
-            json={"text": "xin chào các bạn " * 3,
-                  "words": [{"text": "xin", "start": 0.0, "end": 0.3}, {"text": "chào", "start": 0.4, "end": 0.7}]},
-        )  # fmt: skip
-
-    deps = make_deps(http=httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    tools.transcript = {
+        "text": "xin chào các bạn " * 3,
+        "words": [{"text": "xin", "start": 0.0, "end": 0.3}, {"text": "chào", "start": 0.4, "end": 0.7}],
+    }
+    deps = make_deps()
     ctx = Ctx()
     out = await analyze_sample(
         ctx,
         SampleAnalyzeInput(sample_id="sample-12345678", file="samples/s/video.mp4", frames_dir="samples/s/frames"),
         deps,
     )
-    cap, inp = tools.calls[0]
+    (cap, inp), (cap2, inp2) = tools.calls[:2]
     assert cap == "tools.media.inspect" and inp["audio_file"] == "samples/s/audio.wav"
-    assert base64.b64decode(seen["body"]["audioBase64"]) == b"wav"
+    assert cap2 == "tools.tts.transcribe" and inp2["audio_file"] == "samples/s/audio.wav"  # path, not bytes
     a = out.analysis
     assert (a.width, a.height, a.video_codec, a.word_count) == (1080, 1920, "h264", 2)
     assert a.palette == ["#10203a", "#f55b2d"] and a.visual_notes and "1080×1920" in a.visual_notes
     assert out.frame_files == ["samples/s/frames/1.jpg", "samples/s/frames/2.jpg"]
     assert not storage.path("samples/s/audio.wav").exists()  # temp audio removed
+    assert tools.tokens == {"Bearer renderer-token", "Bearer tts-token"}
 
 
-async def test_analyze_sample_keeps_going_when_transcription_fails(make_deps):
-    deps = make_deps(http=httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(500, text="down"))))
+async def test_analyze_sample_keeps_going_when_transcription_fails(make_deps, tools):
+    tools.fail["tools.tts.transcribe"] = {"code": "boom", "message": "down"}
     out = await analyze_sample(
         Ctx(),
         SampleAnalyzeInput(sample_id="sample-12345678", file="samples/s/video.mp4", frames_dir="samples/s/frames"),
-        deps,
+        make_deps(),
     )
     assert any("Không trích được transcript" in w for w in out.analysis.warnings)
     assert out.analysis.word_count is None
 
 
+async def test_cancelling_during_transcription_cancels_the_analysis(make_deps, tools):
+    from stensor_agent_kit import TaskCancelled
+
+    ctx = Ctx()
+    original = tools._run
+
+    def run(cap, inp):
+        if cap == "tools.tts.transcribe":
+            ctx.cancelled = True  # the user cancels while the tool is working
+        return original(cap, inp)
+
+    tools._run = run
+    with pytest.raises(TaskCancelled):
+        await analyze_sample(
+            ctx,
+            SampleAnalyzeInput(sample_id="sample-12345678", file="samples/s/video.mp4", frames_dir="samples/s/frames"),
+            make_deps(),
+        )
+
+
 async def test_analyze_sample_with_vision_off_adds_a_warning(make_deps):
-    deps = make_deps(format_vision="off", http=httpx.AsyncClient(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))))
     out = await analyze_sample(
         Ctx(),
         SampleAnalyzeInput(sample_id="sample-12345678", file="samples/s/video.mp4", frames_dir="samples/s/frames"),
-        deps,
+        make_deps(format_vision="off"),
     )
     assert out.analysis.visual_notes is None and any("FORMAT_VISION=off" in w for w in out.analysis.warnings)
 

@@ -1,7 +1,9 @@
-# Local TTS sidecar: VieNeu + ZeroTTS + OmniVoice + faster-whisper aligner.
+# Local TTS tool: VieNeu + ZeroTTS + OmniVoice + faster-whisper aligner.
+# Build context: repository root (the shared contracts + agent-kit are installed from packages/).
+# Stays on Python 3.11 for the engine wheels; the shared packages support >= 3.11.
 #
 # Build args let a CPU-only host skip the heavy GPU engine:
-#   docker build --build-arg INSTALL_OMNIVOICE=0 services/tts
+#   docker build -f services/tools/tts/Dockerfile --build-arg INSTALL_OMNIVOICE=0 .
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -17,7 +19,7 @@ RUN apt-get update \
 
 WORKDIR /srv
 
-COPY requirements-core.txt ./
+COPY services/tools/tts/requirements-core.txt ./
 RUN pip install -r requirements-core.txt
 
 ARG INSTALL_VIENEU=1
@@ -26,7 +28,7 @@ ARG INSTALL_OMNIVOICE=1
 # cu126 wheels work with a broad range of recent NVIDIA drivers.
 ARG TORCH_INDEX=https://download.pytorch.org/whl/cu126
 
-COPY requirements-vieneu.txt requirements-zerotts.txt requirements-omnivoice.txt ./
+COPY services/tools/tts/requirements-vieneu.txt services/tools/tts/requirements-zerotts.txt services/tools/tts/requirements-omnivoice.txt ./
 
 RUN if [ "$INSTALL_VIENEU" = "1" ]; then pip install -r requirements-vieneu.txt; fi
 RUN if [ "$INSTALL_ZEROTTS" = "1" ]; then pip install -r requirements-zerotts.txt; fi
@@ -44,8 +46,13 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends gcc g++ \
   && rm -rf /var/lib/apt/lists/*
 
-COPY app ./app
-COPY assets ./assets
+# Shared Agent Contract SDK (small, changes more often than the engines: keep it late).
+COPY packages/contracts /tmp/pkgs/contracts
+COPY packages/agent-kit /tmp/pkgs/agent-kit
+RUN pip install /tmp/pkgs/contracts /tmp/pkgs/agent-kit && rm -rf /tmp/pkgs
+
+COPY services/tools/tts/app ./app
+COPY services/tools/tts/assets ./assets
 
 EXPOSE 8000
 

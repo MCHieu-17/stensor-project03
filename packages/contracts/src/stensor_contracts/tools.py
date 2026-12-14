@@ -1,8 +1,10 @@
-"""Payloads of the shared tool services (renderer, ...), called by agents rather than by Django."""
+"""Payloads of the shared tool services (renderer, tts), called by agents rather than by Django."""
 
 from __future__ import annotations
 
-from pydantic import Field
+from typing import Any
+
+from pydantic import ConfigDict, Field
 
 from .base import Model
 from .video import ExplainerProps
@@ -64,3 +66,44 @@ class InspectMediaOutput(Model):
     palette: list[str] = Field(default_factory=list)
     audio_file: str | None = None
     warnings: list[str] = Field(default_factory=list)
+
+
+# ---- tts -----------------------------------------------------------------------------------------
+
+
+class TtsSynthesizeInput(Model):
+    """Speak ``text`` and write a WAV to ``output_file``; optionally align it to ``align_text``."""
+
+    engine: str = Field(min_length=1, max_length=40)
+    voice: str | None = Field(default=None, max_length=120)
+    text: str = Field(min_length=1, max_length=4000)
+    align_text: str | None = Field(default=None, max_length=4000)  # defaults to ``text``
+    speed: float = Field(default=1.0, ge=0.5, le=2.0)
+    align: bool = True
+    output_file: str = Field(min_length=1, max_length=300)
+
+
+class TtsSynthesizeOutput(Model):
+    file: str
+    engine: str
+    voice: str | None = None
+    sample_rate: int
+    duration_sec: float
+    # ElevenLabs-shaped: characters + character_{start,end}_times_seconds (None when not aligned)
+    alignment: dict[str, Any] | None = None
+    aligner: dict[str, Any] | None = None
+
+
+class TranscribeInput(Model):
+    """Transcribe a WAV already in storage (e.g. the ``audio_file`` of ``tools.media.inspect``)."""
+
+    audio_file: str = Field(min_length=1, max_length=300)
+    language: str = Field(default="vi", max_length=12)
+
+
+class TranscribeOutput(Model):
+    model_config = ConfigDict(extra="allow")  # engine-specific extras (segments, timings...)
+
+    text: str = ""
+    words: list[dict[str, Any]] = Field(default_factory=list)
+    aligner: dict[str, Any] | None = None

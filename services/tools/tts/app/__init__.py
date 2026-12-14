@@ -1,9 +1,8 @@
-"""Local TTS sidecar for stensor studio.
+"""Local TTS tool for stensor studio.
 
-Exposes an ElevenLabs-compatible ``/tts-with-timestamps`` endpoint backed by
-open-source Vietnamese TTS engines (VieNeu, ZeroTTS, OmniVoice) plus a
-forced-alignment pass that produces character-level timings for the caption
-highlight and SRT pipeline.
+Open-source Vietnamese TTS engines (VieNeu, ZeroTTS, OmniVoice) plus a forced-alignment pass that
+produces character-level timings (ElevenLabs-shaped) for the caption highlight and SRT pipeline.
+Exposed through the Agent Contract as ``tools.tts.synthesize`` and ``tools.tts.transcribe``.
 """
 
-__version__ = "1.1.0"
+__version__ = "2.0.0"
