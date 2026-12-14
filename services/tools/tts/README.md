@@ -1,9 +1,9 @@
-# TTS sidecar
+# TTS tool
 
-Dịch vụ Python thay thế ElevenLabs: tổng hợp giọng Việt (có chen tiếng Anh) bằng
-model mã nguồn mở, kèm **forced alignment** để trả về timestamp từng ký tự đúng
-format `/with-timestamps` của ElevenLabs. Nhờ vậy pipeline caption highlight +
-SRT + Remotion không phải sửa gì.
+Tool dùng chung: tổng hợp giọng Việt (có chen tiếng Anh) bằng model mã nguồn mở, kèm
+**forced alignment** trả về timestamp từng ký tự theo format `/with-timestamps` của ElevenLabs.
+Theo **Agent Contract** như mọi service khác (`/manifest`, `/v1/tasks`): agent gọi nó qua
+`ToolClient` của `packages/agent-kit`.
 
 ## Engine
 
@@ -24,38 +24,37 @@ SRT + Remotion không phải sửa gì.
 docker compose up -d tts
 
 # Tải trước weights (~10 GB) để lần render đầu không phải chờ
-npm run tts:models
+docker compose run --rm --no-deps tts python -m app.pull_models
 
-# Kiểm tra
-curl http://127.0.0.1:8100/health
-curl http://127.0.0.1:8100/engines
+# Kiểm tra (mọi route trừ /health và /manifest cần token: TTS_TOKEN trong .env)
+curl http://127.0.0.1:8100/manifest
+curl -H "Authorization: Bearer $TTS_TOKEN" http://127.0.0.1:8100/engines
 ```
 
 Build trực tiếp khi cần chỉnh:
 
 ```bash
 # máy không có GPU: bỏ torch + OmniVoice (image nhỏ hơn ~2.5GB)
-docker build --build-arg INSTALL_OMNIVOICE=0 -t stensor-tts services/tts
+docker build -f services/tools/tts/Dockerfile --build-arg INSTALL_OMNIVOICE=0 -t stensor-tts .
 
 # driver CUDA mới hơn / cũ hơn: chọn wheel tương ứng (cu126 hoặc cu128)
-docker build --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu128 -t stensor-tts services/tts
+docker build -f services/tools/tts/Dockerfile --build-arg TORCH_INDEX=https://download.pytorch.org/whl/cu128 -t stensor-tts .
 ```
 
 Nếu pip báo xung đột phiên bản giữa `vieneu` và `omnivoice`, build với
 `INSTALL_OMNIVOICE=0` (chỉ VieNeu + ZeroTTS) rồi thêm engine còn lại sau khi pin
 được phiên bản phù hợp.
 
-Chạy trực tiếp khi dev (cần Python 3.11 + `pip install -r requirements-core.txt`,
-cùng các engine bạn muốn):
+Chạy trực tiếp khi dev (Python 3.11+, `pip install -r requirements-core.txt`, các engine bạn muốn,
+và hai package dùng chung `pip install ../../../packages/contracts ../../../packages/agent-kit`):
 
 ```bash
-cd services/tts
-MODELS_DIR=../../data/models/tts uvicorn app.main:app --port 8000
+cd services/tools/tts
+MODELS_DIR=../../../storage/models/tts STORAGE_ROOT=../../../storage uvicorn app.main:app --port 8000
 ```
 
-Khi chạy kiểu này, đặt `LOCAL_TTS_URL=http://127.0.0.1:8000` trong `.env.local`.
-Nếu dùng `npm run tts:serve` (Docker), sidecar được publish ở `127.0.0.1:8100` và
-`LOCAL_TTS_URL` mặc định đã trỏ đúng cổng đó.
+Không đặt `INTERNAL_TOKEN` thì token là `dev-internal-token` (chỉ dùng khi dev; trong compose
+`REQUIRE_SECRETS=1` khiến service từ chối khởi động nếu token thiếu hoặc còn giá trị mẫu).
 
 ## Preview cho `/voices`
 
@@ -74,35 +73,37 @@ phải chạy model.
 Lần đầu (máy có GPU, gồm OmniVoice) mất khoảng 3–6 phút; các lần sau chỉ stat file
 và khởi động trong vài giây.
 
-## Endpoint
+## Capability (Agent Contract, `POST /v1/tasks`)
+
+| Capability | Input | Output |
+|---|---|---|
+| `tools.tts.synthesize` | `{engine, voice?, text, align_text?, speed?, align?, output_file}` | `{file, engine, voice, sample_rate, duration_sec, alignment, aligner}` |
+| `tools.tts.transcribe` | `{audio_file, language?}` | `{text, words, aligner, …}` |
+
+Đường dẫn (`output_file`, `audio_file`) tính từ gốc `storage/` dùng chung; WAV được ghi thẳng vào đó
+(không gửi audio base64 qua HTTP). Schema đầy đủ: `stensor_contracts.tools` hoặc `GET /manifest`.
+
+`alignment` có dạng ElevenLabs:
+
+```json
+{
+  "characters": ["T", "e", "a", "m", " ", "…"],
+  "character_start_times_seconds": [0.0, 0.03, "…"],
+  "character_end_times_seconds": [0.03, 0.07, "…"]
+}
+```
+
+## Route truy vấn (đồng bộ, cần Bearer token)
 
 | Method | Path | Mô tả |
 |---|---|---|
-| GET | `/health` | trạng thái + GPU + aligner |
+| GET | `/health` | liveness (không cần token) |
+| GET | `/manifest` | Agent Contract (không cần token) |
+| GET | `/status` | engine + GPU + aligner |
 | GET | `/engines` | catalog engine/giọng (dùng cho trang `/voices`) |
 | GET | `/previews` | tiến độ clip mẫu đã tạo / còn thiếu |
 | POST | `/preview` | `{engine, voice, text?, speed?}` → WAV (có cache) |
 | POST | `/warmup` | nạp trước model của 1 engine |
-| POST | `/tts-with-timestamps` | `{engine, voice, text, align_text?, speed?, align?}` → JSON |
-
-`/tts-with-timestamps` trả:
-
-```json
-{
-  "engine": "vieneu",
-  "voice": "Mai Anh",
-  "sampleRate": 48000,
-  "durationSec": 7.42,
-  "format": "wav",
-  "audio_base64": "…",
-  "alignment": {
-    "characters": ["T", "e", "a", "m", " ", "…"],
-    "character_start_times_seconds": [0.0, 0.03, "…"],
-    "character_end_times_seconds": [0.03, 0.07, "…"]
-  },
-  "aligner": { "backend": "faster-whisper", "coverage": 0.97, "charCoverage": 1.0 }
-}
-```
 
 `align_text` là câu hiển thị trên caption; `text` là câu đưa vào TTS (có thể đã
 qua `TTS_OVERRIDES`). Aligner căn theo `align_text`, nên timestamp vẫn dùng được
@@ -164,7 +165,8 @@ Số đo mang tính tham khảo — CPU/GPU khác sẽ cho kết quả khác.
 
 ## Test
 
+Test chạy trong image (cần build trước), từ thư mục gốc repo:
+
 ```bash
-cd services/tts
-python -m unittest discover -s tests -p "test_*.py"
+make test-tts
 ```
