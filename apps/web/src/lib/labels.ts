@@ -1,7 +1,4 @@
-import type { PlanVariant } from "@contracts/types";
 import type { PostStatus, ProjectStage } from "./types";
-
-type Platform = PlanVariant["platform"];
 
 export const STAGE_LABEL: Record<ProjectStage, string> = {
   planning: "Lên kế hoạch",
@@ -41,8 +38,3 @@ export const POST_STATUS_TONE: Record<PostStatus, string> = {
   failed: "red",
 };
 
-export const PLATFORM_LABEL: Record<Platform, string> = {
-  tiktok: "TikTok",
-  reels: "Instagram Reels",
-  shorts: "YouTube Shorts",
-};

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { PLATFORM_LABEL, POST_STATUS_LABEL } from "@/lib/labels";
+import { POST_STATUS_LABEL } from "@/lib/labels";
 import type { Post } from "@/lib/types";
 import { displayVoice } from "@/lib/voice-display";
 import { cn } from "@/lib/utils";
@@ -119,7 +119,6 @@ export function PostCard({
         <div>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <PostStatusPill status={post.status} />
-            <Badge tone="info">{PLATFORM_LABEL[post.variant.platform]}</Badge>
             {post.voice ? (
               <Badge tone="outline" title="Giọng đã dùng khi tạo video">
                 {displayVoice(post.voice.voice)}
@@ -152,10 +151,10 @@ export function PostCard({
           <>
             <div className="grid gap-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold">Caption & hashtag</span>
+                <span className="text-sm font-semibold">Mô tả & hashtag</span>
                 <Button variant="ghost" size="sm" onClick={() => onCopy(caption)}>
                   <Copy />
-                  Copy để đăng
+                  Copy mô tả
                 </Button>
               </div>
               <p className="whitespace-pre-wrap rounded-md border border-border bg-background px-3 py-2.5 text-[15px] leading-relaxed">
@@ -227,12 +226,12 @@ export function PostCard({
                 </Button>
                 <Button size="sm" onClick={() => onCopy(caption)}>
                   <Copy />
-                  Copy caption
+                  Copy mô tả
                 </Button>
               </div>
             }
           >
-            Video, caption và phụ đề đã sẵn sàng.
+            Video, mô tả và phụ đề đã sẵn sàng.
           </Notice>
         ) : null}
 
@@ -245,7 +244,7 @@ export function PostCard({
         {post.status !== "ready" && post.status !== "approved" ? (
           <details className="rounded-md border border-border">
             <summary className="cursor-pointer px-3 py-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
-              Caption & dàn ý
+              Mô tả & dàn ý
             </summary>
             <div className="grid gap-2 border-t border-border px-3 py-3 text-sm">
               <p className="whitespace-pre-wrap">{post.variant.caption}</p>

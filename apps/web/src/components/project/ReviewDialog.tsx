@@ -19,7 +19,7 @@ type Mode = "quick_fix" | "replan";
 
 const MODES: Array<{ value: Mode; title: string; hint: string }> = [
   { value: "quick_fix", title: "Sửa nhanh", hint: "Giữ nguyên lời thoại, chỉ đổi hình ảnh." },
-  { value: "replan", title: "Lên kế hoạch lại", hint: "Hệ thống viết 3 phương án mới." },
+  { value: "replan", title: "Lên kế hoạch lại", hint: "Hệ thống viết lại kế hoạch." },
 ];
 
 /** "Yêu cầu sửa": chọn cách sửa + nhập góp ý (tối thiểu 10 ký tự). */

@@ -60,7 +60,7 @@ PRESETS: List[Dict[str, Any]] = [
     },
     {
         "id": "nam-tre-tiktok",
-        "label": "Nam trẻ · TikTok",
+        "label": "Nam trẻ",
         "gender": "nam",
         "region": None,
         "instruct": "male, young adult, moderate pitch",

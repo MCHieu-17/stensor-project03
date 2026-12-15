@@ -14,16 +14,18 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/input";
 
-/** Hộp nhập góp ý khi không chọn phương án nào: hệ thống sẽ lên kế hoạch lại. */
+/** Hộp nhập góp ý khi không ưng kế hoạch: hệ thống sẽ lên kế hoạch lại. */
 export function FeedbackDialog({
   open,
   onOpenChange,
   busy,
+  single = false,
   onSubmit,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   busy: boolean;
+  single?: boolean;
   onSubmit: (feedback: string) => Promise<boolean>;
 }) {
   const [text, setText] = useState("");
@@ -35,7 +37,9 @@ export function FeedbackDialog({
         <DialogHeader>
           <DialogTitle>Gửi góp ý để lên kế hoạch lại</DialogTitle>
           <DialogDescription>
-            Cho hệ thống biết 3 phương án này chưa ổn ở đâu và bạn muốn hướng nào. Hệ thống sẽ viết 3 phương án mới.
+            {single
+              ? "Cho hệ thống biết kế hoạch này chưa ổn ở đâu và bạn muốn hướng nào. Hệ thống sẽ viết lại kế hoạch."
+              : "Cho hệ thống biết các phương án này chưa ổn ở đâu và bạn muốn hướng nào. Hệ thống sẽ viết lại."}
           </DialogDescription>
         </DialogHeader>
         <Textarea

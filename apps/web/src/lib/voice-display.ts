@@ -20,7 +20,7 @@ const VOICE_LABELS: Record<string, string> = {
   "nu-nam-quang-cao": "Nữ Nam · Quảng cáo",
   "nam-nam-nang-luong": "Nam Nam · Năng lượng",
   "nu-trung-tinh-tech": "Nữ trung tính · Tech",
-  "nam-tre-tiktok": "Nam trẻ · TikTok",
+  "nam-tre-tiktok": "Nam trẻ",
 };
 
 export function displayVoice(voice?: string | null): string {

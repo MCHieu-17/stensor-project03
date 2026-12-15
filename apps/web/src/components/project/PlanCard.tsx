@@ -5,7 +5,6 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PLATFORM_LABEL } from "@/lib/labels";
 import type { PlanAttempt } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { hashtagText } from "./useProject";
@@ -14,12 +13,15 @@ export function PlanCard({
   variant,
   index,
   selected,
+  single,
   onToggle,
   onCopy,
 }: {
   variant: PlanAttempt["variants"][number];
   index: number;
   selected: boolean;
+  /** Một kế hoạch duy nhất: không có nút chọn, hành động nằm ở thanh bên dưới. */
+  single?: boolean;
   onToggle: () => void;
   onCopy: (text: string) => void;
 }) {
@@ -28,13 +30,14 @@ export function PlanCard({
   const words = variant.caption.trim().split(/\s+/).filter(Boolean).length;
 
   return (
-    <Card className={cn("flex flex-col transition-shadow", selected && "border-primary ring-2 ring-primary/30")}>
+    <Card className={cn("flex flex-col transition-shadow", selected && !single && "border-primary ring-2 ring-primary/30")}>
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div>
-          <div className="text-[13px] font-semibold text-muted-foreground">Phương án {index + 1}</div>
+          <div className="text-[13px] font-semibold text-muted-foreground">
+            {single ? "Kế hoạch video" : `Phương án ${index + 1}`}
+          </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <Badge tone="info">{PLATFORM_LABEL[variant.platform]}</Badge>
-            <Badge>{variant.estDurationSec} giây</Badge>
+            <Badge>~{variant.estDurationSec} giây</Badge>
           </div>
         </div>
 
@@ -85,26 +88,30 @@ export function PlanCard({
           <span className="font-semibold text-foreground">Vì sao hiệu quả: </span>
           {variant.whyItWorks}
           <span className="mt-1 block text-xs">
-            {words} từ caption · {variant.angle}
+            {words} từ mô tả · {variant.angle}
           </span>
         </p>
       </div>
 
       <div className="flex items-center gap-2 border-t border-border p-3">
-        <Button
-          variant={selected ? "primary" : "secondary"}
-          className="flex-1"
-          aria-pressed={selected}
-          onClick={onToggle}
-        >
-          {selected ? <Check /> : <span className="size-4 rounded-sm border border-current opacity-60" />}
-          {selected ? "Đã chọn" : "Chọn phương án này"}
-        </Button>
+        {single ? (
+          <span className="flex-1 text-[13px] text-muted-foreground">Mô tả và hashtag đi kèm video.</span>
+        ) : (
+          <Button
+            variant={selected ? "primary" : "secondary"}
+            className="flex-1"
+            aria-pressed={selected}
+            onClick={onToggle}
+          >
+            {selected ? <Check /> : <span className="size-4 rounded-sm border border-current opacity-60" />}
+            {selected ? "Đã chọn" : "Chọn phương án này"}
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Copy caption"
-          title="Copy caption"
+          aria-label="Copy mô tả"
+          title="Copy mô tả"
           onClick={() => onCopy(`${variant.caption}\n\n${tags.join(" ")}`)}
         >
           <Copy />

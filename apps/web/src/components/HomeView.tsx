@@ -69,7 +69,7 @@ function ProjectRow({ project, onDeleted }: { project: Summary; onDeleted: () =>
         </Link>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
           <StagePill stage={project.stage} />
-          <span>{project.variants} phương án</span>
+          {project.variants > 1 ? <span>{project.variants} phương án</span> : null}
           <span>{project.posts} video</span>
           {project.approved > 0 ? <span className="font-semibold text-primary">{project.approved} đã duyệt</span> : null}
           <span>{when(project.updatedAt)}</span>

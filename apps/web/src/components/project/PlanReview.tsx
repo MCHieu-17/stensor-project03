@@ -7,10 +7,11 @@ import { ResearchPanel } from "@/components/ResearchPanel";
 import { Button } from "@/components/ui/button";
 import type { ResearchRecord } from "@contracts/types";
 import type { PlanAttempt } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { PlanCard } from "./PlanCard";
 
-/** Bước "Duyệt kế hoạch": 3 phương án, chọn một hoặc nhiều rồi tạo video (hoặc gửi góp ý). */
+/** Bước "Duyệt kế hoạch": một kế hoạch (tạo video hoặc gửi góp ý); dự án cũ có thể còn nhiều phương án để chọn. */
 export function PlanReview({
   attempt,
   research,
@@ -27,6 +28,7 @@ export function PlanReview({
   const [selected, setSelected] = useState<number[]>([]);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const total = attempt.variants.length;
+  const single = total === 1;
 
   function toggle(index: number) {
     setSelected((current) =>
@@ -37,14 +39,16 @@ export function PlanReview({
   return (
     <div className="grid gap-5 [&>*]:min-w-0">
       <div>
-        <h2 className="text-lg font-semibold">Hệ thống đề xuất {total} hướng</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Chọn một hoặc nhiều phương án để dựng video. Nếu không phương án nào ổn, hãy gửi góp ý để hệ thống viết lại.
-        </p>
+        <h2 className="text-lg font-semibold">{single ? "Kế hoạch video" : `Hệ thống đề xuất ${total} hướng`}</h2>
+        {single ? null : (
+          <p className="mt-1 text-sm text-muted-foreground">
+            Chọn một hoặc nhiều phương án để dựng video. Nếu không phương án nào ổn, hãy gửi góp ý để hệ thống viết lại.
+          </p>
+        )}
       </div>
 
       {attempt.error ? (
-        <Notice tone="warn" title="Một số phương án chưa đạt kiểm tra">
+        <Notice tone="warn" title={single ? "Kế hoạch có cảnh báo" : "Một số phương án chưa đạt kiểm tra"}>
           {attempt.error}
         </Notice>
       ) : null}
@@ -61,19 +65,37 @@ export function PlanReview({
         </Notice>
       ) : null}
 
-      <div className="grid items-stretch gap-4 xl:grid-cols-3 [&>*]:min-w-0">
+      <div className={cn("grid items-stretch gap-4 [&>*]:min-w-0", single ? "max-w-3xl" : "xl:grid-cols-3")}>
         {attempt.variants.map((variant, index) => (
           <PlanCard
             key={index}
             index={index}
             variant={variant}
             selected={selected.includes(index)}
+            single={single}
             onToggle={() => toggle(index)}
             onCopy={onCopy}
           />
         ))}
       </div>
 
+      {single ? (
+        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3 shadow-lg">
+          <div className="text-[13px] text-muted-foreground">
+            Video được dựng theo luật định dạng hiện tại, có thể mất vài phút.
+          </div>
+          <div className="flex items-center gap-2">
+            <Button onClick={() => setFeedbackOpen(true)} disabled={Boolean(busy)}>
+              <MessageSquareText />
+              Không ưng? Gửi góp ý
+            </Button>
+            <Button variant="primary" size="lg" disabled={Boolean(busy)} onClick={() => void onSubmit([0], "")}>
+              {busy ? <Loader2 className="animate-spin" /> : null}
+              Tạo video
+            </Button>
+          </div>
+        </div>
+      ) : (
       <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3 shadow-lg">
         <div>
           <div className="font-semibold">
@@ -111,10 +133,12 @@ export function PlanReview({
           )}
         </div>
       </div>
+      )}
 
       <FeedbackDialog
         open={feedbackOpen}
         onOpenChange={setFeedbackOpen}
+        single={single}
         busy={Boolean(busy)}
         onSubmit={(text) => onSubmit([], text)}
       />
