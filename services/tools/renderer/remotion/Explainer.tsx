@@ -1,20 +1,27 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, interpolate, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Sequence, useVideoConfig } from "remotion";
 import type { ExplainerProps } from "./types";
 import { useBrandFonts } from "./fonts";
 import { SceneView } from "./components/scene";
 import { C } from "./theme";
+import { bgmVolume as bgmGain, speechRanges } from "./duck";
+
+const SFX_MAX_FRAMES = 120;
 
 export const Explainer: React.FC<ExplainerProps> = ({
   chapters,
   brand,
   bgmSrc,
   bgmVolume,
+  bgmDuck = 1,
+  bgmFadeSec = 1,
+  sfx = [],
   mediaBase,
   format,
 }) => {
   useBrandFonts(mediaBase);
-  const { durationInFrames } = useVideoConfig();
+  const { durationInFrames, fps } = useVideoConfig();
+  const ranges = React.useMemo(() => speechRanges(chapters, fps), [chapters, fps]);
   const cssVars = Object.fromEntries(
     Object.entries(format?.palette ?? {}).map(([key, value]) => [`--st-${key}`, value]),
   ) as React.CSSProperties;
@@ -35,9 +42,29 @@ export const Explainer: React.FC<ExplainerProps> = ({
             brand={brand}
             sourcePrefix={format?.brand.sourcePrefix ?? "NGUỒN:"}
           />
-          <Sequence from={chapter.leadFrames} name="voice">
-            <Audio src={chapter.audioSrc} />
-          </Sequence>
+          {chapter.segments?.length ? (
+            // one clip per sentence: the pauses between them are exact
+            chapter.segments.map((segment, i) => (
+              <Sequence
+                key={i}
+                from={chapter.leadFrames + Math.round(segment.startSec * fps)}
+                durationInFrames={Math.ceil(segment.durationSec * fps) + 2}
+                name={`voice ${i + 1}`}
+              >
+                <Audio src={segment.audioSrc} />
+              </Sequence>
+            ))
+          ) : (
+            <Sequence from={chapter.leadFrames} name="voice">
+              <Audio src={chapter.audioSrc} />
+            </Sequence>
+          )}
+        </Sequence>
+      ))}
+
+      {sfx.map((cue, i) => (
+        <Sequence key={i} from={cue.startFrame} durationInFrames={SFX_MAX_FRAMES} name={`sfx ${i + 1}`}>
+          <Audio src={cue.src} volume={cue.volume} />
         </Sequence>
       ))}
 
@@ -46,12 +73,7 @@ export const Explainer: React.FC<ExplainerProps> = ({
           src={bgmSrc}
           loop
           volume={(frame) =>
-            interpolate(
-              frame,
-              [0, 24, Math.max(25, durationInFrames - 48), durationInFrames],
-              [0, bgmVolume, bgmVolume, 0],
-              { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
-            )
+            bgmGain(frame, durationInFrames, bgmVolume, bgmDuck, ranges, Math.round(bgmFadeSec * fps))
           }
         />
       ) : null}

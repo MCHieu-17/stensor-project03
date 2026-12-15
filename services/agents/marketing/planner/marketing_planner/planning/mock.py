@@ -9,11 +9,11 @@ def _chapter_texts(topic: str) -> list[str]:
     return [
         f"Bạn có bao giờ tự hỏi {topic} hoạt động thế nào chưa? Nghe phức tạp, nhưng bản chất chỉ là chuỗi quyết định đơn giản mà ai cũng hiểu.",
         "Hiểu đơn giản, đây là cách máy tính biến dữ liệu thô thành dự đoán. Nó không cần biết mọi thứ, chỉ cần đủ tốt cho câu hỏi bạn đang đặt ra.",
-        "Câu chuyện bắt đầu từ rất lâu, khi các nhà nghiên cứu nhận ra rằng học từ ví dụ hiệu quả hơn viết luật thủ công cho từng trường hợp.",
-        f"Ngày nay, {topic} xuất hiện trong những sản phẩm quen thuộc: gợi ý nội dung, trợ lý giọng nói, những công cụ tạo hình chỉ từ một câu mô tả.",
-        "Điều đáng chú ý là quy mô. Chỉ cần thêm dữ liệu và sức tính toán, chất lượng có thể tăng lên rõ rệt mà không phải viết lại cả hệ thống.",
-        "Các ông lớn đều đang chạy đua ở đây, từ những phòng thí nghiệm nhỏ đến các công ty tỷ đô, vì ai làm chủ nền tảng sẽ có lợi thế lớn.",
-        "Nhưng vẫn có giới hạn. Kết quả chỉ đáng tin khi dữ liệu đủ tốt và con người kiểm tra lại những quyết định quan trọng trước khi dùng thật.",
+        "Câu chuyện bắt đầu từ rất lâu. Các nhà nghiên cứu nhận ra rằng học từ ví dụ hiệu quả hơn viết luật thủ công cho từng trường hợp.",
+        f"Ngày nay, {topic} xuất hiện trong những sản phẩm quen thuộc. Đó là gợi ý nội dung, trợ lý giọng nói, những công cụ tạo hình chỉ từ một câu mô tả.",
+        "Điều đáng chú ý là quy mô. Chỉ cần thêm dữ liệu và sức tính toán, chất lượng tăng lên rõ rệt. Không phải viết lại cả hệ thống.",
+        "Các ông lớn đều đang chạy đua ở đây, từ phòng thí nghiệm nhỏ đến công ty tỷ đô. Ai làm chủ nền tảng sẽ có lợi thế lớn.",
+        "Nhưng vẫn có giới hạn. Kết quả chỉ đáng tin khi dữ liệu đủ tốt. Con người vẫn nên kiểm tra lại những quyết định quan trọng trước khi dùng thật.",
         f"Tóm lại, hiểu cơ chế sẽ giúp bạn dùng {topic} thông minh hơn. Bạn muốn mình phân tích phần nào tiếp theo? Bình luận và theo dõi stensor nhé.",
     ]
 

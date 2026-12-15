@@ -66,7 +66,7 @@ def apply_overrides(text: str, overrides: list[tuple[str, str]]) -> str:
 
 
 def estimate_duration(text: str) -> float:
-    return max(2.5, len(text.split()) / 2.45 + 0.35)
+    return max(0.8, len(text.split()) / 2.45 + 0.35)
 
 
 def supports_stitching(model: str) -> bool:
@@ -179,8 +179,11 @@ class Synthesizer:
         index: int,
         previous: str | None = None,
         next_: str | None = None,
+        spoken: str | None = None,
+        sentence: int | None = None,
     ) -> SceneAudio:
-        tts_text = apply_overrides(text, self._overrides)
+        """``text`` is what is shown (and what the alignment indexes); ``spoken`` is what is read."""
+        tts_text = apply_overrides(spoken or text, self._overrides)
         key = self.cache_key(text, tts_text, voice)
         cached = await asyncio.to_thread(self._read_cached, key)
         if cached is None:
@@ -191,7 +194,7 @@ class Synthesizer:
                 cached = await self._local(key, request, voice)
             else:
                 cached = await self._elevenlabs(key, request)
-        return cached.model_copy(update={"index": index})
+        return cached.model_copy(update={"index": index, "sentence": sentence})
 
     # ---- providers --------------------------------------------------------------------------
 

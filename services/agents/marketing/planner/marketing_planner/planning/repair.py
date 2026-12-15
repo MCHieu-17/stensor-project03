@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable
 
 from pydantic import Field
@@ -148,7 +149,7 @@ async def repair_variant(
     return apply_repair_patch(variant, patch)
 
 
-def _rewrite_system(min_words: int, max_words: int, max_chars: int) -> str:
+def _rewrite_system(min_words: int, max_words: int, max_chars: int, sentence_max: int = 24) -> str:
     safe = min_words + min(2, (max_words - min_words) // 2)
     return f"""Bạn là biên tập viên lời thoại cho video ngắn tiếng Việt.
 Nhiệm vụ: viết lại ĐÚNG MỘT chương, chỉ trả về lời thoại mới.
@@ -157,7 +158,7 @@ YÊU CẦU BẮT BUỘC
 - Độ dài phải nằm trong khoảng {min_words}–{max_words} từ, tính bằng cách tách theo khoảng trắng.
   Không được ít hơn {min_words} từ. Không được nhiều hơn {max_words} từ. Đích an toàn: {safe} từ.
 - Tối đa {max_chars} ký tự.
-- 1–3 câu hoàn chỉnh, kết thúc bằng dấu chấm, chấm hỏi hoặc chấm than.
+- 1–3 câu hoàn chỉnh, kết thúc bằng dấu chấm, chấm hỏi hoặc chấm than; mỗi câu tối đa {sentence_max} từ (phụ đề hiện từng câu).
 - Tuyệt đối không dùng dấu ba chấm (...) hoặc (…), không bỏ lửng câu.
 - Giữ nguyên ý chính và thông tin của chương gốc; không thêm số liệu, nguồn hoặc sự kiện mới.
 - Giữ thuật ngữ tiếng Anh phổ biến; không markdown, không emoji, không bullet.
@@ -188,7 +189,7 @@ Lời thoại hiện tại ({count_words(chapter.narration)} từ / {len(chapter
 Hãy viết lại chương này trong khoảng {minimum}–{maximum} từ và tối đa {max_chars} ký tự. Trả về JSON đúng shape."""
 
 
-def _fits_budget(text: str, minimum: int, maximum: int, max_chars: int) -> str | None:
+def _fits_budget(text: str, minimum: int, maximum: int, max_chars: int, sentence_max: int = 999) -> str | None:
     """None when the text is acceptable, otherwise the measured problem to feed back."""
     words = count_words(text)
     if words < minimum:
@@ -207,6 +208,9 @@ def _fits_budget(text: str, minimum: int, maximum: int, max_chars: int) -> str |
             f"Bản vừa rồi có {len(text)} ký tự, vượt {len(text) - max_chars} ký tự. "
             "Hãy rút ngắn bản đó."
         )
+    longest = max((count_words(x) for x in re.split(r"(?<=[.!?])\s+", text) if x), default=0)
+    if longest > sentence_max:
+        return f"Bản vừa rồi có câu {longest} từ, tối đa {sentence_max} từ mỗi câu. Hãy tách thành hai câu."
     if has_ellipsis(text) or not ends_complete_sentence(text):
         return (
             "Bản vừa rồi còn dấu ba chấm hoặc chưa kết thúc bằng dấu câu. "
@@ -256,7 +260,7 @@ async def rewrite_chapter(
         )
         result = await llm.complete_json(
             label=f"agent01-rewrite-{label}-ch{index + 1}",
-            system=_rewrite_system(minimum, ask_max, max_chars),
+            system=_rewrite_system(minimum, ask_max, max_chars, L.sentence_words_max),
             user=_rewrite_user(chapter, index, total, minimum, ask_max, max_chars, facts)
             + previous_block
             + suffix,
@@ -264,7 +268,7 @@ async def rewrite_chapter(
             temperature=min(1.0, 0.35 + 0.25 * attempt),
         )
         narration = clean_ws(result.narration)
-        problem = _fits_budget(narration, minimum, accept_max, max_chars)
+        problem = _fits_budget(narration, minimum, accept_max, max_chars, limits.sentence_words_soft_max)
         if problem is None and check is not None:
             problem = check(narration)
             if problem is not None:

@@ -36,9 +36,15 @@ def build_srt(chapters: list[RenderChapter]) -> str:
     for chapter in chapters:
         lead = chapter.lead_frames / FPS
         bucket: list[WordTiming] = []
+        starts = [seg.char_start for seg in chapter.segments]
+
+        def sentence_of(word: WordTiming, starts: list[int] = starts) -> int:
+            return sum(1 for s in starts if s <= word.char_start)
+
         for word in chapter.words:
             preview = " ".join(w.text for w in [*bucket, word])
-            if bucket and (len(bucket) >= MAX_WORDS or len(preview) > MAX_CHARS):
+            new_sentence = bool(bucket and starts and sentence_of(word) != sentence_of(bucket[-1]))
+            if bucket and (new_sentence or len(bucket) >= MAX_WORDS or len(preview) > MAX_CHARS):
                 cues.append(_cue(len(cues) + 1, bucket, lead))
                 bucket = []
             bucket.append(word)

@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+import re
+
 from stensor_contracts.marketing.video import PLATFORM_LABEL, PlanVariant
 
 from ..limits import PlanLimits
-from ..text import count_words, ends_complete_sentence, has_ellipsis
+from ..text import clean_ws, count_words, ends_complete_sentence, has_ellipsis
+
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def split_sentences(text: str) -> list[str]:
+    return [p for p in _SENTENCE_END.split(clean_ws(text)) if p]
 
 
 def lint_plan(variant: PlanVariant, limits: PlanLimits) -> list[str]:
@@ -30,6 +38,12 @@ def lint_plan(variant: PlanVariant, limits: PlanLimits) -> list[str]:
         if len(c.narration) > limits.caption_chars_max:
             errors.append(
                 f"Chương {n}: narration {len(c.narration)} ký tự, caption tối đa {limits.caption_chars_max}."
+            )
+        longest = max((count_words(x) for x in split_sentences(c.narration)), default=0)
+        if longest > limits.sentence_words_soft_max:
+            errors.append(
+                f"Chương {n}: có câu {longest} từ, mỗi câu tối đa {limits.sentence_words_max} từ "
+                f"(chấp nhận tới {limits.sentence_words_soft_max}); tách thành hai câu."
             )
         if has_ellipsis(c.narration):
             errors.append(f"Chương {n}: không dùng dấu ba chấm trong lời thoại.")

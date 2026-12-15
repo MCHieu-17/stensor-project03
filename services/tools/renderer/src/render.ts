@@ -31,7 +31,14 @@ export function resolveProps(wire: WireProps, base: string): ExplainerProps {
     bgmVolume: wire.bgmVolume ?? 0.09,
     bgmSrc: wire.bgmSrc ? url(wire.bgmSrc) : null,
     format: wire.format ?? undefined,
-    chapters: wire.chapters.map((chapter) => ({ ...chapter, audioSrc: url(chapter.audioSrc) })),
+    bgmDuck: wire.bgmDuck ?? 1,
+    bgmFadeSec: wire.bgmFadeSec ?? 1,
+    sfx: (wire.sfx ?? []).map((cue) => ({ ...cue, src: url(cue.src) })),
+    chapters: wire.chapters.map((chapter) => ({
+      ...chapter,
+      audioSrc: chapter.audioSrc ? url(chapter.audioSrc) : "",
+      segments: (chapter.segments ?? []).map((segment) => ({ ...segment, audioSrc: url(segment.audioSrc) })),
+    })),
   };
 }
 

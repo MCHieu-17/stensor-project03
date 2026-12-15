@@ -281,6 +281,22 @@ class WordTiming(CamelModel):
     highlight: bool
 
 
+class RenderSegment(CamelModel):
+    """One spoken sentence: it has its own audio clip, so pauses are exact and subtitles flip per sentence."""
+
+    text: str  # what is shown on screen
+    audio_src: str
+    start_sec: float  # seconds after the chapter's audio start
+    duration_sec: float
+    char_start: int  # index of this sentence inside the chapter caption
+
+
+class RenderSfx(CamelModel):
+    src: str
+    start_frame: int
+    volume: float = Field(default=0.5, ge=0, le=1)
+
+
 class RenderChapter(CamelModel):
     label: str
     narration: str
@@ -294,6 +310,8 @@ class RenderChapter(CamelModel):
     duration_in_frames: int
     lead_frames: int
     words: list[WordTiming]
+    # Per-sentence audio; empty for older renders, which play ``audio_src`` as one clip.
+    segments: list[RenderSegment] = Field(default_factory=list)
 
 
 class RenderBrand(CamelModel):
@@ -312,5 +330,8 @@ class ExplainerProps(CamelModel):
     chapters: list[RenderChapter]
     bgm_src: str | None = None
     bgm_volume: float = 0.09
+    bgm_duck: float = Field(default=1.0, ge=0.1, le=1.0)  # share of bgm volume kept while someone speaks
+    bgm_fade_sec: float = Field(default=1.0, ge=0, le=3)
+    sfx: list[RenderSfx] = Field(default_factory=list)
     media_base: str = ""  # absolute base URL serving audio + fonts
     format: RenderFormat | None = None

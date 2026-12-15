@@ -779,6 +779,9 @@ export interface ExplainerProps {
   chapters: RenderChapter[];
   bgmSrc?: string | null;
   bgmVolume?: number;
+  bgmDuck?: number;
+  bgmFadeSec?: number;
+  sfx?: RenderSfx[];
   mediaBase?: string;
   format?: RenderFormat | null;
 }
@@ -808,6 +811,7 @@ export interface RenderChapter {
   durationInFrames: number;
   leadFrames: number;
   words: WordTiming[];
+  segments?: RenderSegment[];
 }
 export interface WordTiming {
   text: string;
@@ -815,6 +819,21 @@ export interface WordTiming {
   end: number;
   charStart: number;
   highlight: boolean;
+}
+/**
+ * One spoken sentence: it has its own audio clip, so pauses are exact and subtitles flip per sentence.
+ */
+export interface RenderSegment {
+  text: string;
+  audioSrc: string;
+  startSec: number;
+  durationSec: number;
+  charStart: number;
+}
+export interface RenderSfx {
+  src: string;
+  startFrame: number;
+  volume?: number;
 }
 export interface RenderFormat {
   palette: {
@@ -1185,6 +1204,7 @@ export interface FormatProfile {
   visual: Visual;
   sourcePolicy: SourcePolicy;
   voiceStyle: VoiceStyle;
+  audio?: AudioRules;
   schemaVersion?: 1 | 2;
   id: string;
   status: "draft" | "active" | "archived";
@@ -1246,6 +1266,7 @@ export interface FormatLimits {
   sourceCharsMax: number;
   durationSecMin: number;
   durationSecMax: number;
+  sentenceWordsMax?: number;
 }
 export interface FormatStructureBeat {
   key: string;
@@ -2889,6 +2910,51 @@ export interface VoiceStyle {
   delivery: string;
   englishTerms: string;
 }
+/**
+ * How the video sounds. Every field has a reader (see tests): nothing here is decoration.
+ */
+export interface AudioRules {
+  lexicon?: {
+    [k: string]: string;
+  };
+  sentencePauseMs?: number;
+  questionPauseMs?: number;
+  bgm?: BgmRules;
+  sfx?: SfxRules;
+}
+export interface BgmRules {
+  enabled?: boolean;
+  /**
+   * @maxItems 6
+   */
+  moods?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string];
+  volume?: number;
+  duckTo?: number;
+  fadeSec?: number;
+}
+export interface SfxRules {
+  enabled?: boolean;
+  /**
+   * @maxItems 6
+   */
+  kinds?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string];
+  maxPerVideo?: number;
+  volume?: number;
+}
 export interface ProfileMetadata {
   /**
    * @maxItems 12
@@ -3250,6 +3316,7 @@ export interface ProduceOutput {
 }
 export interface SceneAudio {
   index: number;
+  sentence?: number | null;
   cacheKey: string;
   file: string;
   durationSec: number;

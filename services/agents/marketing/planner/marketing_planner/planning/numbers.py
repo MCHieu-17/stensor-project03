@@ -12,7 +12,7 @@ import re
 from ..research.refs import Ref
 
 _TOKEN = re.compile(r"(?<![\w])\d[\d.,]*\d|\d")
-_THOUSANDS = re.compile(r"^\d{1,3}([.,]\d{3})+$")
+_THOUSANDS = re.compile(r"^[1-9]\d{0,2}([.,]\d{3})+$")
 _DECIMAL = re.compile(r"^\d+[.,]\d+$")
 ALWAYS_OK = {str(n) for n in range(0, 11)} | {"100"}
 

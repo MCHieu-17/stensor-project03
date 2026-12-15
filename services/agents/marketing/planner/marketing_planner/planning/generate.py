@@ -24,7 +24,7 @@ from ..text import count_words, ends_complete_sentence, has_ellipsis, normalize_
 from .angles import choose_angles
 from .briefs import PlannerBrief, fallback_briefs
 from .grounding import ground_variant
-from .lint import lint_plan, lint_plan_final
+from .lint import lint_plan, lint_plan_final, split_sentences
 from .mock import mock_plans
 from .normalize import normalize_plan_variant
 from .prompts import build_planner_system, build_planner_user
@@ -106,6 +106,7 @@ def chapters_needing_rewrite(variant: PlanVariant, limits: PlanLimits) -> list[i
             or len(c.narration) > limits.caption_chars_max
             or has_ellipsis(c.narration)
             or not ends_complete_sentence(c.narration)
+            or any(count_words(x) > limits.sentence_words_soft_max for x in split_sentences(c.narration))
         ):
             out.append(i)
     return out

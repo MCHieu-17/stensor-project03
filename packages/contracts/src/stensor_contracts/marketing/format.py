@@ -68,6 +68,8 @@ class FormatLimits(StrictCamelModel):
     source_chars_max: int = Field(ge=20, le=120)
     duration_sec_min: int = Field(ge=30, le=240)
     duration_sec_max: int = Field(ge=45, le=300)
+    # Subtitles flip sentence by sentence (two lines at most), so a single sentence has its own cap.
+    sentence_words_max: int = Field(default=24, ge=8, le=40)
 
 
 class FormatStructureBeat(StrictCamelModel):
@@ -117,6 +119,42 @@ class ProfileMetadata(StrictCamelModel):
     warnings: list[bounded(240)] = Field(max_length=12)
 
 
+# Read by the producer's voice step (lexicon, pauses) and by the renderer (bgm, sfx).
+DEFAULT_LEXICON: dict[str, str] = {
+    "AI": "ây ai", "GPU": "gi pi iu", "CPU": "xi pi iu", "TPU": "ti pi iu", "LLM": "eo eo em",
+    "API": "ây pi ai", "GPT": "gi pi ti", "AGI": "ây gi ai", "NLP": "en eo pi", "CEO": "xi i âu",
+    "IT": "ai ti", "UI": "diu ai", "UX": "diu ếch", "IoT": "ai âu ti", "USB": "diu ét bi",
+    "OpenAI": "âu pần ây ai", "ChatGPT": "chát gi pi ti", "NVIDIA": "en vi đi a",
+    "GitHub": "gít hấp", "Google": "gu gồ", "YouTube": "diu túp", "TikTok": "tích tóc",
+}  # fmt: skip
+
+
+class BgmRules(StrictCamelModel):
+    enabled: bool = True
+    moods: list[bounded(24, 2)] = Field(default_factory=lambda: ["calm", "tech"], max_length=6)
+    volume: float = Field(default=0.12, ge=0.02, le=0.4)  # level while nobody speaks
+    duck_to: float = Field(default=0.45, ge=0.1, le=1.0)  # share of that level kept under the voice
+    fade_sec: float = Field(default=1.0, ge=0, le=3)
+
+
+class SfxRules(StrictCamelModel):
+    enabled: bool = True
+    kinds: list[bounded(24, 2)] = Field(default_factory=lambda: ["whoosh"], max_length=6)
+    max_per_video: int = Field(default=6, ge=0, le=20)
+    volume: float = Field(default=0.5, ge=0.05, le=1.0)
+
+
+class AudioRules(StrictCamelModel):
+    """How the video sounds. Every field has a reader (see tests): nothing here is decoration."""
+
+    # Spelled-out readings for words the TTS gets wrong, e.g. {"GPU": "gi pi iu"} (case-insensitive).
+    lexicon: dict[bounded(40, 1), bounded(80, 1)] = Field(default_factory=lambda: dict(DEFAULT_LEXICON), max_length=200)
+    sentence_pause_ms: int = Field(default=200, ge=0, le=1500)
+    question_pause_ms: int = Field(default=350, ge=0, le=1500)
+    bgm: BgmRules = Field(default_factory=BgmRules)
+    sfx: SfxRules = Field(default_factory=SfxRules)
+
+
 # Editable sections shared by a stored profile and an agent proposal.
 class _EditableSections(StrictCamelModel):
     label: bounded(80, 1)
@@ -129,6 +167,7 @@ class _EditableSections(StrictCamelModel):
     visual: Visual
     source_policy: SourcePolicy
     voice_style: VoiceStyle
+    audio: AudioRules = Field(default_factory=AudioRules)
 
 
 PROFILE_SCHEMA_VERSION = 2

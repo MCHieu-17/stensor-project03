@@ -197,3 +197,11 @@ def test_normalize_cuts_display_fields_and_pads_hashtags(limits):
     assert len(n.outline[0].label) <= 24 and len(n.outline[0].visual_idea) <= 180
     assert n.outline[0].source == "s" * 200  # sources are canonicalised later, never cut here
     assert out.notes and lint_plan(n, limits) == []
+
+
+def test_a_sentence_past_the_subtitle_cap_is_a_lint_error_with_a_tolerance(limits):
+    ok = f"{words_text(26)}. {words_text(14)}."  # 26 words: past the target 24 but inside the 15 % tolerance
+    assert not any("câu" in e for e in lint_plan(with_chapter(valid_variant(), 1, narration=ok), limits))
+    long = f"{words_text(30)}. {words_text(10)}."
+    errors = lint_plan(with_chapter(valid_variant(), 1, narration=long), limits)
+    assert any("Chương 2: có câu 30 từ" in e and "tách thành hai câu" in e for e in errors)

@@ -185,6 +185,83 @@
       "type": "object",
       "title": "Alignment"
     },
+    "AudioRules": {
+      "additionalProperties": false,
+      "description": "How the video sounds. Every field has a reader (see tests): nothing here is decoration.",
+      "properties": {
+        "lexicon": {
+          "additionalProperties": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxProperties": 200,
+          "propertyNames": {
+            "maxLength": 40,
+            "minLength": 1
+          },
+          "type": "object"
+        },
+        "sentencePauseMs": {
+          "default": 200,
+          "maximum": 1500,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "questionPauseMs": {
+          "default": 350,
+          "maximum": 1500,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "bgm": {
+          "$ref": "#/$defs/BgmRules"
+        },
+        "sfx": {
+          "$ref": "#/$defs/SfxRules"
+        }
+      },
+      "type": "object",
+      "title": "AudioRules"
+    },
+    "BgmRules": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "moods": {
+          "items": {
+            "maxLength": 24,
+            "minLength": 2,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "volume": {
+          "default": 0.12,
+          "maximum": 0.4,
+          "minimum": 0.02,
+          "type": "number"
+        },
+        "duckTo": {
+          "default": 0.45,
+          "maximum": 1.0,
+          "minimum": 0.1,
+          "type": "number"
+        },
+        "fadeSec": {
+          "default": 1.0,
+          "maximum": 3,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "type": "object",
+      "title": "BgmRules"
+    },
     "Brand": {
       "additionalProperties": false,
       "properties": {
@@ -824,6 +901,24 @@
           "default": 0.09,
           "type": "number"
         },
+        "bgmDuck": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.1,
+          "type": "number"
+        },
+        "bgmFadeSec": {
+          "default": 1.0,
+          "maximum": 3,
+          "minimum": 0,
+          "type": "number"
+        },
+        "sfx": {
+          "items": {
+            "$ref": "#/$defs/RenderSfx"
+          },
+          "type": "array"
+        },
         "mediaBase": {
           "default": "",
           "type": "string"
@@ -1243,6 +1338,12 @@
           "maximum": 300,
           "minimum": 45,
           "type": "integer"
+        },
+        "sentenceWordsMax": {
+          "default": 24,
+          "maximum": 40,
+          "minimum": 8,
+          "type": "integer"
         }
       },
       "required": [
@@ -1307,6 +1408,9 @@
         },
         "voiceStyle": {
           "$ref": "#/$defs/VoiceStyle"
+        },
+        "audio": {
+          "$ref": "#/$defs/AudioRules"
         },
         "schemaVersion": {
           "default": 2,
@@ -2560,6 +2664,12 @@
             "$ref": "#/$defs/WordTiming"
           },
           "type": "array"
+        },
+        "segments": {
+          "items": {
+            "$ref": "#/$defs/RenderSegment"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -2596,6 +2706,57 @@
       ],
       "type": "object",
       "title": "RenderFormat"
+    },
+    "RenderSegment": {
+      "description": "One spoken sentence: it has its own audio clip, so pauses are exact and subtitles flip per sentence.",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "audioSrc": {
+          "type": "string"
+        },
+        "startSec": {
+          "type": "number"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "charStart": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "text",
+        "audioSrc",
+        "startSec",
+        "durationSec",
+        "charStart"
+      ],
+      "type": "object",
+      "title": "RenderSegment"
+    },
+    "RenderSfx": {
+      "properties": {
+        "src": {
+          "type": "string"
+        },
+        "startFrame": {
+          "type": "integer"
+        },
+        "volume": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "src",
+        "startFrame"
+      ],
+      "type": "object",
+      "title": "RenderSfx"
     },
     "RenderStillInput": {
       "properties": {
@@ -3645,6 +3806,17 @@
         "index": {
           "type": "integer"
         },
+        "sentence": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "cacheKey": {
           "type": "string"
         },
@@ -3768,6 +3940,38 @@
       ],
       "type": "object",
       "title": "SceneChoice"
+    },
+    "SfxRules": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "kinds": {
+          "items": {
+            "maxLength": 24,
+            "minLength": 2,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "type": "array"
+        },
+        "maxPerVideo": {
+          "default": 6,
+          "maximum": 20,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "volume": {
+          "default": 0.5,
+          "maximum": 1.0,
+          "minimum": 0.05,
+          "type": "number"
+        }
+      },
+      "type": "object",
+      "title": "SfxRules"
     },
     "SourcePolicy": {
       "additionalProperties": false,

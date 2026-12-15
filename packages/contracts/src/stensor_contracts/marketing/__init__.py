@@ -36,7 +36,8 @@ class Alignment(CamelModel):
 
 
 class SceneAudio(CamelModel):
-    index: int
+    index: int  # chapter index
+    sentence: int | None = None  # sentence inside the chapter; None for a whole-chapter clip
     cache_key: str
     file: str  # path relative to the storage root
     duration_sec: float

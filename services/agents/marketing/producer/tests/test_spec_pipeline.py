@@ -109,7 +109,9 @@ async def test_pipeline_runs_every_step_and_returns_relative_files(make_deps, pr
     spec_event = next(d for _, _, d in ctx.events if d and "spec" in d)
     assert len(spec_event["spec"]["chapters"]) == 8
     audio_event = next(d for _, _, d in ctx.events if d and "audio" in d)
-    assert len(audio_event["audio"]) == 8 and audio_event["audio"][0]["file"].startswith("cache/tts/")
+    # one clip per sentence (the fixture narration has two sentences per chapter)
+    assert len(audio_event["audio"]) == 16 and audio_event["audio"][0]["file"].startswith("cache/tts/")
+    assert [a["sentence"] for a in audio_event["audio"][:3]] == [0, 1, 0]
     fractions = [f for f, _, _ in ctx.events]
     assert fractions == sorted(fractions) and 0.43 < max(f for f in fractions if f < 0.5) < 0.45
 
@@ -123,7 +125,10 @@ async def test_pipeline_runs_every_step_and_returns_relative_files(make_deps, pr
     caps = [c for c, _ in tools.calls]
     assert caps == ["tools.render.video", *["tools.render.still"] * 3]
     props = tools.calls[0][1]["props"]
-    assert props["chapters"][0]["audioSrc"].startswith("cache/tts/") and props["mediaBase"] == ""
+    first = props["chapters"][0]
+    assert first["audioSrc"] == "" and len(first["segments"]) == 2 and props["mediaBase"] == ""
+    assert first["segments"][0]["audioSrc"].startswith("cache/tts/") and first["segments"][0]["startSec"] == 0
+    assert first["segments"][1]["startSec"] > first["segments"][0]["durationSec"]  # a pause in between
 
 
 async def test_pipeline_reuses_given_spec_and_audio_cache_on_quick_fix(make_deps, profile, voice, tools):

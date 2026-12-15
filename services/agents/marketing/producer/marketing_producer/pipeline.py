@@ -8,18 +8,22 @@ import logging
 from stensor_agent_kit import AgentTaskError, TaskContext
 from stensor_contracts.marketing import ProduceInput, ProduceOutput, SceneAudio
 
+from .audio.library import Library
 from .captions import write_captions
 from .deps import Deps
 from .spec.writer import write_spec
 from .text import assert_speakable
 from .video.build import FPS, build_explainer_props, total_seconds
 from .video.srt import build_srt
+from .voice.script import build_script, estimate_seconds
 
 log = logging.getLogger("producer.pipeline")
 
 # progress budget: spec 0–8 %, voice 8–44 %, render 44–95 %, stills/subtitles 95–100 %
 VOICE_START, RENDER_START, RENDER_SPAN = 0.08, 0.44, 0.51
 STILL_RATIOS = (0.18, 0.55, 0.85)
+# The estimate is rough (words at the format's pace); only refuse before TTS when it is clearly over.
+EARLY_REFUSAL = 1.12
 
 
 async def produce_video(ctx: TaskContext, data: ProduceInput, deps: Deps) -> ProduceOutput:
@@ -62,26 +66,40 @@ async def produce_video(ctx: TaskContext, data: ProduceInput, deps: Deps) -> Pro
         )
     ctx.check_cancelled()
 
-    # 2. voice -----------------------------------------------------------------------------------
+    # 2. audio script, then voice (one clip per sentence) ---------------------------------------
     chapters = spec.chapters
     for i, chapter in enumerate(chapters, 1):
         assert_speakable(chapter.narration, f"Chương {i}")
+    script = build_script([c.caption for c in chapters], profile)
+    estimate = estimate_seconds(script, profile)
+    if estimate >= profile.limits.duration_sec_max * EARLY_REFUSAL:
+        raise AgentTaskError(
+            "too_long",
+            f"Lời thoại ước tính {round(estimate)} giây, vượt giới hạn dưới "
+            f"{profile.limits.duration_sec_max} giây (chưa tốn lượt tạo giọng nào). "
+            "Hãy lên kế hoạch lại với ít chữ hơn.",
+        )
     audio: list[SceneAudio] = []
-    for i, chapter in enumerate(chapters):
-        ctx.check_cancelled()
-        await ctx.progress(
-            VOICE_START + (RENDER_START - VOICE_START) * i / len(chapters),
-            f"Giọng đọc {i + 1}/{len(chapters)}",
-        )
-        audio.append(
-            await deps.synthesizer.synthesize(
-                text=chapter.narration,
-                voice=data.voice,
-                index=i,
-                previous=chapters[i - 1].narration if i > 0 else None,
-                next_=chapters[i + 1].narration if i < len(chapters) - 1 else None,
+    total_sentences = sum(len(c.sentences) for c in script)
+    for i, chapter_script in enumerate(script):
+        sentences = chapter_script.sentences
+        for j, sentence in enumerate(sentences):
+            ctx.check_cancelled()
+            await ctx.progress(
+                VOICE_START + (RENDER_START - VOICE_START) * len(audio) / max(1, total_sentences),
+                f"Giọng đọc chương {i + 1}/{len(script)}",
             )
-        )
+            audio.append(
+                await deps.synthesizer.synthesize(
+                    text=sentence.display,
+                    spoken=sentence.spoken,
+                    voice=data.voice,
+                    index=i,
+                    sentence=j,
+                    previous=sentences[j - 1].spoken if j > 0 else None,
+                    next_=sentences[j + 1].spoken if j < len(sentences) - 1 else None,
+                )
+            )
     await ctx.progress(
         RENDER_START,
         "Đang dựng video…",
@@ -89,13 +107,21 @@ async def produce_video(ctx: TaskContext, data: ProduceInput, deps: Deps) -> Pro
     )
 
     # 3. render ----------------------------------------------------------------------------------
-    bgm = s.bgm_file.strip().lstrip("/") or None
-    if bgm and not deps.storage.path(bgm).is_file():
-        log.warning("BGM_FILE %s không tồn tại trong storage, bỏ qua nhạc nền.", bgm)
-        bgm = None
+    library = await asyncio.to_thread(Library.load, deps.storage)
+    track = library.pick_bgm(profile.audio, f"{data.project_id}/{data.post_id}")
+    bgm, bgm_volume, duck = None, s.bgm_volume, 1.0
+    if track:  # a licensed track from the library, mixed by the format's rules
+        bgm, bgm_volume, duck = track.file, profile.audio.bgm.volume, profile.audio.bgm.duck_to
+    elif profile.audio.bgm.enabled and (legacy := s.bgm_file.strip().lstrip("/")):
+        if deps.storage.path(legacy).is_file():
+            bgm = legacy
+        else:
+            log.warning("BGM_FILE %s không tồn tại trong storage, bỏ qua nhạc nền.", legacy)
     props = build_explainer_props(
-        spec, audio, profile, bgm_src=bgm, bgm_volume=s.bgm_volume, brand=s.brand_name.strip() or None
-    )
+        spec, audio, profile, script=script, bgm_src=bgm, bgm_volume=bgm_volume, bgm_duck=duck,
+        bgm_fade_sec=profile.audio.bgm.fade_sec, brand=s.brand_name.strip() or None,
+    )  # fmt: skip
+    props = props.model_copy(update={"sfx": library.plan_sfx(profile.audio, props.chapters)})
     planned = total_seconds(props)
     if planned >= profile.limits.duration_sec_max:
         raise AgentTaskError(

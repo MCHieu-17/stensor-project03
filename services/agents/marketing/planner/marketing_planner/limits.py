@@ -29,6 +29,12 @@ class PlanLimits:
     duration_sec_min: int
     duration_sec_max: int
     words_tolerance_pct: int = 15
+    sentence_words_max: int = 24
+
+    @property
+    def sentence_words_soft_max(self) -> int:
+        """Subtitles flip per sentence (two lines): a sentence may run a little past the target."""
+        return self.sentence_words_max + max(2, round(self.sentence_words_max * self.words_tolerance_pct / 100))
 
     @property
     def narration_words_soft_max(self) -> int:

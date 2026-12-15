@@ -101,8 +101,12 @@ def test_legacy_format_profile_is_valid_and_roundtrips():
     assert format_profile_issues(profile) == []
     # lossless against the stored legacy JSON (wire() drops nulls, basedOn is nullable)
     # v1 files are upgraded on load: the version number and the new soft-tolerance default appear
-    upgraded = {**raw, "schemaVersion": 2, "limits": {"wordsTolerancePct": 15, **raw["limits"]}}
-    assert {**profile.wire(), "basedOn": None} == upgraded
+    # (and the sections added later come with their defaults: sentence cap, audio rules)
+    upgraded = {**raw, "schemaVersion": 2, "limits": {"wordsTolerancePct": 15, "sentenceWordsMax": 24, **raw["limits"]}}
+    wire = {**profile.wire(), "basedOn": None}
+    audio = wire.pop("audio")
+    assert wire == upgraded
+    assert audio["lexicon"]["GPU"] == "gi pi iu" and audio["bgm"]["duckTo"] == 0.45 and audio["sfx"]["maxPerVideo"] == 6
 
 
 def test_legacy_format_index_is_valid():
@@ -193,3 +197,25 @@ def test_v1_profiles_upgrade_on_load():
     del raw["limits"]["wordsTolerancePct"]
     profile = FormatProfile.model_validate(raw)
     assert profile.schema_version == 2 and profile.limits.words_tolerance_pct == 15
+
+
+# ------------------------------------------------------------------ every audio rule has a reader
+
+
+def test_every_audio_rule_is_read_by_the_producer_or_the_renderer():
+    """A rule nobody reads is a lie in the UI: editing it would change nothing."""
+    from stensor_contracts.marketing.format import AudioRules, BgmRules, SfxRules
+
+    root = Path(__file__).resolve().parents[3]
+    sources = "\n".join(
+        p.read_text("utf-8")
+        for folder in ("services/agents/marketing/producer/marketing_producer", "services/tools/renderer/remotion")
+        for p in (root / folder).rglob("*")
+        if p.suffix in {".py", ".ts", ".tsx"} and "tests" not in p.parts
+    )
+    nested = {"bgm": BgmRules, "sfx": SfxRules}
+    plain = [name for name in AudioRules.model_fields if name not in nested]
+    missing = [f"audio.{name}" for name in plain if f"audio.{name}" not in sources]
+    for group, model in nested.items():  # these are read as <group>.<field> (rules.bgm.moods, …)
+        missing += [f"{group}.{name}" for name in model.model_fields if f"{group}.{name}" not in sources]
+    assert not missing, f"nobody reads: {missing}"

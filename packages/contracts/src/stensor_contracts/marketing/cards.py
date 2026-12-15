@@ -45,7 +45,8 @@ def planner_card(profile: FormatProfile) -> str:
     return f"""KÊNH & ĐỊNH DẠNG
 - Kênh công nghệ "{profile.brand.wordmark}", video dọc 9:16 (1080x1920, 30fps), ĐÚNG {L.chapters} chương, dưới {L.duration_sec_max} giây.
 - Người xem là người Việt quan tâm AI/công nghệ nhưng không nhất thiết là dân kỹ thuật.
-- Giọng đọc tiếng Việt, tốc độ ~{profile.timing.target_wpm} từ/phút. Mỗi chương là MỘT câu chuyện nhỏ.
+- Giọng đọc tiếng Việt, tốc độ ~{profile.timing.target_wpm} từ/phút ({profile.voice_style.pace}). Mỗi chương là MỘT câu chuyện nhỏ.
+- Cách đọc: {profile.voice_style.delivery} Thuật ngữ tiếng Anh: {profile.voice_style.english_terms}
 
 NGÂN SÁCH NỘI DUNG (bắt buộc, đếm trước khi trả lời)
 - Mỗi chương {L.narration_words_min}–{L.narration_words_max} từ, đích {target} từ. Chương cuối tối thiểu {L.last_chapter_words_min} từ.
@@ -55,9 +56,8 @@ NGÂN SÁCH NỘI DUNG (bắt buộc, đếm trước khi trả lời)
   {L.narration_words_max} từ tiếng Việt thường rơi vào khoảng {round(L.narration_words_max * 5.6)} ký tự, nên đừng viết quá 2–3 câu ngắn.
 - Tổng {L.chapters} chương: {L.narration_words_total_min}–{L.narration_words_total_max} từ (giới hạn cứng, vì quyết định độ dài video).
   Nếu một chương bị ngắn, hãy thêm một mệnh đề giải thích ngắn; đừng kéo dài chương khác quá {L.narration_words_max} từ.
-- Caption đăng bài: MỖI nền tảng một caption 25–40 từ (tối đa {L.post_caption_words_max}), 1–2 câu, không chứa hashtag trong caption.
+- Mỗi câu tối đa {L.sentence_words_max} từ: phụ đề hiện từng câu (tối đa 2 dòng), nên câu dài hãy tách đôi.
 - Hook: ≤{L.hook_chars_max} ký tự. Angle: ≤{L.angle_chars_max} ký tự. Title: ≤{L.title_chars_max} ký tự.
-- Hashtags: mỗi nền tảng 3–6 cái, mỗi cái ≤30 ký tự, không dấu cách.
 - whyItWorks: 1–2 câu, ≤{L.why_it_works_chars_max} ký tự.
 - estDurationSec: đặt khoảng 100; hệ thống sẽ tính lại từ tổng số từ.
 
