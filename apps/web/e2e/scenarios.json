@@ -1,0 +1,20 @@
+[
+  { "name": "login", "path": "/login", "wait": 3500 },
+  { "name": "home", "path": "/", "widths": [1280, 390] },
+  { "name": "planning", "path": "/p/p-planning" },
+  { "name": "plan-select", "path": "/p/p-plan", "widths": [1280, 1024, 768, 390] },
+  { "name": "plan-legacy", "path": "/p/p-plan3" },
+  { "name": "plan-chosen", "path": "/p/p-plan", "steps": [{ "click": "text=Chọn phương án này" }, { "click": "text=Chọn phương án này" }], "viewportOnly": true },
+  { "name": "producing", "path": "/p/p-prod", "widths": [1280, 390] },
+  { "name": "final-review", "path": "/p/p-final", "widths": [1280, 390] },
+  { "name": "done", "path": "/p/p-done" },
+  { "name": "voices", "path": "/voices", "widths": [1280, 390] },
+  { "name": "formats-rules", "path": "/formats" },
+  { "name": "formats-samples", "path": "/formats", "steps": [{ "click": "text=Video mẫu" }] },
+  { "name": "formats-draft", "path": "/formats", "steps": [{ "click": "text=Đổi luật" }] },
+  { "name": "formats-history", "path": "/formats", "steps": [{ "click": "text=Lịch sử" }] },
+  { "name": "dlg-feedback", "path": "/p/p-plan", "steps": [{ "click": "text=Không ưng" }], "viewportOnly": true },
+  { "name": "dlg-review", "path": "/p/p-final", "steps": [{ "click": "text=Yêu cầu sửa" }], "viewportOnly": true },
+  { "name": "sheet-voice", "path": "/p/p-final", "steps": [{ "click": "text=Đổi" }], "viewportOnly": true },
+  { "name": "sheet-log", "path": "/p/p-plan", "steps": [{ "click": "text=Nhật ký" }], "viewportOnly": true }
+]
