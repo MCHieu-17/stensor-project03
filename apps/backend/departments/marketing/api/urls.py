@@ -23,6 +23,7 @@ urlpatterns = [
     path("formats/samples/<str:sample_id>/retry", views.sample_retry),
     path("formats/samples/<str:sample_id>/frames/<int:index>", views.sample_frame),
     path("formats/drafts", views.draft_list),
+    path("formats/drafts/from-feedback", views.draft_from_feedback),
     path("formats/drafts/<str:draft_id>", views.draft_detail),
     path("formats/drafts/<str:draft_id>/publish", views.draft_publish),
 ]

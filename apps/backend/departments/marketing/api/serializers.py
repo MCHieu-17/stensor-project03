@@ -152,6 +152,18 @@ def draft_json(d: FormatDraft) -> dict:
     }
 
 
+def signal_json(x) -> dict:
+    return {
+        "id": x.id,
+        "source": x.source,
+        "label": x.get_source_display(),
+        "text": x.text,
+        "projectId": x.project_id,
+        "formatVersion": x.format_version,
+        "at": _iso(x.created_at),
+    }
+
+
 def version_json(v: FormatVersion) -> dict:
     return {
         "id": v.id,

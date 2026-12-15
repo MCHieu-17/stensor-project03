@@ -11,8 +11,8 @@ from django.utils import timezone
 from workflows import engine, gates
 from workflows.models import ReviewGate
 
-from ..models import PlanAttempt, Post, Project, ProjectEvent, VoiceSetting
-from . import formats, publish
+from ..models import PlanAttempt, Post, Project, ProjectEvent, RuleSignal, VoiceSetting
+from . import formats, publish, signals
 from .variants import with_captions
 
 PLANNING_CONTEXT_VARIANTS = 6
@@ -146,6 +146,7 @@ def request_replan(project_id: str, feedback: str = "") -> Project:
     if project.attempts.filter(status__in=["pending", "running"]).exists():
         raise ConflictError("Agent đang lập kế hoạch, vui lòng chờ.")
     attempt = _new_attempt(project, PlanAttempt.Mode.FEEDBACK, feedback.strip())
+    signals.record(project, RuleSignal.Source.REPLAN_REQUEST, feedback)
     add_event(
         project,
         f"Yêu cầu lên kế hoạch lại (v{attempt.version})" + (" kèm feedback." if feedback else "."),
@@ -178,6 +179,7 @@ def select_variants(
                 "Bắt buộc nhập feedback (ít nhất 10 ký tự) khi không chọn phương án nào."
             )
         new = _new_attempt(project, PlanAttempt.Mode.FEEDBACK, feedback)
+        signals.record(project, RuleSignal.Source.RESELECT, feedback)
         add_event(project, f"Không chọn phương án — lên lại kế hoạch (v{new.version}).")
         _resolve_plan_gate(project, attempt, ReviewGate.Status.REJECTED, gate_decision)
         refresh_stage(project)
@@ -319,6 +321,9 @@ def review_post(
         raise DomainError("Từ chối cần feedback cụ thể (ít nhất 10 ký tự).")
     mode = mode or "replan"
     post.review = {"decision": "rejected", "mode": mode, "feedback": feedback, "at": now}
+    signals.record(
+        project, RuleSignal.Source.QUICK_FIX if mode == "quick_fix" else RuleSignal.Source.REPLAN, feedback
+    )
     if mode == "quick_fix":
         post.queued_reason, post.progress, post.error = Post.Reason.QUICK_FIX, 0, ""
         post.note, post.cancel_requested = "Chỉnh lại hình ảnh theo feedback…", False

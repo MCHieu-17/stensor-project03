@@ -205,6 +205,32 @@ class Sample(models.Model):
         ordering = ["-uploaded_at"]
 
 
+class RuleSignal(models.Model):
+    """A reviewer's correction, kept so repeated ones can become a proposal to change the rules.
+
+    Feedback used to fix exactly one video and then vanish. Several signals pointing the same way are
+    evidence that a FORMAT rule is wrong, not just one video.
+    """
+
+    class Source(models.TextChoices):
+        QUICK_FIX = "quick_fix", "Sửa nhanh video"
+        REPLAN = "replan", "Từ chối, lên lại kế hoạch"
+        REPLAN_REQUEST = "replan_request", "Yêu cầu viết lại phương án"
+        RESELECT = "reselect", "Không chọn phương án nào"
+
+    project = models.ForeignKey(
+        Project, null=True, blank=True, on_delete=models.SET_NULL, related_name="rule_signals"
+    )
+    source = models.CharField(max_length=16, choices=Source)
+    text = models.CharField(max_length=2000)
+    format_version = models.CharField(max_length=12, default="v1")
+    created_at = models.DateTimeField(auto_now_add=True)
+    draft_id = models.CharField(max_length=40, blank=True, db_index=True)  # set once it was used
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
 class VoiceSetting(models.Model):
     """Singleton (pk=1): default narration voice for new videos."""
 

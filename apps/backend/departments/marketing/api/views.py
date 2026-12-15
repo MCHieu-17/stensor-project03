@@ -9,7 +9,7 @@ from workflows import engine
 from workflows.models import TaskRun
 
 from ..models import FormatDraft, FormatVersion, Project, ResearchRecord, Sample
-from ..services import formats, projects, samples, voices
+from ..services import formats, projects, samples, signals, voices
 from ..services.projects import lock_project  # noqa: F401  (re-exported for tests)
 from . import serializers as out
 
@@ -193,6 +193,8 @@ def format_overview(request):
             "versions": [out.version_json(v) for v in FormatVersion.objects.order_by("-id")],
             "samples": [out.sample_json(s) for s in Sample.objects.all()],
             "drafts": [out.draft_json(d) for d in FormatDraft.objects.all()[:10]],
+            "signals": [out.signal_json(x) for x in signals.open_signals()[:12]],
+            "health": signals.health(),
         }
     )
 
@@ -280,6 +282,12 @@ def draft_list(request):
     return Response({"draft": out.draft_json(draft)}, status=201)
 
 
+@marketing_api(["POST"])
+def draft_from_feedback(request):
+    """Propose rule changes from the reviewer's recent corrections (needs no sample video)."""
+    return Response({"draft": out.draft_json(formats.suggest_from_signals())}, status=201)
+
+
 @marketing_api(["GET", "DELETE"])
 def draft_detail(request, draft_id):
     draft = FormatDraft.objects.filter(pk=draft_id).first()
@@ -290,6 +298,7 @@ def draft_detail(request, draft_id):
             handler="marketing.format_draft", context__draftId=draft_id
         ):
             engine.request_cancel(task.id)
+        formats.release_signals(draft_id)
         draft.delete()
         return Response({"ok": True})
     return Response({"draft": out.draft_json(draft)})

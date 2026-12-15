@@ -96,8 +96,13 @@ def publish_draft(draft_id: str) -> FormatVersion:
     return version
 
 
-def create_draft(instruction: str, sample_hashes: list[str] | None = None) -> FormatDraft:
-    """Queue the format agent: propose new rules from the active profile + analyzed samples."""
+def create_draft(
+    instruction: str, sample_hashes: list[str] | None = None, *, need_samples: bool = True
+) -> FormatDraft:
+    """Queue the format agent: propose new rules from the active profile + analyzed samples.
+
+    ``need_samples=False`` is for proposals that come from reviewer feedback alone.
+    """
     from core.utils import short_id
     from workflows import engine
 
@@ -111,7 +116,7 @@ def create_draft(instruction: str, sample_hashes: list[str] | None = None) -> Fo
         else Sample.objects.filter(status=Sample.Status.READY)
     )
     samples = list(samples)
-    if not samples:
+    if not samples and need_samples:
         raise DomainError("Cần ít nhất một video mẫu đã phân tích xong.")
     if any(s.status != Sample.Status.READY for s in samples):
         raise DomainError("Có video mẫu chưa phân tích xong. Hãy chờ thêm.")
@@ -135,3 +140,23 @@ def create_draft(instruction: str, sample_hashes: list[str] | None = None) -> Fo
         context={"draftId": draft.id},
     )
     return draft
+
+
+@transaction.atomic
+def suggest_from_signals() -> FormatDraft:
+    """Turn the open reviewer corrections into a draft. The reviewer still has to publish it."""
+    from . import signals
+
+    open_ = list(signals.open_signals().select_for_update()[: signals.MAX_IN_INSTRUCTION])
+    if not open_:
+        raise DomainError("Chưa có góp ý nào để đề xuất sửa luật.")
+    draft = create_draft(signals.build_instruction(open_), None, need_samples=False)
+    signals.RuleSignal.objects.filter(pk__in=[s.pk for s in open_]).update(draft_id=draft.id)
+    return draft
+
+
+def release_signals(draft_id: str) -> None:
+    """A discarded draft gives its corrections back, so they are not lost."""
+    from ..models import RuleSignal
+
+    RuleSignal.objects.filter(draft_id=draft_id).update(draft_id="")
