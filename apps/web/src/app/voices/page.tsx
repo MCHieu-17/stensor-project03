@@ -1,10 +1,10 @@
 import { Shell } from "@/components/Shell";
-import { VoicePicker } from "@/components/VoicePicker";
+import { VoicesPage } from "@/components/voices/VoicesPage";
 
-export default function VoicesPage() {
+export default function Page() {
   return (
     <Shell>
-      <VoicePicker />
+      <VoicesPage />
     </Shell>
   );
 }
