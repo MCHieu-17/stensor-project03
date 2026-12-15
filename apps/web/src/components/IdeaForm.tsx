@@ -55,12 +55,12 @@ export function IdeaForm({ researchAvailable = true }: { researchAvailable?: boo
 
   return (
     <form className="grid gap-4" onSubmit={submit}>
-      <div className="grid gap-2">
+      <div className="grid gap-3">
         <Field label="Ý tưởng video" counter={`${idea.trim().length}/600`}>
           {(p) => (
             <Textarea
               {...p}
-              rows={3}
+              rows={4}
               placeholder="Ví dụ: Giải thích world model cho người không làm kỹ thuật, tập trung vào ví dụ đời thường…"
               value={idea}
               maxLength={600}
@@ -79,41 +79,43 @@ export function IdeaForm({ researchAvailable = true }: { researchAvailable?: boo
         </div>
       </div>
 
-      {researchAvailable ? (
-        <div className="grid gap-1.5">
-          <Label id="research-label">Tìm thông tin trên web</Label>
-          <ToggleGroup
-            type="single"
-            aria-labelledby="research-label"
-            value={researchPolicy}
-            onValueChange={(value) => {
-              if (value) setResearchPolicy(value as ResearchPolicy);
-            }}
-            disabled={busy}
-            className="flex flex-wrap gap-2"
-          >
-            {POLICIES.map((item) => (
-              <ToggleGroupItem key={item.value} value={item.value}>
-                {item.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <p className="text-meta text-muted-foreground">{policy?.hint}</p>
-        </div>
-      ) : null}
-
       {error ? (
         <Notice tone="danger" title="Chưa tạo được dự án">
           {error}
         </Notice>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-meta text-muted-foreground">Hệ thống sẽ viết 3 phương án khác nhau.</span>
-        <Button variant="primary" size="lg" type="submit" loading={busy}>
+      {/* Một hàng: lựa chọn bên trái, nút chính bên phải, cùng cao 36px và cùng căn giữa theo chiều dọc. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border pt-4">
+        {researchAvailable ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Label id="research-label">Tìm trên web</Label>
+            <ToggleGroup
+              type="single"
+              aria-labelledby="research-label"
+              value={researchPolicy}
+              onValueChange={(value) => {
+                if (value) setResearchPolicy(value as ResearchPolicy);
+              }}
+              disabled={busy}
+            >
+              {POLICIES.map((item) => (
+                <ToggleGroupItem key={item.value} value={item.value}>
+                  {item.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+        ) : (
+          <span />
+        )}
+        <Button variant="primary" type="submit" loading={busy}>
           {busy ? "Đang tạo dự án…" : "Tạo dự án"}
         </Button>
       </div>
+      <p className="-mt-1 text-meta text-muted-foreground">
+        {researchAvailable ? `${policy?.hint} ` : ""}Hệ thống sẽ viết 3 phương án khác nhau.
+      </p>
     </form>
   );
 }

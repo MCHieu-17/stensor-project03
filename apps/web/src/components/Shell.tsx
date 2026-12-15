@@ -35,7 +35,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-ui font-medium transition-colors pointer-coarse:py-3",
-              active ? "bg-primary-soft text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              active ? "bg-primary text-primary-foreground" : "text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground",
             )}
           >
             <Icon className="size-4" aria-hidden />
@@ -49,11 +49,11 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 function UserBox({ user, onLogout }: { user: string; onLogout: () => void }) {
   return (
-    <div className="flex items-center gap-2 border-t border-border pt-3">
+    <div className="flex items-center gap-2 border-t border-sidebar-border pt-3 text-sidebar-foreground">
       <div className="min-w-0 flex-1 truncate px-2 text-ui font-medium" title={user}>
         {user}
       </div>
-      <Button variant="ghost" size="sm" onClick={onLogout}>
+      <Button variant="ghost" size="sm" className="text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground" onClick={onLogout}>
         <LogOut aria-hidden />
         Đăng xuất
       </Button>
@@ -101,26 +101,29 @@ export function Shell({ children }: { children: ReactNode }) {
       >
         Bỏ qua điều hướng
       </a>
-      <aside className="fixed inset-y-0 left-0 hidden w-58 flex-col gap-6 border-r border-border bg-muted p-4 lg:flex">
-        <Brand />
+      <aside className="fixed inset-y-0 left-0 hidden w-58 flex-col gap-6 bg-sidebar p-4 lg:flex">
+        <Brand onDark />
         <div className="flex-1">
           <NavLinks />
         </div>
         <UserBox user={user} onLogout={logout} />
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-muted px-4 py-2.5 lg:hidden">
-        <Brand />
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-sidebar px-4 py-2.5 lg:hidden">
+        <Brand onDark />
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Mở menu">
+            <Button variant="ghost" size="icon" aria-label="Mở menu" className="text-sidebar-foreground hover:bg-sidebar-hover">
               <Menu />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="max-w-72">
+          <SheetContent
+            side="left"
+            className="max-w-72 border-sidebar-border bg-sidebar text-sidebar-foreground [&>button]:text-sidebar-muted [&>button:hover]:bg-sidebar-hover [&>button:hover]:text-sidebar-foreground"
+          >
             <SheetTitle className="sr-only">Menu</SheetTitle>
             <SheetDescription className="sr-only">Chuyển giữa các mục của ứng dụng</SheetDescription>
-            <Brand />
+            <Brand onDark />
             <div className="flex-1">
               <NavLinks onNavigate={() => setMenuOpen(false)} />
             </div>

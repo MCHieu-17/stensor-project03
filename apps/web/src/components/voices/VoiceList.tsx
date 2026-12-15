@@ -149,66 +149,68 @@ export function VoiceList({
         </Notice>
       ) : null}
 
-      <p className="text-ui">
-        <span className="text-muted-foreground">Đang dùng: </span>
-        <span className="font-medium">{currentRow ? currentRow.voice.label : (current?.voice ?? "—")}</span>
-        {currentRow ? <span className="text-muted-foreground"> ({currentRow.engine.label})</span> : null}
-      </p>
+      <div className={cn("grid gap-5 [&>*]:min-w-0", !compact && "rounded-lg border border-border bg-surface p-5 shadow-card")}>
+        <p className="text-ui">
+          <span className="text-muted-foreground">Đang dùng: </span>
+          <span className="font-medium">{currentRow ? currentRow.voice.label : (current?.voice ?? "—")}</span>
+          {currentRow ? <span className="text-muted-foreground"> ({currentRow.engine.label})</span> : null}
+        </p>
 
-      <Field
-        label="Câu nghe thử"
-        hint="Bấm nút phát ở mỗi giọng để nghe câu này."
-      >
-        {(p) => (
-          <Textarea
-            {...p}
-            value={sample}
-            maxLength={400}
-            rows={2}
-            className="min-h-16"
-            onChange={(event) => {
-              setSample(event.target.value);
-              preview.stop();
-            }}
-          />
-        )}
-      </Field>
-      {sample !== DEFAULT_PREVIEW_TEXT ? (
-        <div className="-mt-3">
-          <Button variant="link" size="sm" className="-ml-2" onClick={() => setSample(DEFAULT_PREVIEW_TEXT)}>
-            Khôi phục câu mẫu
-          </Button>
-        </div>
-      ) : null}
+        <Field
+          label="Câu nghe thử"
+          hint="Bấm nút phát ở mỗi giọng để nghe câu này."
+        >
+          {(p) => (
+            <Textarea
+              {...p}
+              value={sample}
+              maxLength={400}
+              rows={2}
+              className="min-h-16"
+              onChange={(event) => {
+                setSample(event.target.value);
+                preview.stop();
+              }}
+            />
+          )}
+        </Field>
+        {sample !== DEFAULT_PREVIEW_TEXT ? (
+          <div className="-mt-3">
+            <Button variant="link" size="sm" className="-ml-2" onClick={() => setSample(DEFAULT_PREVIEW_TEXT)}>
+              Khôi phục câu mẫu
+            </Button>
+          </div>
+        ) : null}
 
-      {rows.length > 0 ? (
-        <div className={cn("flex flex-wrap gap-x-6 gap-y-3", compact && "flex-col gap-y-3")}>
-          {engines.length > 1 ? (
-            <FilterGroup
-              label="Bộ đọc"
-              value={engineFilter}
-              onChange={setEngineFilter}
-              options={engines.map((e) => ({ value: e.id, label: e.label }))}
-            />
-          ) : null}
-          {genders.length > 1 ? (
-            <FilterGroup
-              label="Giới tính"
-              value={genderFilter}
-              onChange={setGenderFilter}
-              options={genders.map((g) => ({ value: g, label: cap(g) }))}
-            />
-          ) : null}
-          {regions.length > 1 ? (
-            <FilterGroup
-              label="Vùng"
-              value={regionFilter}
-              onChange={setRegionFilter}
-              options={regions.map((r) => ({ value: r, label: cap(r) }))}
-            />
-          ) : null}
-        </div>
-      ) : null}
+        {rows.length > 0 ? (
+          <div className={cn("flex flex-wrap gap-x-6 gap-y-3", compact && "flex-col gap-y-3")}>
+            {engines.length > 1 ? (
+              <FilterGroup
+                label="Bộ đọc"
+                value={engineFilter}
+                onChange={setEngineFilter}
+                options={engines.map((e) => ({ value: e.id, label: e.label }))}
+              />
+            ) : null}
+            {genders.length > 1 ? (
+              <FilterGroup
+                label="Giới tính"
+                value={genderFilter}
+                onChange={setGenderFilter}
+                options={genders.map((g) => ({ value: g, label: cap(g) }))}
+              />
+            ) : null}
+            {regions.length > 1 ? (
+              <FilterGroup
+                label="Vùng"
+                value={regionFilter}
+                onChange={setRegionFilter}
+                options={regions.map((r) => ({ value: r, label: cap(r) }))}
+              />
+            ) : null}
+          </div>
+        ) : null}
+      </div>
 
       {rows.length > 0 ? (
         visible.length === 0 ? (
@@ -216,7 +218,7 @@ export function VoiceList({
             Không có giọng nào khớp bộ lọc.
           </p>
         ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border">
+          <ul className={cn("divide-y divide-border overflow-hidden rounded-lg border border-border", !compact && "bg-surface shadow-card")}>
             {visible.map((row) => {
               const key = `${row.engine.id}:${row.voice.id}`;
               const active = isCurrent(current, row);

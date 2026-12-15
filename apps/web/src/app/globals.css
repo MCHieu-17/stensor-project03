@@ -32,6 +32,11 @@
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-brand-navy: var(--brand-navy);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-border: var(--sidebar-border);
 
   /* Thang chữ: 6 cỡ, mỗi cỡ một vai trò (xem DESIGN_SYSTEM mục 3). */
   --text-title: 24px;
@@ -53,6 +58,7 @@
   --radius-md: 6px;
   --radius-lg: 8px;
 
+  --shadow-card: 0 1px 2px rgb(14 20 36 / 0.06), 0 1px 1px rgb(14 20 36 / 0.03);
   --shadow-pop: 0 2px 8px rgb(14 20 36 / 0.1);
   --shadow-bar: 0 -2px 12px rgb(14 20 36 / 0.08);
   --shadow-modal: 0 12px 32px rgb(14 20 36 / 0.18);
@@ -62,13 +68,14 @@
 }
 
 :root {
-  --background: #ffffff;
+  /* Nền trang xám-xanh nhạt; mỗi phần nội dung nằm trong một ô trắng (surface) có viền. */
+  --background: #eff2f9;
   --surface: #ffffff;
   --foreground: #0e1424;
-  --muted: #f4f5f8;
+  --muted: #e8ecf5;
   --muted-foreground: #55607a;
   --placeholder: #66708a;
-  --border: #e1e4ec;
+  --border: #d8deec;
   --input: #8087a0;
   --ring: #3556d8;
 
@@ -89,6 +96,13 @@
 
   /* Màu logo, chỉ để trang trí thương hiệu. */
   --brand-navy: #070c20;
+
+  /* Thanh bên: navy của logo, chữ sáng. Chữ phụ #aab4d4 trên #0b1230 đạt 8:1. */
+  --sidebar: #0b1230;
+  --sidebar-foreground: #f3f5fc;
+  --sidebar-muted: #aab4d4;
+  --sidebar-hover: rgb(255 255 255 / 0.08);
+  --sidebar-border: rgb(255 255 255 / 0.12);
 
   --duration-fast: 120ms;
   --duration-base: 180ms;

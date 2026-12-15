@@ -1,16 +1,25 @@
 import type { FormatProfile } from "@contracts/types";
 import { Section } from "@/components/app/Section";
+import { cn } from "@/lib/utils";
 import { Disclosure } from "@/components/ui/disclosure";
 import { LIMIT_LABELS, MOTION_LABELS, Swatches, showValue } from "./shared";
 
+/** Mỗi nhóm luật là một ô riêng để tách các phần với nhau. */
+const PANEL = "grid content-start gap-2 rounded-lg border border-border bg-surface p-5 shadow-card";
+
 export function ActiveRules({ active }: { active: FormatProfile }) {
   return (
-    <div className="grid max-w-180 gap-8">
-      <Section title={`Luật đang dùng (${active.id})`} description="Video mới dùng luật này. Video cũ giữ đúng luật lúc tạo.">
+    <div className="grid items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
+      <Section
+        title={`Luật đang dùng (${active.id})`}
+        description="Video mới dùng luật này. Video cũ giữ đúng luật lúc tạo."
+        panel
+        className="lg:col-span-2"
+      >
         <p className="text-content">{active.summary}</p>
       </Section>
 
-      <section aria-labelledby="rules-limits" className="grid gap-2">
+      <section aria-labelledby="rules-limits" className={cn(PANEL, "lg:col-span-2")}>
         <h3 id="rules-limits" className="text-subheading font-semibold">
           Giới hạn
         </h3>
@@ -24,7 +33,7 @@ export function ActiveRules({ active }: { active: FormatProfile }) {
         </dl>
       </section>
 
-      <section aria-labelledby="rules-structure" className="grid gap-2">
+      <section aria-labelledby="rules-structure" className={PANEL}>
         <h3 id="rules-structure" className="text-subheading font-semibold">
           Thư viện nhịp kể chuyện
         </h3>
@@ -39,11 +48,11 @@ export function ActiveRules({ active }: { active: FormatProfile }) {
         </ul>
       </section>
 
-      <section aria-labelledby="rules-motion" className="grid gap-2">
+      <section aria-labelledby="rules-motion" className={PANEL}>
         <h3 id="rules-motion" className="text-subheading font-semibold">
           Chuyển động
         </h3>
-        <dl className="grid gap-x-8 sm:grid-cols-2">
+        <dl className="grid">
           {MOTION_LABELS.map(([key, label]) => (
             <div key={key} className="flex justify-between gap-3 border-b border-border py-2 text-ui">
               <dt className="shrink-0 text-muted-foreground">{label}</dt>
@@ -53,7 +62,7 @@ export function ActiveRules({ active }: { active: FormatProfile }) {
         </dl>
       </section>
 
-      <section aria-labelledby="rules-content" className="grid gap-2">
+      <section aria-labelledby="rules-content" className={PANEL}>
         <h3 id="rules-content" className="text-subheading font-semibold">
           Nội dung
         </h3>
@@ -65,14 +74,14 @@ export function ActiveRules({ active }: { active: FormatProfile }) {
         <p className="text-meta text-muted-foreground">Dáng câu chuyện: {active.content?.storyShapes?.map((s) => s.label).join(", ")}</p>
       </section>
 
-      <section aria-labelledby="rules-palette" className="grid gap-2">
+      <section aria-labelledby="rules-palette" className={PANEL}>
         <h3 id="rules-palette" className="text-subheading font-semibold">
           Bảng màu
         </h3>
         <Swatches palette={active.palette} />
       </section>
 
-      <Disclosure title="Chi tiết hình ảnh và ngôn ngữ">
+      <Disclosure title="Chi tiết hình ảnh và ngôn ngữ" className="rounded-lg border border-border bg-surface p-5 shadow-card lg:col-span-2">
         <div className="grid gap-3 text-ui">
           <p>{active.visual.brief}</p>
           <p>{active.language.tone}</p>

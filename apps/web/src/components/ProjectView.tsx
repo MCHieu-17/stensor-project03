@@ -4,6 +4,7 @@ import { ArrowLeft, MoreHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ResearchRecord, VoiceSnapshot } from "@contracts/types";
+import { Card } from "@/components/ui/card";
 import { MetaList } from "@/components/app/MetaList";
 import { Notice } from "@/components/app/Notice";
 import { PageContainer } from "@/components/app/PageContainer";
@@ -63,12 +64,13 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
 
   return (
     <PageContainer className="grid gap-6 [&>*]:min-w-0">
-      <div className="grid gap-4">
+      <div className="grid gap-3">
         <Link href="/" className="inline-flex w-fit items-center gap-1.5 text-ui font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden />
           Tất cả dự án
         </Link>
 
+        <Card className="grid gap-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <h1 className="min-w-0 max-w-3xl flex-1 basis-80 text-title font-semibold leading-tight">{project.idea}</h1>
           <div className="flex items-center gap-2">
@@ -101,9 +103,11 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
             ]}
           />
         </div>
+        <div className="border-t border-border pt-4">
+          <StageStepper stage={project.stage} />
+        </div>
+        </Card>
       </div>
-
-      <StageStepper stage={project.stage} />
 
       {p.hasLegacyTruncation ? (
         <Notice tone="warn" title="Kịch bản cũ còn câu bị cắt bằng dấu ba chấm">
