@@ -247,9 +247,17 @@ class ChapterSpec(CamelModel):
     scene: Scene
 
 
+class AudioPlan(CamelModel):
+    """The director's choices for the sound bed; whatever it leaves empty follows the format's rules."""
+
+    bgm_mood: bounded(24, 2) | None = None  # must be one of the format's allowed moods
+    sfx_chapters: list[int] | None = Field(default=None, max_length=12)  # a cue on the way INTO these chapters
+
+
 class VideoSpec(CamelModel):
     title: bounded(120, 3)
     chapters: list[ChapterSpec] = Field(min_length=4, max_length=12)
+    audio: AudioPlan | None = None
 
 
 class SceneChoice(CamelModel):
@@ -332,6 +340,7 @@ class ExplainerProps(CamelModel):
     bgm_volume: float = 0.09
     bgm_duck: float = Field(default=1.0, ge=0.1, le=1.0)  # share of bgm volume kept while someone speaks
     bgm_fade_sec: float = Field(default=1.0, ge=0, le=3)
+    measure: bool = False  # renderer-internal: report text that overflows its box
     sfx: list[RenderSfx] = Field(default_factory=list)
     media_base: str = ""  # absolute base URL serving audio + fonts
     format: RenderFormat | None = None

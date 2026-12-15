@@ -33,6 +33,9 @@ class ProducerSettings(BaseSettings):
     bgm_volume: float = 0.09
     brand_name: str = ""
     format_vision: str = "auto"  # auto | off
+    # The director picks scenes with tools, step by step (about 10–20 model calls). "off" goes back to
+    # one call that returns every chapter at once: cheaper, less careful.
+    director: str = "on"  # on | off
 
 
 @lru_cache

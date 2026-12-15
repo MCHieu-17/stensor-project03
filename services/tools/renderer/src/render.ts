@@ -2,6 +2,7 @@ import { bundle } from "@remotion/bundler";
 import { makeCancelSignal, renderMedia, renderStill as remotionStill, selectComposition } from "@remotion/renderer";
 import render from "../config/render-v1.json" with { type: "json" };
 import type { ExplainerProps as WireProps } from "../../../../packages/contracts/generated/types";
+import { MEASURE_MARKER } from "../remotion/measure-marker";
 import type { ExplainerProps } from "../remotion/types";
 import { config } from "./config";
 import type { FileServer } from "./files";
@@ -96,10 +97,10 @@ export async function renderVideo(
 
 export async function renderStill(
   ctx: TaskContext,
-  input: { props: unknown; output_file: string; frame: number },
+  input: { props: unknown; output_file: string; frame: number; measure?: boolean },
   { storage, files }: Deps,
 ): Promise<Json> {
-  const props = resolveProps(input.props as WireProps, files.base);
+  const props = { ...resolveProps(input.props as WireProps, files.base), measure: Boolean(input.measure) };
   const output = await storage.output(input.output_file);
   const serveUrl = await getBundle();
   const composition = await selectComposition({
@@ -109,6 +110,7 @@ export async function renderStill(
     timeoutInMilliseconds: 180_000,
     chromiumOptions: CHROMIUM,
   });
+  let overflow: unknown[] = [];
   await remotionStill({
     composition,
     serveUrl,
@@ -120,7 +122,15 @@ export async function renderStill(
     logLevel: "warn",
     timeoutInMilliseconds: 120_000,
     chromiumOptions: CHROMIUM,
+    onBrowserLog: (log) => {
+      if (!log.text.startsWith(MEASURE_MARKER)) return;
+      try {
+        overflow = JSON.parse(log.text.slice(MEASURE_MARKER.length));
+      } catch {
+        /* a malformed report is not worth failing the still */
+      }
+    },
   });
   ctx.progress(1);
-  return { file: input.output_file };
+  return { file: input.output_file, overflow } as Json;
 }

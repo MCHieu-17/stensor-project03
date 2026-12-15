@@ -5,6 +5,7 @@ import { useBrandFonts } from "./fonts";
 import { SceneView } from "./components/scene";
 import { C } from "./theme";
 import { bgmVolume as bgmGain, speechRanges } from "./duck";
+import { OverflowProbe } from "./probe";
 
 const SFX_MAX_FRAMES = 120;
 
@@ -16,6 +17,7 @@ export const Explainer: React.FC<ExplainerProps> = ({
   bgmDuck = 1,
   bgmFadeSec = 1,
   sfx = [],
+  measure = false,
   mediaBase,
   format,
 }) => {
@@ -28,6 +30,7 @@ export const Explainer: React.FC<ExplainerProps> = ({
 
   return (
     <AbsoluteFill style={{ ...cssVars, backgroundColor: C.cream }}>
+      <OverflowProbe enabled={measure} />
       {chapters.map((chapter, index) => (
         <Sequence
           key={index}

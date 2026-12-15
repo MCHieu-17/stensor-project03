@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import re
+
 from stensor_contracts.marketing.format import LayoutPolicy
-from stensor_contracts.marketing.video import ChapterOutline, VideoSpec
+from stensor_contracts.marketing.video import ChapterOutline, ChapterSpec, VideoSpec
 
 from ..text import normalize
+from ..voice.script import split_sentences
 
 HIGHLIGHTS_MIN, HIGHLIGHTS_MAX, HIGHLIGHT_CHARS_MAX = 1, 3, 44
 
@@ -67,6 +70,40 @@ def lint_spec(
                     f'Chương {i} highlight "{h}" không phải chuỗi con của caption '
                     "(phải giống hệt từng chữ)."
                 )
+            elif not any(normalize(h) in normalize(s) for s in split_sentences(chapter.caption)):
+                # subtitles flip sentence by sentence: a phrase spanning two sentences is never fully on screen
+                errors.append(f'Chương {i} highlight "{h}" nằm ở hai câu; chọn cụm nằm trọn trong MỘT câu.')
+    errors += lint_figures(spec.chapters)
     if policy is not None:
         errors += lint_layout_policy([c.scene.layout for c in spec.chapters], policy)
+    return errors
+
+
+_FIGURE = re.compile(r"\d[\d.,]*\d|\d")
+FIGURE_FIELDS: dict[str, tuple[str, ...]] = {
+    "statHero": ("value",),
+    "countGrid": ("value",),
+    "capabilityMeter": ("value",),
+}
+
+
+def _digits(text: str) -> set[str]:
+    return {re.sub(r"\D", "", m.group(0)) for m in _FIGURE.finditer(text)}
+
+
+def lint_figures(chapters: list[ChapterSpec], first_number: int = 1) -> list[str]:
+    """A number on a card must be one the narration says: the card never invents a figure."""
+    errors: list[str] = []
+    for i, chapter in enumerate(chapters, first_number):
+        scene = chapter.scene.model_dump()
+        said = _digits(chapter.narration)
+        shown = [str(scene.get(f, "")) for f in FIGURE_FIELDS.get(scene["layout"], ())]
+        if scene["layout"] == "timeline":
+            shown += [str(item.get("year", "")) for item in scene.get("items", [])]
+        for text in shown:
+            for digits in _digits(text) - said:
+                errors.append(
+                    f"Chương {i}: số {digits} trên card không có trong lời thoại chương này "
+                    "(card chỉ được dùng số mà lời thoại nói)."
+                )
     return errors

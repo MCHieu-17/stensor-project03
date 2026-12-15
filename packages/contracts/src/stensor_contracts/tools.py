@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import ConfigDict, Field
 
@@ -29,10 +29,19 @@ class RenderStillInput(Model):
     props: ExplainerProps
     output_file: str
     frame: int = Field(default=0, ge=0)
+    # Also report text that does not fit its box (measured in the real browser, with the real fonts).
+    measure: bool = False
+
+
+class OverflowItem(Model):
+    text: str  # the start of the text that overflows
+    kind: Literal["clipped-x", "clipped-y", "off-canvas"]
+    detail: str = ""
 
 
 class RenderStillOutput(Model):
     file: str
+    overflow: list[OverflowItem] = Field(default_factory=list)
 
 
 class InspectMediaInput(Model):

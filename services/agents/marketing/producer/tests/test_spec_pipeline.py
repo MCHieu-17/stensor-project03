@@ -105,7 +105,7 @@ async def test_pipeline_runs_every_step_and_returns_relative_files(make_deps, pr
     ctx = Ctx()
     out = await produce_video(ctx, produce_input(profile, voice), make_deps())
 
-    assert ctx.steps() == ["writing_spec", "synthesizing", "rendering"]
+    assert ctx.steps() == ["synthesizing", "writing_spec", "rendering"]  # the director needs the real sentence lengths
     spec_event = next(d for _, _, d in ctx.events if d and "spec" in d)
     assert len(spec_event["spec"]["chapters"]) == 8
     audio_event = next(d for _, _, d in ctx.events if d and "audio" in d)
@@ -141,7 +141,7 @@ async def test_pipeline_reuses_given_spec_and_audio_cache_on_quick_fix(make_deps
 
     fixed = Ctx()
     out = await produce_video(fixed, produce_input(profile, voice, spec=first.spec, feedback="đổi layout"), deps)
-    assert fixed.steps()[0] == "writing_spec"
+    assert fixed.steps()[:2] == ["synthesizing", "writing_spec"]
     assert [a.cache_key for a in out.audio] == [a.cache_key for a in first.audio]  # same narration → same audio
 
 

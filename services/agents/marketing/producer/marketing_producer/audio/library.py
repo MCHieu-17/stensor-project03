@@ -55,24 +55,42 @@ class Library:
         sfx = [t for e in raw.get("sfx", []) if isinstance(e, dict) and (t := _usable(e, storage, "kind"))]
         return cls(bgm, sfx)
 
-    def pick_bgm(self, rules: AudioRules, seed: str) -> Track | None:
-        """First mood of the format that has tracks wins; within it the pick is stable per video."""
+    def moods(self, rules: AudioRules) -> list[str]:
+        """Moods the format allows AND the library can actually play."""
+        have = {t.tag for t in self.bgm}
+        return [m for m in rules.bgm.moods if m.lower() in have] if rules.bgm.enabled else []
+
+    def sfx_kinds(self, rules: AudioRules) -> list[str]:
+        have = {t.tag for t in self.sfx}
+        return [k for k in rules.sfx.kinds if k.lower() in have] if rules.sfx.enabled else []
+
+    def pick_bgm(self, rules: AudioRules, seed: str, mood: str | None = None) -> Track | None:
+        """The director's mood (if the format allows it) first, then the format's order; the pick within a
+        mood is stable per video."""
         if not rules.bgm.enabled:
             return None
-        for mood in rules.bgm.moods:
+        order = [m for m in rules.bgm.moods if mood and m.lower() == mood.lower()] + list(rules.bgm.moods)
+        for mood in order:
             pool = sorted((t for t in self.bgm if t.tag == mood.lower()), key=lambda t: t.id)
             if pool:
                 return pool[int(hashlib.sha256(seed.encode()).hexdigest(), 16) % len(pool)]
         return None
 
-    def plan_sfx(self, rules: AudioRules, chapters: list[RenderChapter]) -> list[RenderSfx]:
-        """A cue on the way into chapters 2…N, spread evenly when the format caps the count."""
+    def plan_sfx(
+        self, rules: AudioRules, chapters: list[RenderChapter], only: list[int] | None = None
+    ) -> list[RenderSfx]:
+        """A cue on the way into chapters 2…N (or only the ``only`` chapters, 1-based, the director chose),
+        spread evenly when the format caps the count."""
         if not rules.sfx.enabled or rules.sfx.max_per_video <= 0 or len(chapters) < 2:
             return []
         track = next((t for kind in rules.sfx.kinds for t in sorted(self.sfx, key=lambda t: t.id) if t.tag == kind.lower()), None)
         if track is None:
             return []
         slots = list(range(1, len(chapters)))
+        if only is not None:
+            slots = [i for i in slots if i + 1 in set(only)]
+            if not slots:
+                return []
         cap = rules.sfx.max_per_video
         if len(slots) > cap:
             slots = [slots[round(i * (len(slots) - 1) / max(1, cap - 1))] for i in range(cap)] if cap > 1 else slots[:1]

@@ -47,6 +47,7 @@ class FakeTools:
         self.storage, self.tasks, self.calls = storage, {}, []
         self.fail: dict[str, dict] = {}
         self.transcript: dict = {"text": "", "words": []}
+        self.overflow: dict[int, list[dict]] = {}  # chapter number → what the renderer reports as overflowing
         self.tokens: set[str | None] = set()
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -72,6 +73,9 @@ class FakeTools:
             return {"file": inp["output_file"], "duration_sec": 1, "frames": 30}
         if cap == "tools.render.still":
             self.storage.path(inp["output_file"], create_parent=True).write_bytes(b"jpg")
+            if inp.get("measure"):
+                chapter = int(inp["output_file"].rsplit("-probe-", 1)[1].split(".")[0])
+                return {"file": inp["output_file"], "overflow": self.overflow.get(chapter, [])}
             return {"file": inp["output_file"]}
         if cap == "tools.media.inspect":
             for i in (1, 2):

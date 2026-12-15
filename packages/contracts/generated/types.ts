@@ -299,6 +299,7 @@ export interface VideoSpec {
         ChapterSpec,
         ChapterSpec
       ];
+  audio?: AudioPlan | null;
 }
 export interface ChapterSpec {
   label: string;
@@ -687,6 +688,27 @@ export interface HeroCard {
   footnote?: string | null;
 }
 /**
+ * The director's choices for the sound bed; whatever it leaves empty follows the format's rules.
+ */
+export interface AudioPlan {
+  bgmMood?: string | null;
+  sfxChapters?:
+    | []
+    | [number]
+    | [number, number]
+    | [number, number, number]
+    | [number, number, number, number]
+    | [number, number, number, number, number]
+    | [number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number, number, number, number, number, number]
+    | null;
+}
+/**
  * What the spec-writing LLM returns: one visual choice per chapter.
  */
 export interface Agent02Output {
@@ -781,6 +803,7 @@ export interface ExplainerProps {
   bgmVolume?: number;
   bgmDuck?: number;
   bgmFadeSec?: number;
+  measure?: boolean;
   sfx?: RenderSfx[];
   mediaBase?: string;
   format?: RenderFormat | null;
@@ -3364,9 +3387,16 @@ export interface RenderStillInput {
   props: ExplainerProps;
   output_file: string;
   frame?: number;
+  measure?: boolean;
 }
 export interface RenderStillOutput {
   file: string;
+  overflow?: OverflowItem[];
+}
+export interface OverflowItem {
+  text: string;
+  kind: "clipped-x" | "clipped-y" | "off-canvas";
+  detail?: string;
 }
 /**
  * Probe a video, sample frames and optionally extract mono 16 kHz audio for transcription.

@@ -17,6 +17,7 @@ const renderStillInput = z.object({
   props,
   output_file: z.string().min(1),
   frame: z.number().int().min(0).default(0),
+  measure: z.boolean().default(false),
 });
 const inspectInput = z.object({
   file: z.string().min(1),
@@ -36,7 +37,7 @@ export function capabilities(deps: { storage: Storage; files: FileServer }): Map
     },
     {
       name: "tools.render.still",
-      description: "Render one frame of an Explainer composition to a JPEG.",
+      description: "Render one frame of an Explainer composition to a JPEG; with measure, also report text that overflows its box.",
       maxConcurrency: config.maxParallelRenders,
       input: renderStillInput,
       handler: (ctx, input) => renderStill(ctx, input, deps),

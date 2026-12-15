@@ -35,7 +35,7 @@ export const SceneView: React.FC<{
   });
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.cream }}>
+    <AbsoluteFill style={{ backgroundColor: C.cream }} data-st-scene="">
       <GridBackground />
       <CornerBrackets />
 

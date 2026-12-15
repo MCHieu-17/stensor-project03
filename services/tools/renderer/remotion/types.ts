@@ -5,7 +5,8 @@ export type { RenderChapter, RenderSegment, WordTiming } from "../../../../packa
 export type Scene = RenderChapter["scene"];
 
 /** What the composition receives: the wire props with the renderer's defaults applied. */
-export type ExplainerProps = Omit<WireProps, "bgmVolume" | "bgmDuck" | "bgmFadeSec" | "sfx" | "mediaBase" | "format"> & {
+export type ExplainerProps = Omit<WireProps, "bgmVolume" | "bgmDuck" | "bgmFadeSec" | "sfx" | "measure" | "mediaBase" | "format"> & {
+  measure?: boolean;
   bgmVolume: number;
   bgmDuck?: number;
   bgmFadeSec?: number;

@@ -55,6 +55,30 @@ test("renders a fixture to mp4 + still, then inspects it", { skip: !run, timeout
   }
 });
 
+test("measure reports text that overflows its box, and nothing for a fitting scene", { skip: !run, timeout: 600_000 }, async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "render-measure-"));
+  const storage = new Storage(root);
+  const files = await startFileServer(storage, path.resolve("assets/fonts"));
+  const ctx = (): TaskContext => ({ taskId: "m", storage, signal: new AbortController().signal, progress: () => {} });
+  try {
+    const props = await writeFixture(root);
+    const frame = 40;
+    const fits = (await renderStill(ctx(), { props, output_file: "out/fits.jpg", frame, measure: true }, { storage, files })) as any;
+    assert.deepEqual(fits.overflow, []);
+
+    const broken = structuredClone(props) as any;
+    broken.chapters[0].scene = { layout: "definitionCard", icon: "globe", term: "SIÊUCỰCKỲDÀIKHÔNGNGẮTDÒNGĐƯỢCĐÂUNHÉ", subtitle: "x" };
+    const out = (await renderStill(ctx(), { props: broken, output_file: "out/long.jpg", frame, measure: true }, { storage, files })) as any;
+    assert.ok(out.overflow.length > 0, "an unbreakable long term must be reported");
+    assert.ok(out.overflow.some((o: any) => o.text.includes("SIÊUCỰC")));
+
+    const plain = (await renderStill(ctx(), { props, output_file: "out/plain.jpg", frame }, { storage, files })) as any;
+    assert.deepEqual(plain.overflow, []); // without the flag nothing is measured
+  } finally {
+    await files.close();
+  }
+});
+
 test("cancelling aborts a render", { skip: !run, timeout: 600_000 }, async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "render-cancel-"));
   const storage = new Storage(root);
