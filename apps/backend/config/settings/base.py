@@ -31,6 +31,15 @@ DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = [
     h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,backend").split(",") if h
 ]
+# The browser talks to Next.js (:3000), which proxies /api/* to Django with Host=backend:8000,
+# so Django's same-origin check can never match: list the web origins explicitly.
+CSRF_TRUSTED_ORIGINS = [
+    o
+    for o in os.environ.get(
+        "DJANGO_CSRF_TRUSTED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
+    ).split(",")
+    if o
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",

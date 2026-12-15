@@ -33,6 +33,27 @@ def test_login_logout_me(client, user):
     assert client.get("/api/v1/auth/me").status_code == 200
 
 
+@pytest.mark.parametrize(
+    ("origin", "csrf_ok"),
+    [("http://127.0.0.1:3000", True), ("http://localhost:3000", True), ("http://evil.test", False)],
+)
+def test_csrf_accepts_the_web_origin_behind_the_next_proxy(user, origin, csrf_ok):
+    """Next.js proxies /api/* with Host=backend:8000, so only CSRF_TRUSTED_ORIGINS can match."""
+    from django.test import Client
+
+    client = Client(enforce_csrf_checks=True, HTTP_HOST="backend:8000")
+    client.force_login(user)
+    token = client.get("/api/v1/auth/csrf").cookies["csrftoken"].value
+    res = client.post(
+        "/api/v1/marketing/projects",
+        {},
+        content_type="application/json",
+        HTTP_X_CSRFTOKEN=token,
+        HTTP_ORIGIN=origin,
+    )
+    assert ("CSRF" not in res.content.decode()) is csrf_ok
+
+
 def test_media_range_and_path_safety(api, storage_root):
     video = storage_root / "projects" / "p1" / "renders"
     video.mkdir(parents=True)
