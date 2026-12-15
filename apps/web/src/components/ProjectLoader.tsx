@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { VoiceSnapshot } from "@contracts/types";
+import { EmptyState } from "@/components/app/EmptyState";
 import { ProjectView } from "@/components/ProjectView";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api, ApiError, MARKETING } from "@/lib/api";
 import type { Project } from "@/lib/types";
 
@@ -31,15 +33,19 @@ export function ProjectLoader({ id }: { id: string }) {
 
   if (error) {
     return (
-      <div className="card empty">
-        {error} <Link href="/">Về danh sách dự án</Link>
-      </div>
+      <EmptyState title={error}>
+        <Link href="/" className="font-semibold text-primary underline underline-offset-4">
+          Về danh sách dự án
+        </Link>
+      </EmptyState>
     );
   }
   if (!state) {
     return (
-      <div className="card card-pad running">
-        <span className="spinner" /> Đang tải dự án…
+      <div className="grid gap-3" aria-busy="true" aria-label="Đang tải dự án">
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-6 w-full" />
+        <Skeleton className="h-48 w-full" />
       </div>
     );
   }
