@@ -140,3 +140,25 @@ ILLUSTRATION_DOC: dict[str, str] = {
     "play": "nút phát video", "spark": "tia sáng / ý tưởng", "world-grid": "lưới thế giới",
     "cube": "khối 3D", "graph": "biểu đồ tăng trưởng",
 }  # fmt: skip
+
+
+# How a chapter is staged: shots, cues, camera. Both the text and the example are checked by tests against the contracts.
+STAGING_DOC = """CÁCH DỰNG MỘT CHƯƠNG NHIỀU SHOT
+- scene của chương = shot 1 (bắt đầu ngay khi chương bắt đầu). Các shot sau nằm trong "shots", thứ tự theo lời đọc.
+- Mỗi shot sau bắt đầu ở "fromSentence" (số câu, đếm từ 0; shot sau shot đầu bắt đầu từ câu 1)
+  HOẶC "fromPhrase" (một cụm đúng từng chữ trong caption, khi câu quá dài và muốn đổi hình giữa câu). Đúng MỘT trong hai.
+- "motion" của chương = cách shot 1 chuyển động; mỗi shot sau mang enter, camera, transition, cues ngay trong nó.
+- Cue chỉ nhận cụm CHÉP ĐÚNG từ caption; hệ thống tự tính thời điểm giọng đọc tới cụm đó.
+- Gọi timeline(chương) để xem câu nào bắt đầu ở giây nào, shot nào dài bao nhiêu và đoạn nào còn đứng yên, rồi mới đặt shot.
+- Hình sau phải KHÁC hình trước (khác layout hoặc khác nội dung); mỗi hình chỉ một ý."""
+
+STAGING_EXAMPLE: dict[str, Any] = {
+    "motion": {"enter": "slideUp", "camera": "push", "cues": [{"phrase": "867 tham số", "effect": "punch"}]},
+    "shots": [
+        {"fromSentence": 1, "transition": "slide", "camera": "panLeft",
+         "scene": {"layout": "kineticText", "lines": ["không cần", "huấn luyện"], "accent": 0},
+         "cues": [{"phrase": "không cần", "effect": "shake"}]},
+        {"fromPhrase": "xe vượt qua", "transition": "fade",
+         "scene": {"layout": "statHero", "value": "867", "unit": "tham số", "label": "đủ để lái xe"}},
+    ],
+}  # fmt: skip

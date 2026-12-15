@@ -97,7 +97,7 @@ export async function renderVideo(
 
 export async function renderStill(
   ctx: TaskContext,
-  input: { props: unknown; output_file: string; frame: number; measure?: boolean },
+  input: { props: unknown; output_file: string; frame: number; measure?: boolean; scale?: number },
   { storage, files }: Deps,
 ): Promise<Json> {
   const props = { ...resolveProps(input.props as WireProps, files.base), measure: Boolean(input.measure) };
@@ -119,6 +119,7 @@ export async function renderStill(
     inputProps: props,
     imageFormat: "jpeg",
     jpegQuality: 90,
+    scale: input.scale ?? 1,
     logLevel: "warn",
     timeoutInMilliseconds: 120_000,
     chromiumOptions: CHROMIUM,

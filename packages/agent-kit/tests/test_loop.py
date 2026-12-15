@@ -175,3 +175,41 @@ async def test_a_model_that_only_looks_things_up_is_stopped():
     llm, _ = scripted(*({"tool": "doc", "args": {"ch": 1, "text": t}} for t in "abcdefgh"))
     out = await make_loop(llm, tools, max_steps=12).run()
     assert not out.finished and "tra cứu" in out.reason and out.steps < 12
+
+
+async def test_an_image_result_is_shown_to_the_model_on_the_next_step():
+    async def look(_):
+        return ToolResult(True, "đây là ảnh", image=b"\xff\xd8jpeg")
+
+    async def finish(_):
+        return ToolResult(True, "xong", done=True)
+
+    llm, seen = scripted({"tool": "look", "args": {}}, {"tool": "finish", "args": {}})
+    out = await make_loop(llm, [Tool("look", "xem", NoArgs, look), Tool("finish", "kết thúc", NoArgs, finish)]).run()
+    assert out.finished
+    parts = seen[1][-1]["content"]
+    assert isinstance(parts, list) and parts[0]["type"] == "text" and "đây là ảnh" in parts[0]["text"]
+    assert parts[1]["type"] == "image_url" and parts[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
+    assert isinstance(seen[0][-1]["content"], str)  # no image before there is one
+
+
+async def test_a_model_that_cannot_see_gets_text_only_from_then_on():
+    calls: list[object] = []
+
+    async def chat(messages, temperature, max_tokens):
+        content = messages[-1]["content"]
+        calls.append(content)
+        if isinstance(content, list):
+            raise RuntimeError("400 Bad Request: image input is not supported by this model")
+        return json.dumps({"tool": "look" if len(calls) == 1 else "finish", "args": {}}), None
+
+    async def look(_):
+        return ToolResult(True, "ảnh", image=b"x")
+
+    async def finish(_):
+        return ToolResult(True, "xong", done=True)
+
+    loop = make_loop(LLMClient(chat=chat), [Tool("look", "xem", NoArgs, look), Tool("finish", "kết thúc", NoArgs, finish)])
+    out = await loop.run()
+    assert out.finished and loop.vision is False
+    assert [isinstance(c, list) for c in calls] == [False, True, False]  # the refused image step was asked again as text

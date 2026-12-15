@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 
-from marketing_producer.spec.catalog import ILLUSTRATION_DOC, LAYOUT_CATALOG
+from marketing_producer.spec.catalog import ILLUSTRATION_DOC, LAYOUT_CATALOG, STAGING_EXAMPLE
 from pydantic import TypeAdapter
 from stensor_contracts.marketing.video import (
     ILLUSTRATION_NAMES,
@@ -10,6 +10,8 @@ from stensor_contracts.marketing.video import (
     VISUAL_KIND_HELP,
     VISUAL_KINDS,
     Scene,
+    Shot,
+    ShotMotion,
 )
 
 RENDERER = Path(__file__).resolve().parents[5] / "services/tools/renderer/remotion/blocks/layouts.tsx"
@@ -35,3 +37,9 @@ def test_every_visual_kind_has_help_and_known_layouts():
 def test_the_renderer_draws_every_layout():
     cases = set(re.findall(r'case "(\w+)":', RENDERER.read_text("utf-8")))
     assert set(SCENE_LAYOUTS) <= cases
+
+
+def test_the_staging_example_is_valid():
+    ShotMotion.model_validate(STAGING_EXAMPLE["motion"])
+    shots = [Shot.model_validate(s) for s in STAGING_EXAMPLE["shots"]]
+    assert [s.from_sentence for s in shots] == [1, None] and shots[1].from_phrase

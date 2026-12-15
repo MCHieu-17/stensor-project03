@@ -36,7 +36,7 @@ class ProducerSettings(BaseSettings):
     # The director picks scenes with tools, step by step (about 10–20 model calls). "off" goes back to
     # one call that returns every chapter at once: cheaper, less careful.
     director: str = "on"  # on | off
-    director_steps_per_chapter: int = 3  # model calls allowed per chapter (plus 8 spare)
+    director_steps_per_chapter: int = 5  # model calls allowed per chapter (plus 10 spare): scene, shots, motion, a look
 
 
 @lru_cache

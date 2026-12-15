@@ -74,7 +74,9 @@ class FakeTools:
         if cap == "tools.render.still":
             self.storage.path(inp["output_file"], create_parent=True).write_bytes(b"jpg")
             if inp.get("measure"):
-                chapter = int(inp["output_file"].rsplit("-probe-", 1)[1].split(".")[0])
+                chapter = int(inp["output_file"].rsplit("-probe-", 1)[1].split("-")[0].split(".")[0])
+                if inp.get("scale", 1) < 1:
+                    self.storage.path(inp["output_file"], create_parent=True).write_bytes(b"\xff\xd8jpg")
                 return {"file": inp["output_file"], "overflow": self.overflow.get(chapter, [])}
             return {"file": inp["output_file"]}
         if cap == "tools.media.inspect":

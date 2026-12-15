@@ -91,18 +91,22 @@ def _digits(text: str) -> set[str]:
 
 
 def lint_figures(chapters: list[ChapterSpec], first_number: int = 1) -> list[str]:
-    """A number on a card must be one the narration says: the card never invents a figure."""
+    """A number on a card must be one the narration says: the card never invents a figure (in any shot)."""
     errors: list[str] = []
     for i, chapter in enumerate(chapters, first_number):
-        scene = chapter.scene.model_dump()
         said = _digits(chapter.narration)
-        shown = [str(scene.get(f, "")) for f in FIGURE_FIELDS.get(scene["layout"], ())]
-        if scene["layout"] == "timeline":
-            shown += [str(item.get("year", "")) for item in scene.get("items", [])]
-        for text in shown:
-            for digits in _digits(text) - said:
-                errors.append(
-                    f"Chương {i}: số {digits} trên card không có trong lời thoại chương này "
-                    "(card chỉ được dùng số mà lời thoại nói)."
-                )
+        for k, shot_scene in enumerate([chapter.scene, *[s.scene for s in chapter.shots]], 1):
+            scene = shot_scene.model_dump()
+            shown = [str(scene.get(f, "")) for f in FIGURE_FIELDS.get(scene["layout"], ())]
+            if scene["layout"] == "timeline":
+                shown += [str(item.get("year", "")) for item in scene.get("items", [])]
+            if scene["layout"] == "barChart":
+                shown += [str(b.get("display") or f"{b.get('value', 0):g}") for b in scene.get("bars", [])]
+            where = f"Chương {i}" + (f" shot {k}" if k > 1 else "")
+            for text in shown:
+                for digits in _digits(text) - said:
+                    errors.append(
+                        f"{where}: số {digits} trên card không có trong lời thoại chương này "
+                        "(card chỉ được dùng số mà lời thoại nói)."
+                    )
     return errors

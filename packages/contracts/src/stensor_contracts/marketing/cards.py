@@ -11,6 +11,15 @@ here and cannot be switched off by a profile.
 from __future__ import annotations
 
 from .format import FormatProfile
+from .motion import (
+    CAMERA_HELP,
+    ELEMENT_ENTERS,
+    EMPHASIS_HELP,
+    ENTER_HELP,
+    SCENE_CUES,
+    SCENE_ENTERS,
+    TRANSITION_HELP,
+)
 
 # Profile rules that merely restate an invariant are not printed a second time.
 _INVARIANT_MARKERS = ("câu hoàn chỉnh", "ba chấm", "markdown", "emoji", "bullet", "bằng chữ")
@@ -110,6 +119,46 @@ def motion_card(profile: FormatProfile) -> str:
 """
 
 
+def audio_card(profile: FormatProfile) -> str:
+    """What the director may do with sound, from the format's own audio rules."""
+    a = profile.audio
+    bgm = (
+        f"nhạc nền mood {', '.join(a.bgm.moods)} (hệ thống tự hạ âm lượng khi có lời)" if a.bgm.enabled else "KHÔNG dùng nhạc nền"
+    )
+    sfx = (
+        f"hiệu ứng chuyển cảnh loại {', '.join(a.sfx.kinds)}, tối đa {a.sfx.max_per_video} lần mỗi video, chỉ ở chỗ chuyển chương cần nhấn"
+        if a.sfx.enabled and a.sfx.max_per_video
+        else "KHÔNG dùng hiệu ứng âm thanh"
+    )
+    return f"ÂM THANH\n- {bgm}.\n- {sfx}.\n"
+
+
+def motion_doc(profile: FormatProfile) -> str:
+    """The effects THIS format allows, each with what it does, and where each kind may be used."""
+    m = profile.motion
+
+    def lines(names: list[str], helps: dict[str, str]) -> str:
+        return "\n".join(f"  - {n}: {helps[n]}" for n in names)
+
+    scene_enter = [n for n in m.enter if n in SCENE_ENTERS]
+    element_enter = [n for n in m.enter if n in ELEMENT_ENTERS]
+    cues = [n for n in m.emphasis if n in SCENE_CUES]
+    on_element = [n for n in m.emphasis if n not in SCENE_CUES]
+    parts = [
+        "HIỆU ỨNG ĐƯỢC DÙNG (chỉ những tên này; tên khác bị từ chối)",
+        "enter của một shot (cả cảnh hiện ra):\n" + lines(scene_enter, ENTER_HELP),
+        "camera của một shot (trôi nền suốt shot):\n" + lines(m.camera, CAMERA_HELP),
+        "transition của một shot (cách shot này thay shot trước):\n" + lines(m.transitions, TRANSITION_HELP),
+        'cues của một shot, mỗi cue = {"phrase": cụm từ trong caption, "effect": ...}; nổ đúng lúc giọng đọc tới cụm đó:\n'
+        + lines(cues, EMPHASIS_HELP),
+    ]
+    if element_enter:
+        parts.append("enter riêng của từng phần tử trong canvas/kineticText:\n" + lines(element_enter, ENTER_HELP))
+    if on_element:
+        parts.append("emphasis riêng của phần tử canvas (không dùng cho cue):\n" + lines(on_element, EMPHASIS_HELP))
+    return "\n".join(parts)
+
+
 def director_card(profile: FormatProfile) -> str:
     """Everything Agent 02 (the motion designer) needs: visual rhythm, brief, motion rules, beat goals."""
     policy = profile.visual.layout_policy
@@ -133,6 +182,7 @@ NHỊP LAYOUT (luật cứng, hệ thống sẽ kiểm tra)
 Với cảnh nhiều shot, luật này áp dụng cho shot ĐẦU của mỗi chương.
 
 {motion_card(profile)}
+{audio_card(profile)}
 THƯ VIỆN NHỊP (mỗi chương có thể ghi nhịp nó dùng; chỉ để hiểu ý đồ)
 {beats}
 """

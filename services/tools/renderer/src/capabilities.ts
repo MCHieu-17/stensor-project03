@@ -14,6 +14,7 @@ const renderVideoInput = z.object({
   concurrency: z.number().int().min(1).max(32).nullish(),
 });
 const renderStillInput = z.object({
+  scale: z.number().min(0.2).max(1).optional(), // a smaller picture for a model to look at
   props,
   output_file: z.string().min(1),
   frame: z.number().int().min(0).default(0),

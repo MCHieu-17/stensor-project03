@@ -13,8 +13,10 @@ into results the model can react to. Cancellation and ``AgentTaskError`` pass st
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
+import re
 import types
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -32,6 +34,7 @@ MAX_INVALID_STREAK = 3
 MAX_READS_IN_A_ROW = 3  # lookups without a single write in between
 MAX_REFUSED_READS = 3  # refused lookups in a row: the model will not act
 LOG_LINES = 6
+VISION_REJECTION = re.compile(r"image|vision|multimodal|content part|unsupported|invalid content", re.I)
 
 
 class Action(BaseModel):
@@ -45,6 +48,7 @@ class ToolResult:
     data: Any = None
     done: bool = False  # the loop ends after this result
     note: str = ""  # one line for the step log
+    image: bytes | None = None  # a JPEG the model should LOOK at next step (dropped for models that cannot see)
 
 
 @dataclass
@@ -124,6 +128,7 @@ class ToolLoop:
         self.max_steps, self.temperature, self.max_tokens = max_steps, temperature, max_tokens
         self.max_reads = max_reads_in_a_row
         self.check_cancelled, self.on_step = check_cancelled, on_step
+        self.vision = True  # turned off for good the first time the provider refuses an image
 
     @staticmethod
     def _read_key(action: Action) -> str:
@@ -143,7 +148,7 @@ class ToolLoop:
             return ToolResult(False, f"Đã {reads_in_row} lượt tra cứu liên tiếp mà chưa ghi gì. Dùng ngay một công cụ ghi ({names}).")
         return None
 
-    def _user(self, last: tuple[str, ToolResult] | None, log_lines: list[str]) -> str:
+    def _user(self, last: tuple[str, ToolResult] | None, log_lines: list[str]) -> str | list[dict[str, Any]]:
         parts = [self.brief, f"TRẠNG THÁI HIỆN TẠI\n{self.state()}"]
         if log_lines:
             parts.append("CÁC BƯỚC GẦN ĐÂY\n" + "\n".join(log_lines[-LOG_LINES:]))
@@ -151,7 +156,34 @@ class ToolLoop:
             tool, result = last
             parts.append(f"KẾT QUẢ CỦA {tool} ({'ổn' if result.ok else 'LỖI'}):\n{_short(result.data)}")
         parts.append('Hãy chọn công cụ cho bước tiếp theo. Trả về JSON {"tool": ..., "args": {...}}.')
-        return "\n\n".join(parts)
+        text = "\n\n".join(parts)
+        if last and last[1].image and self.vision:
+            url = "data:image/jpeg;base64," + base64.b64encode(last[1].image).decode()
+            return [{"type": "text", "text": text}, {"type": "image_url", "image_url": {"url": url}}]
+        return text
+
+    async def _ask(self, step: int, user: str | list[dict[str, Any]]) -> Action:
+        """One model call. An image the provider refuses is dropped for good and the step is asked again as text."""
+        try:
+            return await self._complete(step, user)
+        except (TaskCancelled, AgentTaskError):
+            raise
+        except Exception as exc:  # the provider's own error types are not ours to import here
+            if not isinstance(user, list) or not VISION_REJECTION.search(str(exc)):
+                raise
+            log.warning("model không nhận ảnh, bỏ ảnh từ đây: %s", str(exc)[:160])
+            self.vision = False
+            return await self._complete(step, user[0]["text"])
+
+    async def _complete(self, step: int, user: str | list[dict[str, Any]]) -> Action:
+        return await self.llm.complete_json(
+            label=f"{self.label}-s{step:02d}",
+            system=self.system,
+            user=user,
+            schema=Action,
+            temperature=self.temperature,
+            max_tokens=self.max_tokens,
+        )
 
     async def run(self) -> LoopOutcome:
         trace: list[dict[str, Any]] = []
@@ -166,14 +198,7 @@ class ToolLoop:
             if self.check_cancelled:
                 self.check_cancelled()
             try:
-                action = await self.llm.complete_json(
-                    label=f"{self.label}-s{step:02d}",
-                    system=self.system,
-                    user=self._user(last, log_lines),
-                    schema=Action,
-                    temperature=self.temperature,
-                    max_tokens=self.max_tokens,
-                )
+                action = await self._ask(step, self._user(last, log_lines))
             except LLMError as exc:
                 invalid += 1
                 log.warning("bước %d: model không trả action hợp lệ: %s", step, str(exc)[:200])

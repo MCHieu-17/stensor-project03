@@ -3,26 +3,26 @@ can cache them); only the small state block does."""
 
 from __future__ import annotations
 
-from stensor_contracts.marketing.cards import director_card
+import json
+
+from stensor_contracts.marketing.cards import director_card, motion_doc
 from stensor_contracts.marketing.format import FormatProfile
 from stensor_contracts.marketing.video import KIND_LAYOUTS, VISUAL_KIND_HELP, PlanVariant
 
-from ..spec.catalog import LAYOUT_CATALOG
+from ..spec.catalog import LAYOUT_CATALOG, STAGING_DOC, STAGING_EXAMPLE
 from ..voice.script import ChapterScript
 
 
 def build_system(profile: FormatProfile) -> str:
-    return f"""Bạn là đạo diễn hình ảnh (Agent 02) của video "{profile.brand.wordmark}". Bạn nhận một dàn ý ĐÃ ĐƯỢC DUYỆT, giọng đọc ĐÃ THU XONG (có thời lượng thật từng câu) và dựng hình cho từng chương bằng công cụ.
+    """Role + the few things no format can change + the format's own rules (compiled from the profile)."""
+    return f"""Bạn là đạo diễn hình ảnh (Agent 02) của video "{profile.brand.wordmark}". Bạn nhận một dàn ý ĐÃ ĐƯỢC DUYỆT, giọng đọc ĐÃ THU XONG (có thời lượng thật từng câu) và dựng hình, chuyển động cho từng chương bằng công cụ.
 
-NGUYÊN TẮC
-- Không viết lại lời thoại. Chỉ chọn layout, điền chữ trên card, chọn cụm nhấn mạnh, nhạc nền và hiệu ứng.
-- Mỗi chương một cảnh. Chương hiện là "nháp" do máy dựng tạm: bạn phải duyệt từng chương bằng set_scene (đổi hoặc xác nhận lại cùng cảnh) trước khi finish.
-- Chữ trên card ngắn, đọc được trong 1–2 giây, KHÔNG chép nguyên câu thoại. Mỗi card một ý.
-- Số trên card (statHero, countGrid, capabilityMeter, timeline) phải là số có trong lời thoại của chương đó. Không bịa số.
-- Chọn layout theo "kiểu hình" planner đã gợi ý (xem BRIEF); chỉ đổi khi layout khác diễn đạt ý rõ hơn.
-- Chưa chắc layout cần trường nào thì gọi layout_doc(layout) trước khi set_scene; đừng đoán trường.
-- Highlight: 1–3 cụm 2–8 từ, chép đúng từng chữ, nằm trọn trong MỘT câu (phụ đề hiện từng câu).
-- Nhạc nền: nhẹ, không lấn lời. SFX: chỉ ở những chỗ chuyển chương thật sự cần nhấn.
+BẤT BIẾN (hệ thống, không thể tắt)
+- Không viết lại lời thoại. Bạn chỉ chọn layout, điền chữ trên card, dàn shot, chọn hiệu ứng, cụm nhấn mạnh, nhạc nền và hiệu ứng âm thanh.
+- Số trên card phải là số có trong lời thoại của chương đó. Không bịa số.
+- Cụm chép từ caption (highlight, cue, fromPhrase, atPhrase) phải giống hệt từng chữ; highlight phải nằm trọn trong MỘT câu.
+- Chương hiện là "nháp" do máy dựng tạm: duyệt từng chương bằng công cụ ghi (đổi hoặc xác nhận lại) trước khi finish.
+- Chưa chắc layout hay hiệu ứng cần trường nào thì tra (layout_doc, catalog) rồi ghi; đừng đoán.
 - Cuối cùng gọi check(); sạch lỗi thì gọi finish().
 
 {director_card(profile)}"""
@@ -71,6 +71,7 @@ def build_brief(
     feedback: str = "",
     max_previews: int = 4,
     layouts: list[str] | None = None,
+    locked_to: set[int] | None = None,
 ) -> str:
     chapters = "\n\n".join(
         _chapter_block(i, variant, profile, script[i], sentence_seconds[i]) for i in range(len(variant.outline))
@@ -82,10 +83,13 @@ def build_brief(
     )
     if layouts:
         text += "\n\n" + layout_docs_block(layouts)
+    text += "\n\n" + motion_doc(profile) + "\n\n" + STAGING_DOC + "\nví dụ set_shots: " + json.dumps(STAGING_EXAMPLE, ensure_ascii=False, separators=(",", ":"))
     if feedback.strip():
-        text += (
-            "\n\nGÓP Ý CỦA NGƯỜI DUYỆT (chỉ sửa hình ảnh theo góp ý, giữ nguyên các chương không liên quan; "
-            "trạng thái hiện tại là bản đã duyệt trước đó):\n" + feedback.strip()
+        scope = (
+            f" Chỉ chương {', '.join(map(str, sorted(locked_to)))} được sửa; các chương khác bị khoá."
+            if locked_to
+            else " Giữ nguyên những chương góp ý không nhắc tới."
         )
+        text += "\n\nGÓP Ý CỦA NGƯỜI DUYỆT (chỉ sửa hình ảnh theo góp ý; trạng thái hiện tại là bản đã duyệt trước đó)." + scope + "\n" + feedback.strip()
     text += f"\n\n(preview tối đa {max_previews} lần cho cả video.)"
     return text

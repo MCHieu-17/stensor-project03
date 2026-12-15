@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Awaitable, Callable
 
 from stensor_agent_kit import AgentTaskError, TaskCancelled, TaskContext, ToolLoop
@@ -16,6 +17,7 @@ from ..spec.lint import lint_layout_policy, lint_spec
 from ..voice.script import ChapterScript
 from .brief import build_brief, build_system, suggested_layouts
 from .fallback import fallback_spec
+from .feedback import chapters_in
 from .session import Session
 from .tools import build_tools
 
@@ -52,9 +54,10 @@ async def direct(
     )  # fmt: skip
     if previous is not None and feedback.strip():
         session.directed = set(range(1, session.n + 1))  # already approved once: only the feedback changes it
+        session.editable = chapters_in(feedback, session.n)  # "sửa chương 3" locks the others
     layouts = suggested_layouts(variant, profile, [c.scene.layout for c in draft.chapters])
-    brief = build_brief(variant, profile, script, _durations(script, audio), feedback, MAX_PREVIEWS, layouts)
-    max_steps = max(24, len(variant.outline) * deps.settings.director_steps_per_chapter + 8)
+    brief = build_brief(variant, profile, script, _durations(script, audio), feedback, MAX_PREVIEWS, layouts, session.editable)
+    max_steps = max(24, len(variant.outline) * deps.settings.director_steps_per_chapter + 10)
 
     async def report(step: int, _action: object, _result: object) -> None:
         if on_step:
@@ -80,9 +83,31 @@ async def direct(
     except Exception:  # noqa: BLE001 - the video must not depend on the director finishing
         log.exception("đạo diễn lỗi, dùng bản dựng tạm")
 
+    return settle(session, variant, profile, script, audio)
+
+
+def settle(
+    session: Session, variant: PlanVariant, profile: FormatProfile, script: list[ChapterScript], audio: list[SceneAudio]
+) -> VideoSpec:
+    """The director's spec, made valid: a chapter whose staging breaks the format's motion rules is swapped for the
+    code-staged one (the rest of the director's work stays); a spec that is still broken becomes the whole draft."""
     spec = session.spec()
     policy = profile.visual.layout_policy
-    errors = lint_spec(spec, variant.outline, profile_chapter_chars_cap(profile), policy)
+    cap = profile_chapter_chars_cap(profile)
+    bad_motion = sorted({int(m.group(1)) for e in session.motion_lint() if (m := re.match(r"Chương (\d+)", e))})
+    if bad_motion:
+        safe = fallback_spec(variant, profile, script, audio)
+        log.warning("chương %s vi phạm luật chuyển động, dùng bản dựng tạm cho các chương đó", bad_motion)
+        chapters = list(spec.chapters)
+        for n in bad_motion:
+            if session.may_edit(n) is not None:
+                continue
+            mine, theirs = chapters[n - 1], safe.chapters[n - 1]
+            # keep the director's picture and words; only the staging around it comes from the code
+            restaged = mine.model_copy(update={"motion": theirs.motion, "shots": theirs.shots})
+            chapters[n - 1] = restaged if not session.motion_lint([n], restaged) else theirs
+        spec = spec.model_copy(update={"chapters": chapters})
+    errors = lint_spec(spec, variant.outline, cap, policy)
     rhythm = set(lint_layout_policy([c.scene.layout for c in spec.chapters], policy))
     broken = [e for e in errors if e not in rhythm]
     if errors and not broken:
@@ -92,7 +117,7 @@ async def direct(
         # a chapter itself is broken (or the director never got going): use the code-built draft
         log.warning("spec của đạo diễn còn lỗi, dùng bản tạm: %s", " ".join(errors))
         spec = fallback_spec(variant, profile, script, audio)
-        hard = lint_spec(spec, variant.outline, profile_chapter_chars_cap(profile))
+        hard = lint_spec(spec, variant.outline, cap)
         if hard:
             raise AgentTaskError("spec_invalid", f"Không dựng được spec: {' '.join(hard)}")
     return spec
