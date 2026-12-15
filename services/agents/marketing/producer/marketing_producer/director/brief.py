@@ -7,6 +7,7 @@ from stensor_contracts.marketing.cards import director_card
 from stensor_contracts.marketing.format import FormatProfile
 from stensor_contracts.marketing.video import KIND_LAYOUTS, VISUAL_KIND_HELP, PlanVariant
 
+from ..spec.catalog import LAYOUT_CATALOG
 from ..voice.script import ChapterScript
 
 
@@ -44,6 +45,24 @@ def _chapter_block(i: int, variant: PlanVariant, profile: FormatProfile, script:
     return "\n".join(lines)
 
 
+def suggested_layouts(variant: PlanVariant, profile: FormatProfile, extra: list[str] | None = None) -> list[str]:
+    """Layouts worth documenting up front: the ones the planner's visual kinds point at, plus the draft's."""
+    allowed = profile.visual.layout_policy.allowed
+    wanted: list[str] = list(extra or [])
+    for chapter in variant.outline:
+        wanted += KIND_LAYOUTS.get(chapter.visual_kind or "", ())
+    return [name for name in dict.fromkeys(wanted) if name in allowed]
+
+
+def layout_docs_block(names: list[str]) -> str:
+    """Fields of the likely layouts, in the static brief: the model does not have to look them up (and forget them)."""
+    docs = {d.layout: d for d in LAYOUT_CATALOG}
+    lines = [f"- {docs[n].layout}: {docs[n].when} | trường: {docs[n].fields}" for n in names if n in docs]
+    if not lines:
+        return ""
+    return "TÀI LIỆU CÁC LAYOUT GỢI Ý (đã đủ để dùng, chỉ gọi layout_doc cho layout KHÁC danh sách này)\n" + "\n".join(lines)
+
+
 def build_brief(
     variant: PlanVariant,
     profile: FormatProfile,
@@ -51,6 +70,7 @@ def build_brief(
     sentence_seconds: list[list[float]],
     feedback: str = "",
     max_previews: int = 4,
+    layouts: list[str] | None = None,
 ) -> str:
     chapters = "\n\n".join(
         _chapter_block(i, variant, profile, script[i], sentence_seconds[i]) for i in range(len(variant.outline))
@@ -60,6 +80,8 @@ def build_brief(
         f"BRIEF\nTên video: {variant.title}\nGóc tiếp cận: {variant.angle}\nHook: {variant.hook}\n"
         f"Tổng thời lượng lời đọc: {total:.0f}s ({len(variant.outline)} chương)\n\n{chapters}"
     )
+    if layouts:
+        text += "\n\n" + layout_docs_block(layouts)
     if feedback.strip():
         text += (
             "\n\nGÓP Ý CỦA NGƯỜI DUYỆT (chỉ sửa hình ảnh theo góp ý, giữ nguyên các chương không liên quan; "

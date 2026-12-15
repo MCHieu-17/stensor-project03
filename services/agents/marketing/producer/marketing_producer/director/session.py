@@ -17,6 +17,7 @@ from stensor_contracts.marketing.video import AudioPlan, ChapterSpec, PlanVarian
 
 from ..audio.library import Library
 from ..deps import Deps
+from ..spec.credit import credit_line
 from ..spec.lint import lint_spec
 from ..video.build import build_explainer_props
 from ..voice.script import ChapterScript
@@ -24,6 +25,7 @@ from ..voice.script import ChapterScript
 log = logging.getLogger("producer.director")
 
 MEASURE_PARALLEL = 3
+NOTEBOOK_MAX = 8
 SETTLE_FRAMES = 45  # entry animations are done by then, so the layout is what the viewer sees
 
 
@@ -56,6 +58,7 @@ class Session:
     version: int = 0
     previews_used: int = 0
     last_check: tuple[int, list[str]] | None = None
+    notebook: dict[str, str] = field(default_factory=dict)  # what the model looked up: shown every step so it is not forgotten
     _measured: dict[int, tuple[str, list[Overflow] | None]] = field(default_factory=dict)
     _chapters: list[ChapterSpec] = field(default_factory=list)
 
@@ -113,12 +116,17 @@ class Session:
             f"sfx vào chương={plan.sfx_chapters if plan.sfx_chapters is not None else 'theo luật format'}"
         )
         lines.append(f"Preview còn {self.max_previews - self.previews_used}/{self.max_previews}")
+        if self.notebook:
+            lines.append("SỔ TAY (tài liệu bạn đã tra, không cần tra lại):")
+            lines += [f"- {text}" for text in list(self.notebook.values())[-NOTEBOOK_MAX:]]
         return "\n".join(lines)
 
     # ---- measuring text fit in the real renderer ----------------------------------------
 
     def _props(self) -> Any:
-        return build_explainer_props(self.spec(), self.audio, self.profile, script=self.script)
+        return build_explainer_props(
+            self.spec(), self.audio, self.profile, script=self.script, credit=credit_line(self.variant, self.profile)
+        )
 
     def _fingerprint(self, i: int) -> str:
         c = self.chapter(i)

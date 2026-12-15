@@ -29,6 +29,8 @@ log = logging.getLogger("agent_kit.loop")
 
 MAX_RESULT_CHARS = 2400
 MAX_INVALID_STREAK = 3
+MAX_READS_IN_A_ROW = 3  # lookups without a single write in between
+MAX_REFUSED_READS = 3  # refused lookups in a row: the model will not act
 LOG_LINES = 6
 
 
@@ -52,6 +54,7 @@ class Tool:
     args: type[BaseModel]
     run: Callable[[Any], Awaitable[ToolResult]]
     max_calls: int | None = None
+    read_only: bool = False  # only looks things up: the loop stops the model from reading in circles
 
 
 @dataclass
@@ -111,6 +114,7 @@ class ToolLoop:
         max_steps: int = 24,
         temperature: float = 0.4,
         max_tokens: int = 2500,
+        max_reads_in_a_row: int = MAX_READS_IN_A_ROW,
         check_cancelled: Callable[[], None] | None = None,
         on_step: Callable[[int, Action, ToolResult], Awaitable[None]] | None = None,
     ) -> None:
@@ -118,7 +122,26 @@ class ToolLoop:
         self.system = f"{system}\n\n{PROTOCOL}\n\nCÔNG CỤ\n{describe_tools(tools)}"
         self.brief, self.state = brief, state
         self.max_steps, self.temperature, self.max_tokens = max_steps, temperature, max_tokens
+        self.max_reads = max_reads_in_a_row
         self.check_cancelled, self.on_step = check_cancelled, on_step
+
+    @staticmethod
+    def _read_key(action: Action) -> str:
+        return f"{action.tool}:{json.dumps(action.args, sort_keys=True, ensure_ascii=False, default=str)}"
+
+    def _refuse_read(
+        self, tool: Tool, action: Action, step: int, seen: dict[str, int], reads_in_row: int
+    ) -> ToolResult | None:
+        """Lookups are free of side effects, so a model that keeps asking is stuck: tell it to act instead."""
+        if not tool.read_only:
+            return None
+        earlier = seen.get(self._read_key(action))
+        if earlier is not None:
+            return ToolResult(False, f"Bạn đã gọi y hệt ở bước {earlier}; nội dung nằm trong SỔ TAY hoặc trạng thái ở trên. Hãy ghi kết quả bằng công cụ ghi (set_*), đừng tra cứu lại.")
+        if reads_in_row >= self.max_reads:
+            names = ", ".join(t.name for t in self.tools.values() if not t.read_only and t.name != "finish") or "công cụ ghi"
+            return ToolResult(False, f"Đã {reads_in_row} lượt tra cứu liên tiếp mà chưa ghi gì. Dùng ngay một công cụ ghi ({names}).")
+        return None
 
     def _user(self, last: tuple[str, ToolResult] | None, log_lines: list[str]) -> str:
         parts = [self.brief, f"TRẠNG THÁI HIỆN TẠI\n{self.state()}"]
@@ -136,6 +159,8 @@ class ToolLoop:
         calls: dict[str, int] = {}
         last: tuple[str, ToolResult] | None = None
         invalid = 0
+        reads_in_row = refused_reads = 0
+        seen_reads: dict[str, int] = {}
 
         for step in range(1, self.max_steps + 1):
             if self.check_cancelled:
@@ -164,8 +189,17 @@ class ToolLoop:
                 result = ToolResult(False, f"Không có công cụ '{action.tool}'. Công cụ có: {', '.join(self.tools)}.")
             elif tool.max_calls is not None and calls.get(tool.name, 0) >= tool.max_calls:
                 result = ToolResult(False, f"Đã hết lượt dùng {tool.name} ({tool.max_calls} lần).")
+            elif (refusal := self._refuse_read(tool, action, step, seen_reads, reads_in_row)) is not None:
+                result = refusal
+                refused_reads += 1
             else:
                 calls[tool.name] = calls.get(tool.name, 0) + 1
+                refused_reads = 0
+                if tool.read_only:
+                    seen_reads[self._read_key(action)] = step
+                    reads_in_row += 1
+                else:
+                    reads_in_row = 0
                 try:
                     args = tool.args.model_validate(action.args)
                     result = await tool.run(args)
@@ -188,5 +222,7 @@ class ToolLoop:
                 return LoopOutcome(True, step, "xong", trace)
             if invalid >= MAX_INVALID_STREAK:
                 return LoopOutcome(False, step, "model liên tục gọi công cụ sai", trace)
+            if refused_reads >= MAX_REFUSED_READS:
+                return LoopOutcome(False, step, "model cứ tra cứu mà không chịu ghi kết quả", trace)
 
         return LoopOutcome(False, self.max_steps, f"hết {self.max_steps} bước mà chưa kết thúc", trace)

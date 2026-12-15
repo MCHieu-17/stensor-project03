@@ -101,6 +101,8 @@ class PlanVariant(CamelModel):
     why_it_works: bounded(600, 10)
     est_duration_sec: int = Field(ge=1, le=600)
     outline: list[ChapterOutline] = Field(min_length=4, max_length=12)
+    # Publishers of every fact the plan cites (derived by code): the video-wide credit line.
+    sources: list[bounded(64, 1)] = Field(default_factory=list, max_length=8)
 
 
 class PlanBundle(CamelModel):

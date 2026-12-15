@@ -31,7 +31,8 @@ _ICONS: tuple[tuple[str, str], ...] = (
     ("video", "play"), ("thế giới", "globe"), ("hội thoại", "chat"), ("tăng", "graph"),
 )  # fmt: skip
 _FIGURE = re.compile(r"\d[\d.,]*\d|\d")
-_FALLBACK_ORDER = ("heroCard", "definitionCard", "bulletIcons")
+_FALLBACK_ORDER = ("heroCard", "definitionCard", "bulletIcons", "promptWorld")
+_ENDING_ONLY = ("ctaCard", "quizCards")  # a call to action in the middle of the video reads as a mistake
 
 
 def clip(text: str, limit: int) -> str:
@@ -52,37 +53,66 @@ def figures(text: str) -> list[str]:
     return [m.group(0).strip(".,") for m in _FIGURE.finditer(text)]
 
 
-def _first(sentences: list[str], limit: int) -> str:
-    return clip(sentences[0] if sentences else "", limit)
+_CLAUSE_SPLIT = re.compile(r"\s*[,;:—]\s*|\s+(?:và|nhưng|nên|vì|để)\s+")
+
+
+def clauses(sentences: list[str]) -> list[str]:
+    """Whole sentences first, then the clauses inside them: pieces that still read as a thought."""
+    out: list[str] = []
+    for s in sentences:
+        s = s.strip().rstrip(".!?")
+        out.append(s)
+        out += [c.strip() for c in _CLAUSE_SPLIT.split(s) if len(c.split()) >= 3]
+    return list(dict.fromkeys(out))
+
+
+def fit(sentences: list[str], limit: int) -> str | None:
+    """The longest sentence or clause that fits ``limit`` whole (never a cut-off one), or None."""
+    fitting = [c for c in clauses(sentences) if len(c) <= limit]
+    return max(fitting, key=len) if fitting else None
+
+
+def _title_for(chapter: ChapterOutline, text: str, limit: int) -> str:
+    """A card title that comes from what is SAID (a key phrase), not from the structural beat name."""
+    for phrase in default_highlights(text):
+        if 3 <= len(phrase) <= limit:
+            return phrase[:1].upper() + phrase[1:]
+    return clip(chapter.label, limit)
 
 
 def build_scene(layout: str, chapter: ChapterOutline, variant: PlanVariant, brand: str) -> dict | None:
     """Props for ``layout`` from the chapter's own words; None when the chapter has nothing to put there."""
     sentences = split_sentences(clean_narration(chapter.narration))
     text = " ".join(sentences)
-    label = clip(chapter.label, 30)
+    if not sentences:
+        return None
+    key = default_highlights(text)[0]
     if layout == "heroCard":
-        return {"layout": "heroCard", "title": clip(chapter.label.title() if chapter.label.isupper() else chapter.label, 44),
-                "subtitle": _first(sentences, 78), "illustration": icon_for(text, "cube")}  # fmt: skip
+        sub = fit(sentences, 78)
+        return {"layout": "heroCard", "title": _title_for(chapter, text, 44), "subtitle": sub or key,
+                "illustration": icon_for(text, "cube")}  # fmt: skip
     if layout == "hookAnalogy":
-        return {"layout": "hookAnalogy", "payoff": clip(chapter.label, 24), "illustration": icon_for(text, "ball-fall"),
-                "supportingText": _first(sentences, 60)}  # fmt: skip
+        return {"layout": "hookAnalogy", "payoff": clip(key, 24), "illustration": icon_for(text, "ball-fall"),
+                "supportingText": fit(sentences, 60)}  # fmt: skip
     if layout == "definitionCard":
-        return {"layout": "definitionCard", "icon": icon_for(text, "globe"), "term": label.upper(),
-                "subtitle": _first(sentences, 76)}  # fmt: skip
+        return {"layout": "definitionCard", "icon": icon_for(text, "globe"), "term": clip(key, 30).upper(),
+                "subtitle": fit(sentences, 76) or key}  # fmt: skip
+    if layout == "promptWorld":
+        return {"layout": "promptWorld", "prompt": clip(key, 64), "illustration": icon_for(text, "globe"),
+                "note": fit(sentences, 48)}  # fmt: skip
     if layout == "ctaCard":
-        return {"layout": "ctaCard", "title": "Bình luận cho mình biết", "action": clip(f"Theo dõi {brand}", 30),
-                "subtitle": _first(sentences[-1:], 48), "illustration": "comment"}  # fmt: skip
-    if layout == "bulletIcons" and len(sentences) >= 2:
-        items = [
-            {"icon": icon_for(s, "spark"), "title": clip(s, 28)} for s in sentences[:3]
-        ]
-        return {"layout": "bulletIcons", "title": clip(chapter.label, 44), "items": items}
+        return {"layout": "ctaCard", "title": clip(chapter.label, 30), "action": clip(f"Theo dõi {brand}", 30),
+                "subtitle": fit(sentences[-1:], 48) or key, "illustration": "comment"}  # fmt: skip
+    if layout == "bulletIcons":
+        items = [{"icon": icon_for(c, "spark"), "title": c} for c in clauses(sentences) if 6 <= len(c) <= 28][:3]
+        if len(items) >= 2:
+            return {"layout": "bulletIcons", "title": clip(chapter.label, 44), "items": items}
     if layout == "statHero":
         for s in sentences:
             nums = [n for n in figures(s) if len(n) <= 10]
-            if nums:
-                return {"layout": "statHero", "value": nums[0], "unit": "con số", "label": clip(s, 64)}
+            label = fit([s], 64)
+            if nums and label:
+                return {"layout": "statHero", "value": nums[0], "unit": "con số", "label": label}
     return None
 
 
@@ -104,8 +134,8 @@ def _candidates(chapter: ChapterOutline, i: int, n: int, picked: list[str], poli
         wanted += ["hookAnalogy", "heroCard"]
     if i == n - 1:
         wanted += ["ctaCard"]
-    pool = [*wanted, *_FALLBACK_ORDER, "statHero", "hookAnalogy", "ctaCard"]
-    pool = list(dict.fromkeys(pool))
+    pool = [*wanted, *_FALLBACK_ORDER, "statHero", "hookAnalogy"]
+    pool = [x for x in dict.fromkeys(pool) if x not in _ENDING_ONLY or i == n - 1]
     # a layout we have not used yet keeps the video varied; the planner's own pick still goes first
     return sorted(pool, key=lambda x: (x not in wanted, x in picked))
 
@@ -146,7 +176,8 @@ def fallback_spec(variant: PlanVariant, profile: FormatProfile) -> VideoSpec:
 
 
 def default_highlights(narration: str) -> list[str]:
-    """One phrase of 2–5 words inside a single sentence: a figure if there is one, else a middle phrase."""
+    """One phrase of 2–4 words inside a single sentence: a figure if there is one, else the words around
+    the longest (most specific) word. Never an arbitrary slice."""
     sentences = split_sentences(narration)
     for s in sentences:
         m = re.search(r"\S*\d\S*(?:\s+\S+){0,2}", s)
@@ -154,12 +185,17 @@ def default_highlights(narration: str) -> list[str]:
             phrase = m.group(0).strip(" ,.;:!?\"'”’)")
             if 2 <= len(phrase) <= 44:
                 return [phrase]
+    best: tuple[int, str] | None = None
     for s in sentences:
         words = s.rstrip(".!?").split()
-        if len(words) >= 5:
-            mid = len(words) // 2
-            phrase = " ".join(words[max(0, mid - 1) : mid + 2]).strip(" ,.;:!?\"'”’)")
-            if 2 <= len(phrase) <= 44:
-                return [phrase]
+        for k, w in enumerate(words):
+            core = w.strip(" ,.;:!?\"'”’()")
+            if len(core) >= 4 and (best is None or len(core) > best[0]):
+                lo, hi = max(0, k - 1), min(len(words), k + 2)
+                phrase = " ".join(words[lo:hi]).strip(" ,.;:!?\"'”’)")
+                if 2 <= len(phrase) <= 44:
+                    best = (len(core), phrase)
+    if best:
+        return [best[1]]
     words = (sentences[0] if sentences else narration).rstrip(".!?").split()
     return [" ".join(words[:3])[:44].strip(" ,.;:") or narration[:20]]

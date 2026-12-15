@@ -249,9 +249,7 @@ async def prepare_variant(
         failures.append(f"{label}: còn lỗi sau khi bỏ số không có nguồn — {' '.join(again)}")
         return None, failures, adjustments
 
-    applied, dropped = apply_source_policy(
-        grounded, research, profile.source_policy.max_credited_chapters
-    )
+    applied, dropped = apply_source_policy(grounded, research)
     if dropped:
         adjustments.append(f"{label}: bỏ {dropped} nguồn không khớp dữ liệu đã tìm.")
 

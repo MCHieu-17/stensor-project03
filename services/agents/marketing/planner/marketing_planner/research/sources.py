@@ -94,16 +94,15 @@ def unique_publishers(sources: list[ResearchSource]) -> list[str]:
     return [p for p in dict.fromkeys(s.publisher for s in sources) if p]
 
 
-def apply_source_policy(
-    variant: PlanVariant, research: ResearchBundle | None, max_credited: int = 3
-) -> tuple[PlanVariant, int]:
+def apply_source_policy(variant: PlanVariant, research: ResearchBundle | None) -> tuple[PlanVariant, int]:
     """The credit comes from the facts a chapter cites; a free-text credit must match a fetched source.
 
-    Unknown fact ids are dropped. Without research there are no credits at all.
+    Unknown fact ids are dropped. Without research there are no credits at all. ``variant.sources`` lists
+    the publishers behind the whole plan (the video-wide credit shown in chapters without a credit of their own).
     """
     sources = research.sources if research else []
     known = refs_by_id(research)
-    dropped = kept = 0
+    dropped = 0
     outline = []
     for chapter in variant.outline:
         facts = [f for f in dict.fromkeys(chapter.facts) if f in known]
@@ -115,10 +114,10 @@ def apply_source_policy(
             outline.append(chapter)
             continue
         canonical = derived or match_source(credit, sources)
-        if not canonical or kept >= max_credited:
+        if not canonical:
             dropped += 1
             outline.append(chapter.model_copy(update={"source": None}))
             continue
-        kept += 1
         outline.append(chapter.model_copy(update={"source": canonical[:64]}))
-    return variant.model_copy(update={"outline": outline}), dropped
+    publishers = list(dict.fromkeys(c.source for c in outline if c.source))
+    return variant.model_copy(update={"outline": outline, "sources": publishers[:8]}), dropped

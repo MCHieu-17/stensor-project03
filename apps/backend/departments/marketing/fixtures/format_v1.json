@@ -194,8 +194,8 @@
     }
   },
   "sourcePolicy": {
-    "maxCreditedChapters": 3,
-    "creditFormat": "TÊN_NGUỒN"
+    "defaultText": "stensor tổng hợp",
+    "generalSourcesMax": 2
   },
   "voiceStyle": {
     "pace": "147 từ/phút",

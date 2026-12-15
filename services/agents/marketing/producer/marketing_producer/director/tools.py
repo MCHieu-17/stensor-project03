@@ -79,7 +79,8 @@ def build_tools(session: Session) -> list[Tool]:
         doc = next((e for e in LAYOUT_CATALOG if e.layout == a.layout), None)
         if doc is None:
             return ToolResult(False, f"Không có layout '{a.layout}'. Có: {', '.join(e.layout for e in LAYOUT_CATALOG)}.")
-        return ToolResult(True, f"{doc.layout}: {doc.when}\ntrường: {doc.fields}\nví dụ: {_json(doc.example)}")
+        session.notebook[doc.layout] = f"{doc.layout}: trường {doc.fields} | ví dụ {_json(doc.example)}"
+        return ToolResult(True, f"{doc.layout}: {doc.when}\ntrường: {doc.fields}\nví dụ: {_json(doc.example)}\n(đã ghi vào SỔ TAY; từ giờ nó luôn nằm trong trạng thái)")
 
     async def assets(_: NoArgs) -> ToolResult:
         moods, kinds = session.library.moods(rules), session.library.sfx_kinds(rules)
@@ -171,9 +172,9 @@ def build_tools(session: Session) -> list[Tool]:
         return ToolResult(True, "Đã nhận spec.", done=True)
 
     return [
-        Tool("catalog", "danh sách layout được phép, mỗi layout một dòng", NoArgs, catalog),
-        Tool("layout_doc", "trường và ví dụ của MỘT layout", LayoutArgs, layout_doc),
-        Tool("assets", "minh hoạ có sẵn, nhạc nền và hiệu ứng dùng được", NoArgs, assets),
+        Tool("catalog", "danh sách layout được phép, mỗi layout một dòng", NoArgs, catalog, read_only=True),
+        Tool("layout_doc", "trường và ví dụ của MỘT layout", LayoutArgs, layout_doc, read_only=True),
+        Tool("assets", "minh hoạ có sẵn, nhạc nền và hiệu ứng dùng được", NoArgs, assets, read_only=True),
         Tool("set_scene", "đặt cảnh (layout + props) cho một chương; highlights tuỳ chọn", SetSceneArgs, set_scene),
         Tool("set_highlights", "đặt 1–3 cụm nhấn mạnh trong một câu của chương", HighlightArgs, set_highlights),
         Tool("set_audio", "chọn mood nhạc nền và các chương có hiệu ứng chuyển cảnh", AudioArgs, set_audio),

@@ -12,6 +12,7 @@ from .audio.library import Library
 from .captions import write_captions
 from .deps import Deps
 from .director import direct
+from .spec.credit import credit_line
 from .spec.writer import write_spec
 from .text import assert_speakable, clean_narration, normalize
 from .video.build import FPS, build_explainer_props, total_seconds
@@ -156,6 +157,7 @@ async def produce_video(ctx: TaskContext, data: ProduceInput, deps: Deps) -> Pro
     props = build_explainer_props(
         spec, audio, profile, script=script, bgm_src=bgm, bgm_volume=bgm_volume, bgm_duck=duck,
         bgm_fade_sec=profile.audio.bgm.fade_sec, brand=s.brand_name.strip() or None,
+        credit=credit_line(variant, profile),
     )  # fmt: skip
     props = props.model_copy(update={"sfx": library.plan_sfx(profile.audio, props.chapters, plan.sfx_chapters if plan else None)})
     planned = total_seconds(props)

@@ -32,6 +32,7 @@ def build_explainer_props(
     sfx: list[RenderSfx] | None = None,
     brand: str | None = None,
     script: list[ChapterScript] | None = None,
+    credit: str | None = None,
 ) -> ExplainerProps:
     """``audioSrc``/``bgmSrc`` stay storage-relative; the renderer turns them into URLs.
 
@@ -75,7 +76,7 @@ def build_explainer_props(
                 narration=chapter.narration,
                 caption=chapter.caption,
                 highlights=chapter.highlights,
-                source=chapter.source,
+                source=chapter.source or credit or profile.source_policy.default_text,
                 scene=chapter.scene,
                 audio_src=audio_src,
                 audio_duration_sec=duration,

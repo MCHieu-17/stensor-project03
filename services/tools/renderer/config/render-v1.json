@@ -94,7 +94,8 @@
     "wordmarkRight": 64,
     "wordmarkBottom": 48,
     "sourceLeft": 64,
-    "sourceBottom": 58
+    "sourceBottom": 58,
+    "sourceMaxWidth": 720
   },
   "grid": {
     "size": 60,

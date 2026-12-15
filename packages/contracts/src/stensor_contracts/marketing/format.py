@@ -104,8 +104,11 @@ class Visual(StrictCamelModel):
 
 
 class SourcePolicy(StrictCamelModel):
-    max_credited_chapters: int = Field(ge=0, le=5)
-    credit_format: bounded(80, 1)
+    """The credit line (small text, bottom-left) is on screen in EVERY chapter: the chapter's own source
+    when it cites facts, else the video-wide credit (the publishers the plan used), else ``default_text``."""
+
+    default_text: bounded(64, 1) = "stensor tổng hợp"
+    general_sources_max: int = Field(default=2, ge=1, le=4)  # publishers named in the video-wide credit
 
 
 class VoiceStyle(StrictCamelModel):
@@ -181,6 +184,9 @@ def upgrade_profile(data: Any) -> Any:
     if out.get("schemaVersion", out.get("schema_version", 1)) < 2:
         out["schemaVersion"] = 2
         out.pop("schema_version", None)
+    policy = out.get("sourcePolicy")
+    if isinstance(policy, dict):  # v1/v2 policy: a per-chapter cap that no longer exists
+        out["sourcePolicy"] = {k: v for k, v in policy.items() if k not in ("maxCreditedChapters", "creditFormat")}
     return out
 
 
@@ -359,8 +365,6 @@ def format_profile_issues(profile: FormatProfile) -> list[str]:
         )
     if len(profile.structure) != lim.chapters:
         issues.append(f"Cấu trúc phải có đúng {lim.chapters} nhịp (hiện {len(profile.structure)}).")
-    if profile.source_policy.max_credited_chapters > lim.chapters:
-        issues.append("Số chương có nguồn vượt số chương.")
     if policy.min_distinct > lim.chapters:
         issues.append("Số layout tối thiểu vượt số chương.")
     if any(n not in policy.allowed for n in policy.first):

@@ -117,7 +117,7 @@ export const SourceLine: React.FC<{ text?: string; prefix?: string }> = ({
         position: "absolute",
         left: LAYOUT.sourceLeft,
         bottom: LAYOUT.sourceBottom,
-        maxWidth: 930,
+        maxWidth: LAYOUT.sourceMaxWidth,
         fontFamily: `${FONT_MONO}, monospace`,
         fontWeight: 400,
         fontSize: 22,

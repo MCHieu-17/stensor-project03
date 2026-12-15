@@ -68,7 +68,7 @@ NGÔN NGỮ
 - {profile.language.tone}
 - Giữ nguyên thuật ngữ tiếng Anh phổ biến (world model, robot, GPU, open source, prompt...). Không dịch máy móc, không phiên âm.{numbers}
 - Không bịa số liệu. Nếu không chắc, dùng phát biểu định tính.
-- Credit nguồn trên màn hình tự suy ra từ dữ kiện đã dẫn, tối đa {profile.source_policy.max_credited_chapters} chương.{rules}{banned}
+- Dòng nguồn nhỏ ở góc dưới luôn hiện; hệ thống tự suy ra từ dữ kiện đã dẫn (facts), bạn không viết nguồn.{rules}{banned}
 
 {INVARIANTS}
 

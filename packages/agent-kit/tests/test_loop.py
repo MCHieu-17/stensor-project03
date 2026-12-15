@@ -130,3 +130,48 @@ def test_describe_tools_is_one_compact_line_per_tool():
     text = describe_tools(tools_with({}))
     assert "- set_scene(ch: int, text: string, tags?: [string]) — đặt cảnh" in text
     assert "- finish() — kết thúc" in text
+
+
+def reading_tools(store):
+    reads: list[str] = []
+
+    async def doc(a):
+        reads.append(a.text)
+        return ToolResult(True, f"tài liệu {a.text}")
+
+    return [Tool("doc", "đọc tài liệu", SetArgs, doc, read_only=True), *tools_with(store)], reads
+
+
+async def test_repeating_the_same_lookup_is_refused_and_a_write_is_demanded():
+    store: dict = {}
+    tools, reads = reading_tools(store)
+    llm, seen = scripted(
+        {"tool": "doc", "args": {"ch": 1, "text": "a"}},
+        {"tool": "doc", "args": {"ch": 1, "text": "a"}},  # identical: not executed again
+        {"tool": "set_scene", "args": {"ch": 1, "text": "ok"}},
+        {"tool": "finish", "args": {}},
+    )
+    out = await make_loop(llm, tools).run()
+    assert out.finished and reads == ["a"] and store == {1: "ok"}
+    assert "y hệt ở bước 1" in seen[2][-1]["content"]
+
+
+async def test_too_many_lookups_in_a_row_are_cut_off():
+    store: dict = {}
+    tools, reads = reading_tools(store)
+    llm, seen = scripted(
+        *({"tool": "doc", "args": {"ch": 1, "text": t}} for t in "abcd"),  # the 4th is one too many
+        {"tool": "set_scene", "args": {"ch": 1, "text": "ok"}},
+        {"tool": "finish", "args": {}},
+    )
+    out = await make_loop(llm, tools).run()
+    assert out.finished and reads == ["a", "b", "c"]
+    assert "lượt tra cứu liên tiếp" in seen[4][-1]["content"]
+
+
+async def test_a_model_that_only_looks_things_up_is_stopped():
+    store: dict = {}
+    tools, _ = reading_tools(store)
+    llm, _ = scripted(*({"tool": "doc", "args": {"ch": 1, "text": t}} for t in "abcdefgh"))
+    out = await make_loop(llm, tools, max_steps=12).run()
+    assert not out.finished and "tra cứu" in out.reason and out.steps < 12

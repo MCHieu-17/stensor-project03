@@ -244,3 +244,44 @@ async def test_when_the_director_runs_out_of_steps_its_work_is_kept_if_only_the_
     chat = Chat(act("set_scene", chapter=1, scene=twin), *["không phải JSON"] * 6)
     spec, _ = await run_director(make_deps, profile, chat, feedback="đổi cảnh đầu", previous=approved)
     assert spec.chapters[0].scene.title == "Tiêu đề mới"  # not thrown away for a rhythm issue
+
+
+# ------------------------------------------------------------------ M0: no circling, no cut text, credit always shown
+
+
+async def test_a_model_that_only_reads_documents_is_stopped_early_and_the_video_still_comes_out(make_deps, profile):
+    chat = Chat(*([act("catalog")] + [act("layout_doc", layout=n) for n in ("heroCard", "statHero", "timeline", "ctaCard", "quizCards", "bulletIcons")] * 3))
+    spec, variant = await run_director(make_deps, profile, chat)
+    assert len(chat.seen) <= 8  # cut off by the loop, not after every step
+    assert len(spec.chapters) == len(variant.outline)
+
+
+async def test_the_brief_already_holds_the_docs_of_the_suggested_layouts_and_the_notebook_keeps_what_was_read(make_deps, profile):
+    variant, script, audio = setup(profile)
+    chat = Chat(act("layout_doc", layout="timeline"), act("catalog"))
+    deps = make_deps(mock_agents=False, llm=LLMClient(chat=chat))
+    await direct(Ctx(), deps, variant=variant, profile=profile, script=script, audio=audio,
+                 library=Library([], []), project_id="p", post_id="x")  # fmt: skip
+    assert "TÀI LIỆU CÁC LAYOUT GỢI Ý" in chat.seen[0] and "trường:" in chat.seen[0]
+    assert "SỔ TAY" in chat.seen[1] and "timeline" in chat.seen[1].split("SỔ TAY")[1]
+
+
+def test_fallback_never_cuts_a_sentence_in_the_middle(profile):
+    variant = make_variant()
+    spec = fallback_spec(variant, profile)
+    said = " ".join(o.narration for o in variant.outline)
+    for chapter in spec.chapters:
+        wire = chapter.scene.wire()
+        for key in ("subtitle", "supportingText", "note", "label", "prompt"):
+            text = wire.get(key)
+            if text:
+                assert text in said, f"{key}={text!r} is not a whole piece of what is said"
+
+
+def test_credit_line_prefers_the_plan_sources_then_the_format_default(profile):
+    from marketing_producer.spec.credit import credit_line
+
+    variant = make_variant()
+    assert credit_line(variant, profile) == profile.source_policy.default_text
+    named = variant.model_copy(update={"sources": ["The Verge", "NVIDIA", "WIRED"]})
+    assert credit_line(named, profile) == "The Verge, NVIDIA"  # general_sources_max = 2

@@ -2498,6 +2498,15 @@
           "maxItems": 12,
           "minItems": 4,
           "type": "array"
+        },
+        "sources": {
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array"
         }
       },
       "required": [
@@ -4356,22 +4365,21 @@
     },
     "SourcePolicy": {
       "additionalProperties": false,
+      "description": "The credit line (small text, bottom-left) is on screen in EVERY chapter: the chapter's own source\nwhen it cites facts, else the video-wide credit (the publishers the plan used), else ``default_text``.",
       "properties": {
-        "maxCreditedChapters": {
-          "maximum": 5,
-          "minimum": 0,
-          "type": "integer"
-        },
-        "creditFormat": {
-          "maxLength": 80,
+        "defaultText": {
+          "default": "stensor tổng hợp",
+          "maxLength": 64,
           "minLength": 1,
           "type": "string"
+        },
+        "generalSourcesMax": {
+          "default": 2,
+          "maximum": 4,
+          "minimum": 1,
+          "type": "integer"
         }
       },
-      "required": [
-        "maxCreditedChapters",
-        "creditFormat"
-      ],
       "type": "object",
       "title": "SourcePolicy"
     },

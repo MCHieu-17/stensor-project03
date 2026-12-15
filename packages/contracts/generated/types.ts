@@ -201,6 +201,19 @@ export interface PlanVariant {
         ChapterOutline,
         ChapterOutline
       ];
+  /**
+   * @maxItems 8
+   */
+  sources?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string];
 }
 export interface PlatformCaption {
   platform: "tiktok" | "reels" | "shorts";
@@ -4563,9 +4576,13 @@ export interface LayoutPolicy {
   minDistinct: number;
   noAdjacentRepeat: boolean;
 }
+/**
+ * The credit line (small text, bottom-left) is on screen in EVERY chapter: the chapter's own source
+ * when it cites facts, else the video-wide credit (the publishers the plan used), else ``default_text``.
+ */
 export interface SourcePolicy {
-  maxCreditedChapters: number;
-  creditFormat: string;
+  defaultText?: string;
+  generalSourcesMax?: number;
 }
 export interface VoiceStyle {
   pace: string;

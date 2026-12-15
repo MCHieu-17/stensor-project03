@@ -103,6 +103,7 @@ def test_legacy_format_profile_is_valid_and_roundtrips():
     # v1 files are upgraded on load: the version number and the new soft-tolerance default appear
     # (and the sections added later come with their defaults: sentence cap, audio rules)
     upgraded = {**raw, "schemaVersion": 2, "limits": {"wordsTolerancePct": 15, "sentenceWordsMax": 24, **raw["limits"]}}
+    upgraded["sourcePolicy"] = {"defaultText": "stensor tổng hợp", "generalSourcesMax": 2}  # the per-chapter cap is gone
     wire = {**profile.wire(), "basedOn": None}
     audio = wire.pop("audio")
     assert wire == upgraded

@@ -14,7 +14,7 @@ from ..audio.library import Library
 from ..deps import Deps
 from ..spec.lint import lint_layout_policy, lint_spec
 from ..voice.script import ChapterScript
-from .brief import build_brief, build_system
+from .brief import build_brief, build_system, suggested_layouts
 from .fallback import fallback_spec
 from .session import Session
 from .tools import build_tools
@@ -52,8 +52,9 @@ async def direct(
     )  # fmt: skip
     if previous is not None and feedback.strip():
         session.directed = set(range(1, session.n + 1))  # already approved once: only the feedback changes it
-    brief = build_brief(variant, profile, script, _durations(script, audio), feedback, MAX_PREVIEWS)
-    max_steps = max(24, len(variant.outline) * 2 + 8)
+    layouts = suggested_layouts(variant, profile, [c.scene.layout for c in draft.chapters])
+    brief = build_brief(variant, profile, script, _durations(script, audio), feedback, MAX_PREVIEWS, layouts)
+    max_steps = max(24, len(variant.outline) * deps.settings.director_steps_per_chapter + 8)
 
     async def report(step: int, _action: object, _result: object) -> None:
         if on_step:

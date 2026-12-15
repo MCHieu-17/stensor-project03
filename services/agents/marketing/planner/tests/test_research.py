@@ -157,13 +157,14 @@ def test_source_policy_without_research_removes_every_credit():
     assert dropped == 2 and all(c.source is None for c in out.outline)
 
 
-def test_source_policy_keeps_at_most_three():
+def test_every_chapter_with_a_matching_source_keeps_it_and_the_plan_lists_its_publishers():
     v = valid_variant()
     for i in range(4):
         v = with_chapter(v, i, source="NVIDIA")
     v = with_chapter(v, 4, source=None)
     out, dropped = apply_source_policy(v, bundle())
-    assert sum(1 for c in out.outline if c.source) == 3 and dropped == 1
+    assert sum(1 for c in out.outline if c.source) == 4 and dropped == 0
+    assert out.sources == ["NVIDIA"]
 
 
 # ------------------------------------------------------------------ usage
