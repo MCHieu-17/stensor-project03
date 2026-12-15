@@ -45,7 +45,7 @@ async def direct(
     on_step: Callable[[int, int], Awaitable[None]] | None = None,
 ) -> VideoSpec:
     """Always returns a valid spec: the model's when it finishes cleanly, otherwise the best valid one we have."""
-    draft = previous if (previous is not None and feedback.strip()) else fallback_spec(variant, profile)
+    draft = previous if (previous is not None and feedback.strip()) else fallback_spec(variant, profile, script, audio)
     session = Session(
         deps=deps, ctx=ctx, variant=variant, profile=profile, script=script, audio=audio, library=library,
         draft=draft, project_id=project_id, post_id=post_id, max_previews=MAX_PREVIEWS,
@@ -91,7 +91,7 @@ async def direct(
     elif broken:
         # a chapter itself is broken (or the director never got going): use the code-built draft
         log.warning("spec của đạo diễn còn lỗi, dùng bản tạm: %s", " ".join(errors))
-        spec = fallback_spec(variant, profile)
+        spec = fallback_spec(variant, profile, script, audio)
         hard = lint_spec(spec, variant.outline, profile_chapter_chars_cap(profile))
         if hard:
             raise AgentTaskError("spec_invalid", f"Không dựng được spec: {' '.join(hard)}")

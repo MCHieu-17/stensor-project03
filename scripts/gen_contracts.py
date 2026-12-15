@@ -6,6 +6,7 @@
 Outputs (committed, so Docker builds of web/renderer don't need Python):
     packages/contracts/generated/schemas.json
     packages/contracts/generated/types.ts
+    packages/contracts/generated/motion.json   (timing + effect names the renderer must implement)
 """
 
 import json
@@ -89,10 +90,18 @@ def build_schema() -> dict:
     }
 
 
+def build_motion() -> dict:
+    """What the renderer needs from the motion vocabulary: timing and the names it must implement."""
+    from stensor_contracts.marketing.motion import FAMILIES, FPS, TIMING
+
+    return {"fps": FPS, **TIMING, "effects": {family: list(names) for family, (_, names) in FAMILIES.items()}}
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     schema_file = OUT / "schemas.json"
     schema_file.write_text(json.dumps(build_schema(), indent=2, ensure_ascii=False) + "\n", "utf-8")
+    (OUT / "motion.json").write_text(json.dumps(build_motion(), indent=2, ensure_ascii=False) + "\n", "utf-8")
     subprocess.run(
         [
             "npx", "--no-install", "json2ts", "-i", str(schema_file), "-o", str(OUT / "types.ts"),

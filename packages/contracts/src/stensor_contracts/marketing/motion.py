@@ -76,6 +76,15 @@ CAMERA_NAMES: tuple[str, ...] = get_args(CameraName)
 TRANSITION_NAMES: tuple[str, ...] = get_args(TransitionName)
 LOOP_NAMES: tuple[str, ...] = get_args(LoopName)
 
+# Emphasis that hits a whole shot at a spoken phrase (underline/circle need a target, so they belong to
+# canvas elements and kinetic text instead).
+SceneCue = Literal["pulse", "shake", "glow", "punch", "flash"]
+SCENE_CUES: tuple[str, ...] = get_args(SceneCue)
+
+# Enter effects that work on a whole scene; the rest reveal one element (text, a number, a stroke).
+ELEMENT_ENTERS: tuple[str, ...] = ("typewriter", "countUp", "draw")
+SCENE_ENTERS: tuple[str, ...] = tuple(n for n in get_args(EnterName) if n not in ELEMENT_ENTERS)
+
 # what the vision pass and the editor may call each family, in the order they are shown to a model
 FAMILIES: dict[str, tuple[str, dict[str, str]]] = {
     "enter": ("hiệu ứng XUẤT HIỆN của một phần tử", ENTER_HELP),
@@ -98,3 +107,14 @@ def vocabulary_text(families: tuple[str, ...] = tuple(FAMILIES)) -> str:
 def effect_ids() -> tuple[str, ...]:
     """Every effect as ``family:name`` — the form the vision pass reports what it saw in."""
     return tuple(f"{family}:{name}" for family, (_, names) in FAMILIES.items() for name in names)
+
+
+# Timing the renderer uses to stage motion and the director's static-time check reads to predict it.
+# One source: written to ``generated/motion.json`` for the renderer, so the two never drift apart.
+TIMING: dict[str, int] = {
+    "transitionFrames": 10,  # a shot stays under the next one this long while it transitions in
+    "enterFrames": 14,  # how long an element takes to settle after it appears
+    "beatMinFrames": 9,  # items of a layout land at least this far apart ...
+    "beatMaxFrames": 26,  # ... and at most this far
+}
+FPS = 30

@@ -1,0 +1,56 @@
+{
+  "fps": 30,
+  "transitionFrames": 10,
+  "enterFrames": 14,
+  "beatMinFrames": 9,
+  "beatMaxFrames": 26,
+  "effects": {
+    "enter": [
+      "fade",
+      "pop",
+      "slideUp",
+      "slideDown",
+      "slideLeft",
+      "slideRight",
+      "scale",
+      "wipe",
+      "blur",
+      "typewriter",
+      "countUp",
+      "draw"
+    ],
+    "emphasis": [
+      "pulse",
+      "shake",
+      "glow",
+      "underline",
+      "circle",
+      "punch",
+      "flash"
+    ],
+    "camera": [
+      "none",
+      "push",
+      "pull",
+      "panLeft",
+      "panRight",
+      "drift"
+    ],
+    "transition": [
+      "cut",
+      "fade",
+      "slide",
+      "wipe",
+      "flip",
+      "clock",
+      "zoom"
+    ],
+    "loop": [
+      "float",
+      "spin",
+      "pulse",
+      "wiggle",
+      "blink"
+    ]
+  }
+}

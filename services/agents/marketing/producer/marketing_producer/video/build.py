@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from stensor_contracts.marketing import SceneAudio
 from stensor_contracts.marketing.format import FormatProfile
+from stensor_contracts.marketing.motion import FPS
 from stensor_contracts.marketing.video import (
     ExplainerProps,
     RenderBrand,
@@ -15,9 +16,8 @@ from stensor_contracts.marketing.video import (
 )
 
 from ..voice.script import ChapterScript
+from .shots import build_shots
 from .timing import build_segment_words, build_word_timings
-
-FPS = 30
 
 
 def build_explainer_props(
@@ -85,6 +85,7 @@ def build_explainer_props(
                 lead_frames=lead_frames,
                 words=words,
                 segments=segments,
+                shots=build_shots(chapter, segments, words, lead_frames),
             )
         )
         cursor += frames

@@ -7,19 +7,33 @@ is always produced even when the model is down or keeps failing.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 
 from pydantic import TypeAdapter
-from stensor_contracts.marketing.format import FormatProfile, LayoutPolicy
+from stensor_contracts.marketing import SceneAudio
+from stensor_contracts.marketing.format import FormatProfile, LayoutPolicy, MotionRules
+from stensor_contracts.marketing.motion import SCENE_CUES, SCENE_ENTERS
 from stensor_contracts.marketing.video import (
     KIND_LAYOUTS,
     ChapterOutline,
     ChapterSpec,
+    Cue,
     PlanVariant,
+    Shot,
+    ShotMotion,
     VideoSpec,
 )
 
+from ..spec.motion import (
+    MIN_SHOT_SEC,
+    NOT_WORDS,
+    SentenceTime,
+    lint_motion,
+    scene_words,
+    sentence_times,
+)
 from ..text import clean_narration
-from ..voice.script import split_sentences
+from ..voice.script import ChapterScript, build_chapter_script, split_sentences
 
 _SCENE = TypeAdapter(ChapterSpec.model_fields["scene"].annotation)
 
@@ -142,27 +156,251 @@ def _candidates(chapter: ChapterOutline, i: int, n: int, picked: list[str], poli
     return sorted(pool, key=lambda x: (x not in wanted, x in picked))
 
 
-def fallback_spec(variant: PlanVariant, profile: FormatProfile) -> VideoSpec:
+_OPTIONAL_TEXT = ("note", "sideNote", "supportingText", "subtitle", "caption", "chips", "arrowLabel", "text")
+
+
+def fit_words(scene: dict, limit: int) -> dict:
+    """Bring a scene under the format's words-on-screen limit: optional text goes first, then the longest
+    line is shortened at a word boundary. A card with a lot to say is worse than one with a lot to show."""
+    scene = dict(scene)
+
+    def words() -> int:
+        return scene_words(_SCENE.validate_python({k: v for k, v in scene.items() if v is not None}))
+
+    for key in _OPTIONAL_TEXT:
+        if words() <= limit:
+            return scene
+        if scene.get(key) is not None:
+            candidate = {**scene, key: None}
+            try:
+                _SCENE.validate_python({k: v for k, v in candidate.items() if v is not None})
+            except ValueError:
+                continue  # that one is required by this layout
+            scene = candidate
+    for _ in range(40):
+        if words() <= limit:
+            break
+        texts = {k: v for k, v in scene.items() if isinstance(v, str) and k not in NOT_WORDS and len(v.split()) > 2}
+        if not texts:
+            break
+        longest = max(texts, key=lambda k: len(texts[k]))
+        scene[longest] = clip(texts[longest], max(8, len(texts[longest]) - 8))
+    return scene
+
+
+def _part(chapter: ChapterOutline, narration: str) -> ChapterOutline:
+    """The chapter as far as one shot is concerned. A shot's words may be shorter than a whole chapter's
+    minimum, so this is a working copy for the scene builders, never validated or stored."""
+    return chapter.model_copy(update={"narration": narration})
+
+
+def _timeline(
+    chapter: ChapterOutline, profile: FormatProfile, script: ChapterScript | None, clips: list[SceneAudio] | None
+) -> tuple[list[SentenceTime], float]:
+    """When each sentence is spoken: from the real voice when the director has it, else estimated."""
+    script = script or build_chapter_script(clean_narration(chapter.narration), profile)
+    times = sentence_times(script, clips, profile.timing.words_per_second)
+    end = times[-1].start + times[-1].duration if times else 0.0
+    return times, end + profile.timing.tail_sec
+
+
+@dataclass(frozen=True)
+class Cut:
+    """A moment at which the picture may change: the start of a sentence, or of a clause inside one."""
+
+    char: int  # where the shot's words start in the caption
+    sec: float
+    sentence: int | None  # set for a cut at the start of a sentence
+    phrase: str | None  # else: the first words spoken after the cut
+
+
+def moments(caption: str, times: list[SentenceTime], loose: bool = False) -> list[Cut]:
+    """Where a picture may change. Sentence starts and clause starts first; ``loose`` adds almost any word
+    boundary, for a chapter whose sentences are too long to be cut at the natural places."""
+    cuts: list[Cut] = []
+    for i, t in enumerate(times):
+        cuts.append(Cut(t.char_start, t.start, i, None))
+        pattern = r"(?:[,;:—]|\s)\s*" if loose else r"[,;:—]\s+"
+        for m in re.finditer(pattern, t.text):
+            if not t.text[: m.end()].strip() or m.end() == 0:
+                continue
+            words = t.text[m.end() :].split()
+            if len(words) < 3:
+                continue
+            phrase = " ".join(words[:4])[:60]
+            char = t.char_start + m.end()
+            if caption.lower().find(phrase.lower()) != char:  # said earlier too: the timing would land elsewhere
+                continue
+            cuts.append(Cut(char, t.start + m.end() / max(1, len(t.text)) * t.duration, None, phrase))
+    return cuts
+
+
+def shot_cuts(
+    caption: str, times: list[SentenceTime], duration: float, rules: MotionRules, cap: int = 6, extra: int = 0
+) -> list[Cut]:
+    """Where the chapter changes picture: about once per ``shot_every_sec``, never closer than a shot can be."""
+    options = moments(caption, times, loose=extra > 0)
+    if not options:
+        return []
+    chosen = [options[0]]
+    want = min(cap, max(1, round(duration / rules.shot_every_sec)) + extra)
+    for k in range(1, want):
+        target = duration * k / want
+        fits = [c for c in options if c.sec >= chosen[-1].sec + MIN_SHOT_SEC and c.sec <= duration - MIN_SHOT_SEC]
+        if fits:
+            chosen.append(min(fits, key=lambda c: abs(c.sec - target)))
+    return chosen
+
+
+def phrase_at(caption: str, lo: int, hi: int, frac: float, words: int = 3) -> str | None:
+    """A few words of ``caption[lo:hi]`` about ``frac`` of the way through it, whose FIRST occurrence in the
+    caption is exactly there (so the renderer times it where it really is said)."""
+    text = caption[lo:hi]
+    spots = [m.start() for m in re.finditer(r"\S+", text)]
+    if not spots:
+        return None
+    want = min(range(len(spots)), key=lambda i: abs(spots[i] / max(1, len(text)) - frac))
+    for i in [*range(want, len(spots)), *range(want - 1, -1, -1)]:
+        for count in (words, words + 1, words + 2):
+            phrase = " ".join(text[spots[i] :].split()[:count])[:60]
+            if len(phrase) >= 2 and caption.lower().find(phrase.lower()) == lo + spots[i]:
+                return phrase
+    return None
+
+
+def shot_texts(caption: str, cuts: list[Cut]) -> list[str]:
+    bounds = [c.char for c in cuts] + [len(caption)]
+    return [caption[a:b].strip().rstrip(",;:—- ") for a, b in zip(bounds, bounds[1:], strict=False)]
+
+
+def _cycle(allowed: list[str], preferred: tuple[str, ...], k: int) -> str | None:
+    """The ``k``-th name the format allows, in the format's own order (so a rule change changes the look)."""
+    usable = [n for n in allowed if n in preferred]
+    return usable[k % len(usable)] if usable else None
+
+
+def _kinetic(group: list[str], rules: MotionRules, key: str) -> dict | None:
+    if not rules.kinetic_text:
+        return None
+    words = key.split()
+    line = clip(key, 26)
+    note = fit(group, 60)
+    if note and len(note.split()) + len(words) > rules.on_screen_words_max:
+        note = None
+    return {"layout": "kineticText", "lines": [line], "accent": 0, "note": note if note and note != line else None}
+
+
+def _later_scene(group: list[str], chapter: ChapterOutline, variant: PlanVariant, profile: FormatProfile, k: int, key: str) -> dict:
+    return fit_words(_later_scene_raw(group, chapter, variant, profile, k, key), profile.motion.on_screen_words_max)
+
+
+def _later_scene_raw(group: list[str], chapter: ChapterOutline, variant: PlanVariant, profile: FormatProfile, k: int, key: str) -> dict:
+    """A shot after the first: big moving words for what matters, a check list or a card for the rest."""
+    rules = profile.motion
+    sub = _part(chapter, " ".join(group))
+    if k % 2 == 1 and (scene := _kinetic(group, rules, key)):
+        return scene
+    for layout in ("checklist", "heroCard"):
+        if layout == "checklist":
+            items = [{"text": c} for c in clauses(group) if 6 <= len(c) <= 40][:3]
+            if len(items) >= 2 and layout in profile.visual.layout_policy.allowed:
+                return {"layout": "checklist", "items": items}
+        elif scene := build_scene("heroCard", sub, variant, profile):
+            return scene
+    return _kinetic(group, rules, key) or build_scene("heroCard", sub, variant, profile) or {}
+
+
+def _cue_phrases(caption: str, lo: int, hi: int, seconds: float, rules: MotionRules) -> list[str]:
+    """Phrases that get a beat of emphasis, spread through the shot so that no stretch is longer than the
+    format's ``max_static_sec`` can bear. The first one is not at the very start: the shot change is that beat."""
+    count = max(1, min(4, int(seconds / (rules.max_static_sec * 0.55))))
+    found = [phrase_at(caption, lo, hi, (j + 0.6) / (count + 0.2)) for j in range(count)]
+    return list(dict.fromkeys(p for p in found if p))
+
+
+def _stage(
+    chapter: ChapterOutline, variant: PlanVariant, profile: FormatProfile, first: dict, caption: str,
+    cuts: list[Cut], index: int, duration: float,
+) -> dict:
+    """The chapter's shots, camera moves, cues and transitions: everything the format's motion rules allow."""
+    rules = profile.motion
+    texts = shot_texts(caption, cuts) if cuts else [caption]
+    starts = [c.char for c in cuts] if cuts else [0]
+    ends = [*starts[1:], len(caption)]
+    secs = [c.sec for c in cuts] if cuts else [0.0]
+    lengths = [b - a for a, b in zip(secs, [*secs[1:], duration], strict=False)]
+
+    def motion(k: int, transition: bool = False) -> ShotMotion:
+        return _motion(rules, index, _cue_phrases(caption, starts[k], ends[k], lengths[k], rules), k, transition)
+
+    shots = []
+    for k, (cut, text) in enumerate(zip(cuts[1:], texts[1:], strict=False), 1):
+        group = split_sentences(text) or [text]
+        key = default_highlights(text)[0]
+        scene = _later_scene(group, chapter, variant, profile, k, key)
+        where = {"from_sentence": cut.sentence} if cut.sentence is not None else {"from_phrase": cut.phrase}
+        shots.append(Shot(**where, scene=_SCENE.validate_python(scene), **motion(k, transition=True).model_dump()))
+    return {"scene": first, "motion": motion(0), "shots": shots}
+
+
+def _motion(rules: MotionRules, index: int, phrases: list[str], k: int, transition: bool = False) -> ShotMotion:
+    n = index + k
+    effects = [e for e in rules.emphasis if e in SCENE_CUES]
+    return ShotMotion(
+        enter=_cycle(rules.enter, SCENE_ENTERS, n),
+        camera=_cycle([c for c in rules.camera if c != "none"], tuple(rules.camera), n),
+        transition=_cycle(rules.transitions, tuple(rules.transitions), n) if transition else None,
+        cues=[Cue(phrase=p, effect=effects[(n + j) % len(effects)]) for j, p in enumerate(phrases)][:4] if effects else [],
+    )
+
+
+def fallback_spec(
+    variant: PlanVariant,
+    profile: FormatProfile,
+    script: list[ChapterScript] | None = None,
+    audio: list[SceneAudio] | None = None,
+) -> VideoSpec:
     policy = profile.visual.layout_policy
     n = len(variant.outline)
     picked: list[str] = []
     scenes: list[dict] = []
+    plans = []
     for i, chapter in enumerate(variant.outline):
+        clips = [a for a in (audio or []) if a.index == i]
+        times, duration = _timeline(chapter, profile, script[i] if script else None, clips)
+        caption = clean_narration(chapter.narration)
+        cuts = shot_cuts(caption, times, duration, profile.motion)
+        plans.append((caption, cuts, times, duration))
+        # the opening shot only has the words of its own part to work with
+        opening = _part(chapter, shot_texts(caption, cuts)[0] if cuts else chapter.narration)
         scene, layout = None, ""
         for layout in _candidates(chapter, i, n, picked, policy):  # noqa: B007
             if not _viable(layout, i, n, picked, policy):
                 continue
-            scene = build_scene(layout, chapter, variant, profile)
+            scene = build_scene(layout, opening, variant, profile)
             if scene:
                 break
         if scene is None:  # nothing viable under the policy: keep the video rather than fail it
             layout = "heroCard"
-            scene = build_scene(layout, chapter, variant, profile) or {}
+            scene = build_scene(layout, opening, variant, profile) or {}
         picked.append(layout)
-        scenes.append(scene)
+        scenes.append(fit_words(scene, profile.motion.on_screen_words_max) if scene else scene)
     chapters = []
-    for chapter, scene in zip(variant.outline, scenes, strict=True):
+    for i, (chapter, scene) in enumerate(zip(variant.outline, scenes, strict=True)):
         narration = clean_narration(chapter.narration)
+        caption, cuts, times, duration = plans[i]
+        first = _SCENE.validate_python(scene)
+        staged = _stage(chapter, variant, profile, first, caption, cuts, i, duration)
+        for extra in range(1, 4):  # still too still or too slow? cut once more, up to three more times
+            probe = ChapterSpec(label=chapter.label, narration=narration, caption=narration,
+                                highlights=default_highlights(narration), **staged)  # fmt: skip
+            if not lint_motion(probe, i + 1, profile.motion, times, duration):
+                break
+            more = shot_cuts(caption, times, duration, profile.motion, extra=extra)
+            if len(more) <= len(cuts):
+                break
+            cuts = more
+            staged = _stage(chapter, variant, profile, first, caption, cuts, i, duration)
         chapters.append(
             ChapterSpec(
                 label=chapter.label,
@@ -170,7 +408,7 @@ def fallback_spec(variant: PlanVariant, profile: FormatProfile) -> VideoSpec:
                 caption=narration,
                 highlights=default_highlights(narration),
                 source=chapter.source,
-                scene=_SCENE.validate_python(scene),
+                **staged,
             )
         )
     return VideoSpec(title=variant.title, chapters=chapters)

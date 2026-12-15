@@ -82,7 +82,16 @@ def test_scene_union_discriminates_and_enforces_limits():
 
 
 def test_all_scene_layouts_and_illustrations_registered():
-    assert len(SCENE_LAYOUTS) == 17
+    from typing import get_args
+
+    from stensor_contracts.marketing.video import KIND_LAYOUTS, VISUAL_KINDS, Scene
+
+    union = get_args(get_args(Scene)[0])
+    tags = {get_args(m.model_fields["layout"].annotation)[0] for m in union}
+    assert tags == set(SCENE_LAYOUTS)  # the Literal list and the models never drift apart
+    assert set(KIND_LAYOUTS) == set(VISUAL_KINDS)
+    assert {n for names in KIND_LAYOUTS.values() for n in names} <= set(SCENE_LAYOUTS)
+    assert set(SCENE_LAYOUTS) - {n for names in KIND_LAYOUTS.values() for n in names} == {"canvas"}  # canvas is free-form
     assert len(ILLUSTRATION_NAMES) == 26
 
 
@@ -157,6 +166,8 @@ def test_generated_schemas_are_up_to_date():
     spec.loader.exec_module(module)
     committed = json.loads((root / "packages/contracts/generated/schemas.json").read_text("utf-8"))
     assert module.build_schema() == committed
+    motion = json.loads((root / "packages/contracts/generated/motion.json").read_text("utf-8"))
+    assert module.build_motion() == motion
 
 
 # ------------------------------------------------------------------ rule cards

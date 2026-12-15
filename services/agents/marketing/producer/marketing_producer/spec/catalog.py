@@ -95,6 +95,39 @@ LAYOUT_CATALOG: tuple[LayoutDoc, ...] = (
         {"layout": "beforeAfter", "beforeLabel": "TRƯỚC", "afterLabel": "SAU",
          "beforeText": "viết từng cảnh bằng tay", "afterText": "mô tả một câu, máy dựng cả cảnh",
          "arrowLabel": "nhờ AI"}),
+    LayoutDoc("kineticText", "Chữ lớn 1–4 cụm hiện lần lượt theo giọng đọc: ý chốt, câu nhấn, con số cần nhớ. Ít chữ, nhiều chuyển động.",
+        "lines 1–4 × ≤26 (từng cụm hiện một nhịp), accent? (chỉ số của cụm tô màu nhấn, 0–3), enter? (cách cụm hiện), note?≤60",
+        {"layout": "kineticText", "lines": ["SẼ KHÁC", "chỉ sau 2 năm"], "accent": 0, "enter": "pop", "note": "theo dự báo"}),
+    LayoutDoc("barChart", "So sánh 2–6 số đo bằng cột tự vẽ. Giá trị PHẢI lấy từ dữ kiện đã tìm; không đoán số.",
+        "title?≤40, unit?≤14, bars 2–6 × { label≤18, value≥0, display?≤12 }, note?≤60",
+        {"layout": "barChart", "title": "Thời gian huấn luyện", "unit": "giờ",
+         "bars": [{"label": "Cũ", "value": 120}, {"label": "Mới", "value": 62}]}),
+    LayoutDoc("checklist", "2–5 ý cần nhớ, mỗi ý hiện rồi tự tick. done=false là ô chưa đạt.",
+        "title?≤36, items 2–5 × { text≤40, done? (mặc định true) }",
+        {"layout": "checklist", "title": "Cần chuẩn bị",
+         "items": [{"text": "Dữ liệu sạch"}, {"text": "Một mục tiêu rõ"}, {"text": "Không cần GPU", "done": False}]}),
+    LayoutDoc("chatBubbles", "Đoạn hỏi–đáp giữa người dùng và AI; câu trả lời của AI hiện như đang gõ.",
+        "messages 2–5 × { who: user|ai, text≤72 }",
+        {"layout": "chatBubbles", "messages": [
+            {"who": "user", "text": "Vẽ cho tôi một ngôi làng trên núi tuyết"},
+            {"who": "ai", "text": "Xong rồi, đây là cảnh làng lúc hoàng hôn."}]}),
+    LayoutDoc("processFlow", "Quy trình 3–5 bước nối nhau; một chấm chạy dọc đường, bước sáng lên khi chấm tới.",
+        "title?≤36, steps 3–5 × { label≤18, icon? }",
+        {"layout": "processFlow", "title": "Từ câu lệnh tới video", "steps": [
+            {"label": "Viết lệnh", "icon": "document"}, {"label": "Mô hình đọc", "icon": "chip"},
+            {"label": "Dựng cảnh", "icon": "world-grid"}, {"label": "Xuất video", "icon": "play"}]}),
+    LayoutDoc("canvas", "TỰ DO: bạn xếp tối đa 8 phần tử lên lưới 12×12 (cột x, hàng y, rộng w, cao h, gốc ở góc trên trái), "
+        "mỗi phần tử có hiệu ứng vào, thời điểm xuất hiện theo cụm từ đang đọc, nhấn mạnh và chuyển động lặp. "
+        "Dùng khi không layout có sẵn nào hợp. Phần tử KHÔNG được chồng nhau (trừ mũi tên/đường), không vượt lưới.",
+        "elements 1–8 × { kind: text|number|icon|shape|arrow|line, x 0–11, y 0–11, w 1–12, h 1–12, "
+        "text?≤40 (chữ, hoặc chữ số của number), unit?≤14 (sau number), icon? (kind icon), shape? rect|circle|pill (kind shape), "
+        "direction? right|left|up|down (arrow/line), tone? navy|coral|sky|paper|yellow|teal|red, enter?, atPhrase? (cụm trong caption: "
+        "xuất hiện khi cụm này được đọc), emphasis?, loop? }",
+        {"layout": "canvas", "elements": [
+            {"kind": "number", "x": 1, "y": 1, "w": 6, "h": 3, "text": "867", "unit": "tham số", "tone": "coral",
+             "enter": "countUp", "atPhrase": "867 tham số", "emphasis": "underline"},
+            {"kind": "icon", "x": 8, "y": 1, "w": 3, "h": 3, "icon": "chip", "enter": "pop", "loop": "float"},
+            {"kind": "arrow", "x": 2, "y": 5, "w": 8, "h": 1, "direction": "right", "enter": "draw"}]}),
 )  # fmt: skip
 
 ILLUSTRATION_DOC: dict[str, str] = {

@@ -259,6 +259,99 @@
       "type": "object",
       "title": "AudioRules"
     },
+    "Bar": {
+      "properties": {
+        "label": {
+          "maxLength": 18,
+          "minLength": 1,
+          "type": "string"
+        },
+        "value": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "display": {
+          "anyOf": [
+            {
+              "maxLength": 12,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "type": "object",
+      "title": "Bar"
+    },
+    "BarChart": {
+      "properties": {
+        "layout": {
+          "const": "barChart",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 14,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bars": {
+          "items": {
+            "$ref": "#/$defs/Bar"
+          },
+          "maxItems": 6,
+          "minItems": 2,
+          "type": "array"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "bars"
+      ],
+      "type": "object",
+      "title": "BarChart"
+    },
     "BeforeAfter": {
       "properties": {
         "layout": {
@@ -474,6 +567,260 @@
       "type": "object",
       "title": "BulletItem"
     },
+    "Canvas": {
+      "description": "Free layout: the director places up to 8 elements on a 12×12 grid, each with its own timing.",
+      "properties": {
+        "layout": {
+          "const": "canvas",
+          "type": "string"
+        },
+        "elements": {
+          "items": {
+            "$ref": "#/$defs/CanvasElement"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "layout",
+        "elements"
+      ],
+      "type": "object",
+      "title": "Canvas"
+    },
+    "CanvasElement": {
+      "properties": {
+        "kind": {
+          "enum": [
+            "text",
+            "number",
+            "icon",
+            "shape",
+            "arrow",
+            "line"
+          ],
+          "type": "string"
+        },
+        "x": {
+          "maximum": 11,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "y": {
+          "maximum": 11,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "w": {
+          "maximum": 12,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "h": {
+          "maximum": 12,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 14,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "enum": [
+                "person",
+                "person-thinking",
+                "robot-arm",
+                "car",
+                "gamepad",
+                "phone",
+                "globe",
+                "chip",
+                "lock",
+                "chat",
+                "comment",
+                "cloud",
+                "clock",
+                "mountain",
+                "sun",
+                "tree",
+                "ball-fall",
+                "database",
+                "document",
+                "play",
+                "spark",
+                "world-grid",
+                "cube",
+                "graph",
+                "check",
+                "cross"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "shape": {
+          "anyOf": [
+            {
+              "enum": [
+                "rect",
+                "circle",
+                "pill"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "enum": [
+                "right",
+                "left",
+                "up",
+                "down"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tone": {
+          "default": "navy",
+          "enum": [
+            "navy",
+            "coral",
+            "sky",
+            "paper",
+            "yellow",
+            "teal",
+            "red"
+          ],
+          "type": "string"
+        },
+        "enter": {
+          "anyOf": [
+            {
+              "enum": [
+                "fade",
+                "pop",
+                "slideUp",
+                "slideDown",
+                "slideLeft",
+                "slideRight",
+                "scale",
+                "wipe",
+                "blur",
+                "typewriter",
+                "countUp",
+                "draw"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "atPhrase": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "emphasis": {
+          "anyOf": [
+            {
+              "enum": [
+                "pulse",
+                "shake",
+                "glow",
+                "underline",
+                "circle",
+                "punch",
+                "flash"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "loop": {
+          "anyOf": [
+            {
+              "enum": [
+                "float",
+                "spin",
+                "pulse",
+                "wiggle",
+                "blink"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "kind",
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "type": "object",
+      "title": "CanvasElement"
+    },
     "CapabilityInfo": {
       "description": "One unit of work an agent can perform, e.g. ``marketing.plan``.",
       "properties": {
@@ -613,7 +960,10 @@
                 "quote",
                 "entities",
                 "code",
-                "change"
+                "change",
+                "chart",
+                "steps",
+                "chat"
               ],
               "type": "string"
             },
@@ -688,9 +1038,13 @@
         "scene": {
           "discriminator": {
             "mapping": {
+              "barChart": "#/$defs/BarChart",
               "beforeAfter": "#/$defs/BeforeAfter",
               "bulletIcons": "#/$defs/BulletIcons",
+              "canvas": "#/$defs/Canvas",
               "capabilityMeter": "#/$defs/CapabilityMeter",
+              "chatBubbles": "#/$defs/ChatBubbles",
+              "checklist": "#/$defs/Checklist",
               "codeSnippet": "#/$defs/CodeSnippet",
               "comparisonSplit": "#/$defs/ComparisonSplit",
               "countGrid": "#/$defs/CountGrid",
@@ -700,6 +1054,8 @@
               "flowDiagram": "#/$defs/FlowDiagram",
               "heroCard": "#/$defs/HeroCard",
               "hookAnalogy": "#/$defs/HookAnalogy",
+              "kineticText": "#/$defs/KineticText",
+              "processFlow": "#/$defs/ProcessFlow",
               "promptWorld": "#/$defs/PromptWorld",
               "quizCards": "#/$defs/QuizCards",
               "quoteCard": "#/$defs/QuoteCard",
@@ -759,8 +1115,44 @@
             },
             {
               "$ref": "#/$defs/BeforeAfter"
+            },
+            {
+              "$ref": "#/$defs/KineticText"
+            },
+            {
+              "$ref": "#/$defs/BarChart"
+            },
+            {
+              "$ref": "#/$defs/Checklist"
+            },
+            {
+              "$ref": "#/$defs/ChatBubbles"
+            },
+            {
+              "$ref": "#/$defs/ProcessFlow"
+            },
+            {
+              "$ref": "#/$defs/Canvas"
             }
           ]
+        },
+        "motion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShotMotion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "shots": {
+          "items": {
+            "$ref": "#/$defs/Shot"
+          },
+          "maxItems": 5,
+          "type": "array"
         }
       },
       "required": [
@@ -772,6 +1164,103 @@
       ],
       "type": "object",
       "title": "ChapterSpec"
+    },
+    "ChatBubbles": {
+      "properties": {
+        "layout": {
+          "const": "chatBubbles",
+          "type": "string"
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/ChatMessage"
+          },
+          "maxItems": 5,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "layout",
+        "messages"
+      ],
+      "type": "object",
+      "title": "ChatBubbles"
+    },
+    "ChatMessage": {
+      "properties": {
+        "who": {
+          "enum": [
+            "user",
+            "ai"
+          ],
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 72,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "who",
+        "text"
+      ],
+      "type": "object",
+      "title": "ChatMessage"
+    },
+    "CheckItem": {
+      "properties": {
+        "text": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "done": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object",
+      "title": "CheckItem"
+    },
+    "Checklist": {
+      "properties": {
+        "layout": {
+          "const": "checklist",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/CheckItem"
+          },
+          "maxItems": 5,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "layout",
+        "items"
+      ],
+      "type": "object",
+      "title": "Checklist"
     },
     "CodeSnippet": {
       "properties": {
@@ -1039,6 +1528,32 @@
       ],
       "type": "object",
       "title": "CtaCard"
+    },
+    "Cue": {
+      "description": "A beat of emphasis on the whole shot, fired when ``phrase`` is spoken.",
+      "properties": {
+        "phrase": {
+          "maxLength": 60,
+          "minLength": 2,
+          "type": "string"
+        },
+        "effect": {
+          "enum": [
+            "pulse",
+            "shake",
+            "glow",
+            "punch",
+            "flash"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "phrase",
+        "effect"
+      ],
+      "type": "object",
+      "title": "Cue"
     },
     "DefinitionCard": {
       "properties": {
@@ -1920,7 +2435,13 @@
               "quoteCard",
               "entityGrid",
               "codeSnippet",
-              "beforeAfter"
+              "beforeAfter",
+              "kineticText",
+              "barChart",
+              "checklist",
+              "chatBubbles",
+              "processFlow",
+              "canvas"
             ],
             "type": "string"
           },
@@ -2254,6 +2775,82 @@
       "type": "object",
       "title": "InspectMediaOutput"
     },
+    "KineticText": {
+      "description": "1–4 big words or short phrases that land one after another, in step with the voice.",
+      "properties": {
+        "layout": {
+          "const": "kineticText",
+          "type": "string"
+        },
+        "lines": {
+          "items": {
+            "maxLength": 26,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "type": "array"
+        },
+        "accent": {
+          "anyOf": [
+            {
+              "maximum": 3,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "enter": {
+          "anyOf": [
+            {
+              "enum": [
+                "fade",
+                "pop",
+                "slideUp",
+                "slideDown",
+                "slideLeft",
+                "slideRight",
+                "scale",
+                "wipe",
+                "blur",
+                "typewriter",
+                "countUp",
+                "draw"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "lines"
+      ],
+      "type": "object",
+      "title": "KineticText"
+    },
     "Language": {
       "additionalProperties": false,
       "properties": {
@@ -2315,11 +2912,17 @@
               "quoteCard",
               "entityGrid",
               "codeSnippet",
-              "beforeAfter"
+              "beforeAfter",
+              "kineticText",
+              "barChart",
+              "checklist",
+              "chatBubbles",
+              "processFlow",
+              "canvas"
             ],
             "type": "string"
           },
-          "maxItems": 17,
+          "maxItems": 23,
           "minItems": 5,
           "type": "array"
         },
@@ -2342,7 +2945,13 @@
               "quoteCard",
               "entityGrid",
               "codeSnippet",
-              "beforeAfter"
+              "beforeAfter",
+              "kineticText",
+              "barChart",
+              "checklist",
+              "chatBubbles",
+              "processFlow",
+              "canvas"
             ],
             "type": "string"
           },
@@ -2368,7 +2977,13 @@
               "quoteCard",
               "entityGrid",
               "codeSnippet",
-              "beforeAfter"
+              "beforeAfter",
+              "kineticText",
+              "barChart",
+              "checklist",
+              "chatBubbles",
+              "processFlow",
+              "canvas"
             ],
             "type": "string"
           },
@@ -2381,7 +2996,7 @@
           "type": "integer"
         },
         "minDistinct": {
-          "maximum": 17,
+          "maximum": 23,
           "minimum": 3,
           "type": "integer"
         },
@@ -2909,6 +3524,94 @@
       "type": "object",
       "title": "PlatformCaption"
     },
+    "ProcessFlow": {
+      "properties": {
+        "layout": {
+          "const": "processFlow",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/ProcessStep"
+          },
+          "maxItems": 5,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "layout",
+        "steps"
+      ],
+      "type": "object",
+      "title": "ProcessFlow"
+    },
+    "ProcessStep": {
+      "properties": {
+        "label": {
+          "maxLength": 18,
+          "minLength": 1,
+          "type": "string"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "enum": [
+                "person",
+                "person-thinking",
+                "robot-arm",
+                "car",
+                "gamepad",
+                "phone",
+                "globe",
+                "chip",
+                "lock",
+                "chat",
+                "comment",
+                "cloud",
+                "clock",
+                "mountain",
+                "sun",
+                "tree",
+                "ball-fall",
+                "database",
+                "document",
+                "play",
+                "spark",
+                "world-grid",
+                "cube",
+                "graph",
+                "check",
+                "cross"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object",
+      "title": "ProcessStep"
+    },
     "ProduceInput": {
       "properties": {
         "projectId": {
@@ -3289,9 +3992,13 @@
         "scene": {
           "discriminator": {
             "mapping": {
+              "barChart": "#/$defs/BarChart",
               "beforeAfter": "#/$defs/BeforeAfter",
               "bulletIcons": "#/$defs/BulletIcons",
+              "canvas": "#/$defs/Canvas",
               "capabilityMeter": "#/$defs/CapabilityMeter",
+              "chatBubbles": "#/$defs/ChatBubbles",
+              "checklist": "#/$defs/Checklist",
               "codeSnippet": "#/$defs/CodeSnippet",
               "comparisonSplit": "#/$defs/ComparisonSplit",
               "countGrid": "#/$defs/CountGrid",
@@ -3301,6 +4008,8 @@
               "flowDiagram": "#/$defs/FlowDiagram",
               "heroCard": "#/$defs/HeroCard",
               "hookAnalogy": "#/$defs/HookAnalogy",
+              "kineticText": "#/$defs/KineticText",
+              "processFlow": "#/$defs/ProcessFlow",
               "promptWorld": "#/$defs/PromptWorld",
               "quizCards": "#/$defs/QuizCards",
               "quoteCard": "#/$defs/QuoteCard",
@@ -3360,6 +4069,24 @@
             },
             {
               "$ref": "#/$defs/BeforeAfter"
+            },
+            {
+              "$ref": "#/$defs/KineticText"
+            },
+            {
+              "$ref": "#/$defs/BarChart"
+            },
+            {
+              "$ref": "#/$defs/Checklist"
+            },
+            {
+              "$ref": "#/$defs/ChatBubbles"
+            },
+            {
+              "$ref": "#/$defs/ProcessFlow"
+            },
+            {
+              "$ref": "#/$defs/Canvas"
             }
           ]
         },
@@ -3389,6 +4116,12 @@
             "$ref": "#/$defs/RenderSegment"
           },
           "type": "array"
+        },
+        "shots": {
+          "items": {
+            "$ref": "#/$defs/RenderShot"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -3406,6 +4139,29 @@
       ],
       "type": "object",
       "title": "RenderChapter"
+    },
+    "RenderCue": {
+      "properties": {
+        "frame": {
+          "type": "integer"
+        },
+        "effect": {
+          "enum": [
+            "pulse",
+            "shake",
+            "glow",
+            "punch",
+            "flash"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "frame",
+        "effect"
+      ],
+      "type": "object",
+      "title": "RenderCue"
     },
     "RenderFormat": {
       "properties": {
@@ -3476,6 +4232,191 @@
       ],
       "type": "object",
       "title": "RenderSfx"
+    },
+    "RenderShot": {
+      "description": "A shot with its start resolved to a frame (chapter-relative) and its cues resolved to spoken moments.",
+      "properties": {
+        "startFrame": {
+          "type": "integer"
+        },
+        "scene": {
+          "discriminator": {
+            "mapping": {
+              "barChart": "#/$defs/BarChart",
+              "beforeAfter": "#/$defs/BeforeAfter",
+              "bulletIcons": "#/$defs/BulletIcons",
+              "canvas": "#/$defs/Canvas",
+              "capabilityMeter": "#/$defs/CapabilityMeter",
+              "chatBubbles": "#/$defs/ChatBubbles",
+              "checklist": "#/$defs/Checklist",
+              "codeSnippet": "#/$defs/CodeSnippet",
+              "comparisonSplit": "#/$defs/ComparisonSplit",
+              "countGrid": "#/$defs/CountGrid",
+              "ctaCard": "#/$defs/CtaCard",
+              "definitionCard": "#/$defs/DefinitionCard",
+              "entityGrid": "#/$defs/EntityGrid",
+              "flowDiagram": "#/$defs/FlowDiagram",
+              "heroCard": "#/$defs/HeroCard",
+              "hookAnalogy": "#/$defs/HookAnalogy",
+              "kineticText": "#/$defs/KineticText",
+              "processFlow": "#/$defs/ProcessFlow",
+              "promptWorld": "#/$defs/PromptWorld",
+              "quizCards": "#/$defs/QuizCards",
+              "quoteCard": "#/$defs/QuoteCard",
+              "statHero": "#/$defs/StatHero",
+              "timeline": "#/$defs/Timeline"
+            },
+            "propertyName": "layout"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/HookAnalogy"
+            },
+            {
+              "$ref": "#/$defs/DefinitionCard"
+            },
+            {
+              "$ref": "#/$defs/FlowDiagram"
+            },
+            {
+              "$ref": "#/$defs/PromptWorld"
+            },
+            {
+              "$ref": "#/$defs/StatHero"
+            },
+            {
+              "$ref": "#/$defs/CountGrid"
+            },
+            {
+              "$ref": "#/$defs/CapabilityMeter"
+            },
+            {
+              "$ref": "#/$defs/Timeline"
+            },
+            {
+              "$ref": "#/$defs/ComparisonSplit"
+            },
+            {
+              "$ref": "#/$defs/QuizCards"
+            },
+            {
+              "$ref": "#/$defs/CtaCard"
+            },
+            {
+              "$ref": "#/$defs/BulletIcons"
+            },
+            {
+              "$ref": "#/$defs/HeroCard"
+            },
+            {
+              "$ref": "#/$defs/QuoteCard"
+            },
+            {
+              "$ref": "#/$defs/EntityGrid"
+            },
+            {
+              "$ref": "#/$defs/CodeSnippet"
+            },
+            {
+              "$ref": "#/$defs/BeforeAfter"
+            },
+            {
+              "$ref": "#/$defs/KineticText"
+            },
+            {
+              "$ref": "#/$defs/BarChart"
+            },
+            {
+              "$ref": "#/$defs/Checklist"
+            },
+            {
+              "$ref": "#/$defs/ChatBubbles"
+            },
+            {
+              "$ref": "#/$defs/ProcessFlow"
+            },
+            {
+              "$ref": "#/$defs/Canvas"
+            }
+          ]
+        },
+        "enter": {
+          "anyOf": [
+            {
+              "enum": [
+                "fade",
+                "pop",
+                "slideUp",
+                "slideDown",
+                "slideLeft",
+                "slideRight",
+                "scale",
+                "wipe",
+                "blur",
+                "typewriter",
+                "countUp",
+                "draw"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "camera": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "push",
+                "pull",
+                "panLeft",
+                "panRight",
+                "drift"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "enum": [
+                "cut",
+                "fade",
+                "slide",
+                "wipe",
+                "flip",
+                "clock",
+                "zoom"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cues": {
+          "items": {
+            "$ref": "#/$defs/RenderCue"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "startFrame",
+        "scene"
+      ],
+      "type": "object",
+      "title": "RenderShot"
     },
     "RenderStillInput": {
       "properties": {
@@ -4696,9 +5637,13 @@
         "scene": {
           "discriminator": {
             "mapping": {
+              "barChart": "#/$defs/BarChart",
               "beforeAfter": "#/$defs/BeforeAfter",
               "bulletIcons": "#/$defs/BulletIcons",
+              "canvas": "#/$defs/Canvas",
               "capabilityMeter": "#/$defs/CapabilityMeter",
+              "chatBubbles": "#/$defs/ChatBubbles",
+              "checklist": "#/$defs/Checklist",
               "codeSnippet": "#/$defs/CodeSnippet",
               "comparisonSplit": "#/$defs/ComparisonSplit",
               "countGrid": "#/$defs/CountGrid",
@@ -4708,6 +5653,8 @@
               "flowDiagram": "#/$defs/FlowDiagram",
               "heroCard": "#/$defs/HeroCard",
               "hookAnalogy": "#/$defs/HookAnalogy",
+              "kineticText": "#/$defs/KineticText",
+              "processFlow": "#/$defs/ProcessFlow",
               "promptWorld": "#/$defs/PromptWorld",
               "quizCards": "#/$defs/QuizCards",
               "quoteCard": "#/$defs/QuoteCard",
@@ -4767,6 +5714,24 @@
             },
             {
               "$ref": "#/$defs/BeforeAfter"
+            },
+            {
+              "$ref": "#/$defs/KineticText"
+            },
+            {
+              "$ref": "#/$defs/BarChart"
+            },
+            {
+              "$ref": "#/$defs/Checklist"
+            },
+            {
+              "$ref": "#/$defs/ChatBubbles"
+            },
+            {
+              "$ref": "#/$defs/ProcessFlow"
+            },
+            {
+              "$ref": "#/$defs/Canvas"
             }
           ]
         }
@@ -4809,6 +5774,292 @@
       },
       "type": "object",
       "title": "SfxRules"
+    },
+    "Shot": {
+      "description": "A later picture inside a chapter. It replaces the previous one when sentence ``from_sentence`` begins\n(1 = the chapter's second sentence; the first shot starts at 0) or when ``from_phrase`` is spoken —\nexactly one of the two, so a long sentence can still change picture half-way.",
+      "properties": {
+        "enter": {
+          "anyOf": [
+            {
+              "enum": [
+                "fade",
+                "pop",
+                "slideUp",
+                "slideDown",
+                "slideLeft",
+                "slideRight",
+                "scale",
+                "wipe",
+                "blur",
+                "typewriter",
+                "countUp",
+                "draw"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "camera": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "push",
+                "pull",
+                "panLeft",
+                "panRight",
+                "drift"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "enum": [
+                "cut",
+                "fade",
+                "slide",
+                "wipe",
+                "flip",
+                "clock",
+                "zoom"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cues": {
+          "items": {
+            "$ref": "#/$defs/Cue"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "fromSentence": {
+          "anyOf": [
+            {
+              "maximum": 40,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fromPhrase": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 2,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scene": {
+          "discriminator": {
+            "mapping": {
+              "barChart": "#/$defs/BarChart",
+              "beforeAfter": "#/$defs/BeforeAfter",
+              "bulletIcons": "#/$defs/BulletIcons",
+              "canvas": "#/$defs/Canvas",
+              "capabilityMeter": "#/$defs/CapabilityMeter",
+              "chatBubbles": "#/$defs/ChatBubbles",
+              "checklist": "#/$defs/Checklist",
+              "codeSnippet": "#/$defs/CodeSnippet",
+              "comparisonSplit": "#/$defs/ComparisonSplit",
+              "countGrid": "#/$defs/CountGrid",
+              "ctaCard": "#/$defs/CtaCard",
+              "definitionCard": "#/$defs/DefinitionCard",
+              "entityGrid": "#/$defs/EntityGrid",
+              "flowDiagram": "#/$defs/FlowDiagram",
+              "heroCard": "#/$defs/HeroCard",
+              "hookAnalogy": "#/$defs/HookAnalogy",
+              "kineticText": "#/$defs/KineticText",
+              "processFlow": "#/$defs/ProcessFlow",
+              "promptWorld": "#/$defs/PromptWorld",
+              "quizCards": "#/$defs/QuizCards",
+              "quoteCard": "#/$defs/QuoteCard",
+              "statHero": "#/$defs/StatHero",
+              "timeline": "#/$defs/Timeline"
+            },
+            "propertyName": "layout"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/HookAnalogy"
+            },
+            {
+              "$ref": "#/$defs/DefinitionCard"
+            },
+            {
+              "$ref": "#/$defs/FlowDiagram"
+            },
+            {
+              "$ref": "#/$defs/PromptWorld"
+            },
+            {
+              "$ref": "#/$defs/StatHero"
+            },
+            {
+              "$ref": "#/$defs/CountGrid"
+            },
+            {
+              "$ref": "#/$defs/CapabilityMeter"
+            },
+            {
+              "$ref": "#/$defs/Timeline"
+            },
+            {
+              "$ref": "#/$defs/ComparisonSplit"
+            },
+            {
+              "$ref": "#/$defs/QuizCards"
+            },
+            {
+              "$ref": "#/$defs/CtaCard"
+            },
+            {
+              "$ref": "#/$defs/BulletIcons"
+            },
+            {
+              "$ref": "#/$defs/HeroCard"
+            },
+            {
+              "$ref": "#/$defs/QuoteCard"
+            },
+            {
+              "$ref": "#/$defs/EntityGrid"
+            },
+            {
+              "$ref": "#/$defs/CodeSnippet"
+            },
+            {
+              "$ref": "#/$defs/BeforeAfter"
+            },
+            {
+              "$ref": "#/$defs/KineticText"
+            },
+            {
+              "$ref": "#/$defs/BarChart"
+            },
+            {
+              "$ref": "#/$defs/Checklist"
+            },
+            {
+              "$ref": "#/$defs/ChatBubbles"
+            },
+            {
+              "$ref": "#/$defs/ProcessFlow"
+            },
+            {
+              "$ref": "#/$defs/Canvas"
+            }
+          ]
+        }
+      },
+      "required": [
+        "scene"
+      ],
+      "type": "object",
+      "title": "Shot"
+    },
+    "ShotMotion": {
+      "description": "How one shot is staged. Every field is optional: what is empty follows the format's motion rules.",
+      "properties": {
+        "enter": {
+          "anyOf": [
+            {
+              "enum": [
+                "fade",
+                "pop",
+                "slideUp",
+                "slideDown",
+                "slideLeft",
+                "slideRight",
+                "scale",
+                "wipe",
+                "blur",
+                "typewriter",
+                "countUp",
+                "draw"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "camera": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "push",
+                "pull",
+                "panLeft",
+                "panRight",
+                "drift"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "enum": [
+                "cut",
+                "fade",
+                "slide",
+                "wipe",
+                "flip",
+                "clock",
+                "zoom"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cues": {
+          "items": {
+            "$ref": "#/$defs/Cue"
+          },
+          "maxItems": 4,
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "title": "ShotMotion"
     },
     "SourcePolicy": {
       "additionalProperties": false,

@@ -286,3 +286,46 @@ def test_credit_line_prefers_the_plan_sources_then_the_format_default(profile):
     assert credit_line(variant, profile) == profile.source_policy.default_text
     named = variant.model_copy(update={"sources": ["The Verge", "NVIDIA", "WIRED"]})
     assert credit_line(named, profile) == "The Verge, NVIDIA"  # general_sources_max = 2
+
+
+def test_fallback_is_staged_in_several_shots_and_obeys_the_motion_rules(profile):
+    from marketing_producer.spec.motion import (
+        lint_motion,
+        longest_static,
+        sentence_times,
+        shot_times,
+    )
+    from marketing_producer.voice.script import build_chapter_script
+
+    variant = make_variant()
+    spec = fallback_spec(variant, profile)
+    assert sum(len(c.shots) for c in spec.chapters) >= CHAPTERS  # at least one change of picture per chapter on average
+    rules = profile.motion
+    for i, chapter in enumerate(spec.chapters, 1):
+        script = build_chapter_script(chapter.narration, profile)
+        times = sentence_times(script, None, profile.timing.words_per_second)
+        duration = times[-1].start + times[-1].duration + profile.timing.tail_sec
+        assert lint_motion(chapter, i, rules, times, duration) == [], i
+        assert longest_static(shot_times(chapter, times, duration), duration)[0] <= rules.max_static_sec
+        assert chapter.motion and chapter.motion.cues  # every opening shot has a beat of emphasis at its key phrase
+        used = [chapter.motion.enter, chapter.motion.camera, *[s.transition for s in chapter.shots]]
+        assert all(n is None or n in (*rules.enter, *rules.camera, *rules.transitions) for n in used)
+
+
+def test_fallback_uses_only_what_the_formats_motion_rules_allow(profile):
+    narrow = profile.model_copy(update={"motion": profile.motion.model_copy(update={
+        "enter": ["fade"], "camera": ["none", "push"], "transitions": ["fade"], "emphasis": ["pulse"], "kinetic_text": False,
+    })})
+    spec = fallback_spec(make_variant(), narrow)
+    for chapter in spec.chapters:
+        assert chapter.motion.enter == "fade" and chapter.motion.camera == "push"
+        assert all(s.transition == "fade" and s.scene.layout != "kineticText" for s in chapter.shots)
+        assert {c.effect for c in chapter.motion.cues} <= {"pulse"}
+
+
+def test_a_shot_cut_at_a_clause_never_leaves_a_dangling_comma_on_the_card(profile):
+    spec = fallback_spec(make_variant(), profile)
+    for chapter in spec.chapters:
+        for scene in (chapter.scene, *[s.scene for s in chapter.shots]):
+            texts = [v for v in scene.wire().values() if isinstance(v, str)]
+            assert not any(t.rstrip().endswith((",", ";", ":", "—")) for t in texts), scene.wire()

@@ -4,7 +4,7 @@ import type { RenderChapter } from "../types";
 import { C, LAYOUT } from "../theme";
 import { ChapterHeader, CaptionBlock, pickCaptionSize } from "./header";
 import { CornerBrackets, GridBackground, SourceLine, Wordmark } from "./parts";
-import { SceneRenderer } from "../blocks/layouts";
+import { ShotStack } from "./shot";
 import { activeSegment } from "../duck";
 
 export const SceneView: React.FC<{
@@ -50,7 +50,7 @@ export const SceneView: React.FC<{
           height: LAYOUT.contentBottom - LAYOUT.contentTop,
         }}
       >
-        <SceneRenderer scene={chapter.scene} />
+        <ShotStack chapter={chapter} />
       </div>
 
       <div style={{ opacity: captionOpacity }}>

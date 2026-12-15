@@ -104,6 +104,69 @@ test("the new layouts render and fit their boxes", { skip: !run, timeout: 600_00
   }
 });
 
+const MOTION_SCENES: any[] = [
+  { layout: "kineticText", lines: ["SẼ KHÁC", "chỉ sau 2 năm"], accent: 0, enter: "pop", note: "theo dự báo" },
+  { layout: "barChart", title: "Thời gian huấn luyện", unit: "giờ", bars: [{ label: "Cũ", value: 120 }, { label: "Mới", value: 62 }, { label: "Tối ưu", value: 18, display: "18 giờ" }] },
+  { layout: "checklist", title: "Cần chuẩn bị", items: [{ text: "Dữ liệu sạch" }, { text: "Một mục tiêu rõ" }, { text: "Không cần GPU", done: false }] },
+  { layout: "chatBubbles", messages: [{ who: "user", text: "Vẽ cho tôi một ngôi làng trên núi tuyết" }, { who: "ai", text: "Xong rồi, đây là cảnh làng lúc hoàng hôn." }] },
+  { layout: "processFlow", title: "Từ câu lệnh tới video", steps: [{ label: "Viết lệnh", icon: "document" }, { label: "Mô hình đọc", icon: "chip" }, { label: "Dựng cảnh", icon: "world-grid" }, { label: "Xuất video", icon: "play" }] },
+  {
+    layout: "canvas",
+    elements: [
+      { kind: "number", x: 1, y: 1, w: 6, h: 3, text: "867", unit: "tham số", tone: "coral", enter: "countUp", emphasis: "underline" },
+      { kind: "icon", x: 8, y: 1, w: 3, h: 3, icon: "chip", enter: "pop", loop: "float" },
+      { kind: "arrow", x: 2, y: 5, w: 8, h: 1, direction: "right", tone: "navy", enter: "draw" },
+      { kind: "shape", x: 1, y: 7, w: 5, h: 2, shape: "pill", tone: "yellow", text: "nhỏ gọn", enter: "draw" },
+      { kind: "text", x: 6, y: 7, w: 5, h: 2, text: "chạy được trên laptop", tone: "navy", enter: "typewriter", emphasis: "circle" },
+    ],
+  },
+];
+
+test("the motion layouts render and fit their boxes, at the start and at the end of the shot", { skip: !run, timeout: 600_000 }, async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "render-motion-"));
+  const storage = new Storage(root);
+  const files = await startFileServer(storage, path.resolve("assets/fonts"));
+  const ctx = (): TaskContext => ({ taskId: "mo", storage, signal: new AbortController().signal, progress: () => {} });
+  try {
+    const base = await writeFixture(root, 4);
+    for (const scene of MOTION_SCENES) {
+      const props = structuredClone(base) as any;
+      props.chapters[0].scene = scene;
+      for (const frame of [20, 100]) {
+        const out = (await renderStill(ctx(), { props, output_file: `out/${scene.layout}-${frame}.jpg`, frame, measure: true }, { storage, files })) as any;
+        assert.deepEqual(out.overflow, [], `${scene.layout}@${frame}`);
+      }
+    }
+    if (process.env.KEEP_STILLS) await fs.cp(path.join(root, "out"), process.env.KEEP_STILLS, { recursive: true });
+  } finally {
+    await files.close();
+  }
+});
+
+test("a chapter with shots, cues and transitions renders", { skip: !run, timeout: 600_000 }, async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "render-shots-"));
+  const storage = new Storage(root);
+  const files = await startFileServer(storage, path.resolve("assets/fonts"));
+  const ctx = (): TaskContext => ({ taskId: "sh", storage, signal: new AbortController().signal, progress: () => {} });
+  try {
+    const props = (await writeFixture(root, 4)) as any;
+    const chapter = props.chapters[0];
+    chapter.scene = MOTION_SCENES[0];
+    chapter.shots = [
+      { startFrame: 0, scene: MOTION_SCENES[0], enter: "pop", camera: "push", cues: [{ frame: 40, effect: "punch" }] },
+      { startFrame: 50, scene: MOTION_SCENES[1], enter: "slideUp", transition: "slide", camera: "drift", cues: [] },
+      { startFrame: 90, scene: MOTION_SCENES[5], transition: "clock", cues: [{ frame: 100, effect: "flash" }] },
+    ];
+    for (const frame of [5, 52, 55, 95, 110]) {
+      const out = (await renderStill(ctx(), { props, output_file: `out/shots-${frame}.jpg`, frame }, { storage, files })) as any;
+      assert.ok((await fs.stat(path.join(root, out.file))).size > 5_000, `frame ${frame}`);
+    }
+    if (process.env.KEEP_STILLS) await fs.cp(path.join(root, "out"), process.env.KEEP_STILLS, { recursive: true });
+  } finally {
+    await files.close();
+  }
+});
+
 test("cancelling aborts a render", { skip: !run, timeout: 600_000 }, async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "render-cancel-"));
   const storage = new Storage(root);

@@ -188,7 +188,13 @@
         "quoteCard",
         "entityGrid",
         "codeSnippet",
-        "beforeAfter"
+        "beforeAfter",
+        "kineticText",
+        "barChart",
+        "checklist",
+        "chatBubbles",
+        "processFlow",
+        "canvas"
       ],
       "first": [
         "hookAnalogy",

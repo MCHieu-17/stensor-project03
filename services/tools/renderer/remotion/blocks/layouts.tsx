@@ -4,6 +4,7 @@ import type { Scene } from "../types";
 import { C, FONT_BODY, FONT_MONO, shadow, stroke } from "../theme";
 import { BodyText, Card, Dot, MonoLabel, Pill, useSpringIn } from "../components/parts";
 import { Illustration } from "../illustrations";
+import { BarChartScene, CanvasScene, ChatBubblesScene, ChecklistScene, KineticTextScene, ProcessFlowScene } from "./motion-layouts";
 
 const CONTENT_WIDTH = 952;
 
@@ -924,6 +925,18 @@ export const SceneRenderer: React.FC<{ scene: Scene }> = ({ scene }) => {
       return <div style={wrapper}><CodeSnippetScene scene={scene} /></div>;
     case "beforeAfter":
       return <div style={wrapper}><BeforeAfterScene scene={scene} /></div>;
+    case "kineticText":
+      return <div style={wrapper}><KineticTextScene scene={scene} /></div>;
+    case "barChart":
+      return <div style={wrapper}><BarChartScene scene={scene} /></div>;
+    case "checklist":
+      return <div style={wrapper}><ChecklistScene scene={scene} /></div>;
+    case "chatBubbles":
+      return <div style={wrapper}><ChatBubblesScene scene={scene} /></div>;
+    case "processFlow":
+      return <div style={wrapper}><ProcessFlowScene scene={scene} /></div>;
+    case "canvas":
+      return <div style={wrapper}><CanvasScene scene={scene} /></div>;
     default:
       return null;
   }

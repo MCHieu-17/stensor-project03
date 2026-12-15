@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, get_args
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 from ..base import CamelModel, bounded
+from .motion import CameraName, EmphasisName, EnterName, LoopName, SceneCue, TransitionName
 
 IllustrationName = Literal[
     "person", "person-thinking", "robot-arm", "car", "gamepad", "phone", "globe", "chip", "lock",
@@ -33,7 +34,7 @@ PLATFORM_LABEL: dict[str, str] = {
 # kind per chapter; the director turns it into a concrete layout (KIND_LAYOUTS lists the candidates).
 VisualKind = Literal[
     "analogy", "define", "flow", "demo", "stat", "timeline", "compare", "list", "quiz", "cta", "hero",
-    "quote", "entities", "code", "change",
+    "quote", "entities", "code", "change", "chart", "steps", "chat",
 ]  # fmt: skip
 VISUAL_KINDS: tuple[str, ...] = get_args(VisualKind)
 VISUAL_KIND_HELP: dict[str, str] = {
@@ -52,23 +53,29 @@ VISUAL_KIND_HELP: dict[str, str] = {
     "entities": "điểm danh 2–6 tên (công ty, sản phẩm, nhân vật)",
     "code": "đoạn lệnh / mã ngắn 2–6 dòng",
     "change": "trước → sau của một thay đổi",
+    "chart": "so sánh 2–6 số đo bằng cột",
+    "steps": "quy trình 3–5 bước nối nhau",
+    "chat": "một đoạn hỏi–đáp giữa người và AI",
 }
 KIND_LAYOUTS: dict[str, tuple[str, ...]] = {
     "analogy": ("hookAnalogy", "heroCard"),
     "define": ("definitionCard", "heroCard"),
-    "flow": ("flowDiagram",),
-    "demo": ("promptWorld", "heroCard"),
-    "stat": ("statHero", "countGrid", "capabilityMeter"),
+    "flow": ("flowDiagram", "processFlow"),
+    "demo": ("promptWorld", "chatBubbles", "heroCard"),
+    "stat": ("statHero", "countGrid", "capabilityMeter", "barChart"),
     "timeline": ("timeline",),
     "compare": ("comparisonSplit",),
-    "list": ("bulletIcons",),
+    "list": ("bulletIcons", "checklist"),
     "quiz": ("quizCards",),
     "cta": ("ctaCard",),
-    "hero": ("heroCard", "definitionCard"),
+    "hero": ("heroCard", "kineticText", "definitionCard"),
     "quote": ("quoteCard",),
     "entities": ("entityGrid",),
     "code": ("codeSnippet",),
     "change": ("beforeAfter",),
+    "chart": ("barChart",),
+    "steps": ("processFlow",),
+    "chat": ("chatBubbles",),
 }
 
 
@@ -271,16 +278,105 @@ class BeforeAfter(CamelModel):
     arrow_label: bounded(18, 1) | None = None
 
 
+class KineticText(CamelModel):
+    """1–4 big words or short phrases that land one after another, in step with the voice."""
+
+    layout: Literal["kineticText"]
+    lines: list[bounded(26, 1)] = Field(min_length=1, max_length=4)
+    accent: int | None = Field(default=None, ge=0, le=3)  # index of the line drawn in the accent colour
+    enter: EnterName | None = None  # how each line lands; the shot's default when empty
+    note: bounded(60, 1) | None = None
+
+
+class Bar(CamelModel):
+    label: bounded(18, 1)
+    value: float = Field(ge=0)
+    display: bounded(12, 1) | None = None  # what is printed on the bar (defaults to the value)
+
+
+class BarChart(CamelModel):
+    layout: Literal["barChart"]
+    title: bounded(40, 1) | None = None
+    unit: bounded(14, 1) | None = None
+    bars: list[Bar] = Field(min_length=2, max_length=6)
+    note: bounded(60, 1) | None = None
+
+
+class CheckItem(CamelModel):
+    text: bounded(40, 1)
+    done: bool = True
+
+
+class Checklist(CamelModel):
+    layout: Literal["checklist"]
+    title: bounded(36, 1) | None = None
+    items: list[CheckItem] = Field(min_length=2, max_length=5)
+
+
+class ChatMessage(CamelModel):
+    who: Literal["user", "ai"]
+    text: bounded(72, 1)
+
+
+class ChatBubbles(CamelModel):
+    layout: Literal["chatBubbles"]
+    messages: list[ChatMessage] = Field(min_length=2, max_length=5)
+
+
+class ProcessStep(CamelModel):
+    label: bounded(18, 1)
+    icon: IllustrationName | None = None
+
+
+class ProcessFlow(CamelModel):
+    layout: Literal["processFlow"]
+    title: bounded(36, 1) | None = None
+    steps: list[ProcessStep] = Field(min_length=3, max_length=5)
+
+
+CANVAS_COLS = 12  # the free canvas is a CANVAS_COLS × CANVAS_ROWS grid over the content area
+CANVAS_ROWS = 12
+CanvasKind = Literal["text", "number", "icon", "shape", "arrow", "line"]
+CanvasTone = Literal["navy", "coral", "sky", "paper", "yellow", "teal", "red"]
+
+
+class CanvasElement(CamelModel):
+    kind: CanvasKind
+    x: int = Field(ge=0, le=CANVAS_COLS - 1)
+    y: int = Field(ge=0, le=CANVAS_ROWS - 1)
+    w: int = Field(ge=1, le=CANVAS_COLS)
+    h: int = Field(ge=1, le=CANVAS_ROWS)
+    text: bounded(40, 1) | None = None  # text content, or the digits of a ``number``
+    unit: bounded(14, 1) | None = None  # printed after a ``number``
+    icon: IllustrationName | None = None
+    shape: Literal["rect", "circle", "pill"] | None = None
+    direction: Literal["right", "left", "up", "down"] | None = None  # arrow / line
+    tone: CanvasTone = "navy"
+    enter: EnterName | None = None
+    at_phrase: bounded(60, 2) | None = None  # appears when this phrase of the caption is spoken
+    emphasis: EmphasisName | None = None  # played when it appears
+    loop: LoopName | None = None  # keeps moving afterwards
+
+
+class Canvas(CamelModel):
+    """Free layout: the director places up to 8 elements on a 12×12 grid, each with its own timing."""
+
+    layout: Literal["canvas"]
+    elements: list[CanvasElement] = Field(min_length=1, max_length=8)
+
+
 Scene = Annotated[
     HookAnalogy | DefinitionCard | FlowDiagram | PromptWorld | StatHero | CountGrid
     | CapabilityMeter | Timeline | ComparisonSplit | QuizCards | CtaCard | BulletIcons | HeroCard
-    | QuoteCard | EntityGrid | CodeSnippet | BeforeAfter,
+    | QuoteCard | EntityGrid | CodeSnippet | BeforeAfter | KineticText | BarChart | Checklist
+    | ChatBubbles | ProcessFlow | Canvas,
     Field(discriminator="layout"),
 ]  # fmt: skip
 SceneLayoutName = Literal[
     "hookAnalogy", "definitionCard", "flowDiagram", "promptWorld", "statHero", "countGrid",
     "capabilityMeter", "timeline", "comparisonSplit", "quizCards", "ctaCard", "bulletIcons",
-    "heroCard", "quoteCard", "entityGrid", "codeSnippet", "beforeAfter",
+    "heroCard", "quoteCard", "entityGrid", "codeSnippet", "beforeAfter", "kineticText", "barChart",
+    "checklist", "chatBubbles", "processFlow", "canvas",
 ]  # fmt: skip
 SCENE_LAYOUTS: tuple[str, ...] = get_args(SceneLayoutName)
 
@@ -289,13 +385,54 @@ SCENE_LAYOUTS: tuple[str, ...] = get_args(SceneLayoutName)
 Highlights = Annotated[list[bounded(60, 2)], Field(min_length=1, max_length=3)]
 
 
+class Cue(CamelModel):
+    """A beat of emphasis on the whole shot, fired when ``phrase`` is spoken."""
+
+    phrase: bounded(60, 2)  # a piece of the chapter's caption
+    effect: SceneCue
+
+
+class ShotMotion(CamelModel):
+    """How one shot is staged. Every field is optional: what is empty follows the format's motion rules."""
+
+    enter: EnterName | None = None  # how the scene arrives
+    camera: CameraName | None = None  # slow move across the shot
+    transition: TransitionName | None = None  # how this shot replaces the previous one
+    cues: list[Cue] = Field(default_factory=list, max_length=4)
+
+
+class Shot(ShotMotion):
+    """A later picture inside a chapter. It replaces the previous one when sentence ``from_sentence`` begins
+    (1 = the chapter's second sentence; the first shot starts at 0) or when ``from_phrase`` is spoken —
+    exactly one of the two, so a long sentence can still change picture half-way."""
+
+    from_sentence: int | None = Field(default=None, ge=1, le=40)
+    from_phrase: bounded(60, 2) | None = None  # a piece of the caption
+    scene: Scene
+
+    @model_validator(mode="after")
+    def _one_start(self):
+        if (self.from_sentence is None) == (self.from_phrase is None):
+            raise ValueError("a shot starts at fromSentence or at fromPhrase: give exactly one")
+        return self
+
+
 class ChapterSpec(CamelModel):
     label: bounded(40, 2)
     narration: bounded(900, 40)
     caption: bounded(900, 10)
     highlights: Highlights
     source: bounded(120) | None = None
-    scene: Scene
+    scene: Scene  # the opening shot
+    motion: ShotMotion | None = None  # staging of the opening shot
+    shots: list[Shot] = Field(default_factory=list, max_length=5)  # shots after the opening one, in order
+
+    @model_validator(mode="after")
+    def _shots_in_order(self):
+        starts = [s.from_sentence for s in self.shots if s.from_sentence is not None]
+        if starts != sorted(set(starts)):
+            raise ValueError("shots that start at a sentence must start at strictly increasing sentences")
+        return self
 
 
 class AudioPlan(CamelModel):
@@ -356,6 +493,22 @@ class RenderSfx(CamelModel):
     volume: float = Field(default=0.5, ge=0, le=1)
 
 
+class RenderCue(CamelModel):
+    frame: int  # chapter-relative
+    effect: SceneCue
+
+
+class RenderShot(CamelModel):
+    """A shot with its start resolved to a frame (chapter-relative) and its cues resolved to spoken moments."""
+
+    start_frame: int
+    scene: Scene
+    enter: EnterName | None = None
+    camera: CameraName | None = None
+    transition: TransitionName | None = None
+    cues: list[RenderCue] = Field(default_factory=list)
+
+
 class RenderChapter(CamelModel):
     label: str
     narration: str
@@ -371,6 +524,8 @@ class RenderChapter(CamelModel):
     words: list[WordTiming]
     # Per-sentence audio; empty for older renders, which play ``audio_src`` as one clip.
     segments: list[RenderSegment] = Field(default_factory=list)
+    # Shots in order; empty for older renders, which show ``scene`` for the whole chapter.
+    shots: list[RenderShot] = Field(default_factory=list)
 
 
 class RenderBrand(CamelModel):

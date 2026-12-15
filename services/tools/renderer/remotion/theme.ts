@@ -1,4 +1,5 @@
 import format from "../config/render-v1.json";
+import motion from "../../../../packages/contracts/generated/motion.json";
 
 export const F = format;
 
@@ -16,6 +17,8 @@ export const C = Object.fromEntries(
 export const LAYOUT = format.layout;
 export const TYPE = format.typography;
 export const CANVAS = format.canvas;
+/** Timing of the motion engine; generated from the contracts so the director's checks predict the same beats. */
+export const MOTION = motion;
 
 export const FONT_BODY = "Be Vietnam Pro";
 export const FONT_MONO = "IBM Plex Mono";
