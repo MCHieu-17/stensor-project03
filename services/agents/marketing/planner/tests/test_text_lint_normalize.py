@@ -58,9 +58,13 @@ def test_fixture_is_within_budget(variant, limits):
     assert lint_plan(variant, limits) == []
 
 
-def test_chapter_with_46_words_is_rejected(variant, limits):
-    v = with_chapter(variant, 2, narration=f"{BASE_TEXT} {words_text(16)}")
-    assert any("Chương 3" in e and "46 từ" in e for e in lint_plan(v, limits))
+def test_chapter_slightly_over_the_target_is_tolerated_but_far_over_is_rejected(variant, limits):
+    # 46 words: models cannot count exactly, so up to the soft maximum is fine (chars still apply)
+    ok = with_chapter(variant, 2, narration=f"{BASE_TEXT} {words_text(16)}")
+    assert not any("Chương 3" in e and "quá dài" in e for e in lint_plan(ok, limits))
+    assert limits.narration_words_soft_max == 52
+    bad = with_chapter(variant, 2, narration=f"{BASE_TEXT} {words_text(24)}.")
+    assert any("Chương 3" in e and "54 từ" in e for e in lint_plan(bad, limits))
 
 
 def test_230_chars_rejected_even_with_30_words(variant, limits):
@@ -140,10 +144,29 @@ def test_normalize_merges_nine_chapters_into_eight(limits):
 
 
 def test_trim_chapter_never_cuts_inside_a_sentence(limits):
-    text = f"{words_text(43)}, {words_text(7)}."
-    assert count_words(text) == 50
+    text = f"{words_text(50)}, {words_text(10)}."
+    assert count_words(text) == 60
     out = trim_chapter(chapter(text), False, limits)
     assert out and out.overflow and out.chapter.narration == text and "…" not in text
+
+
+def test_trim_chapter_drops_a_whole_middle_sentence_when_trailing_does_not_help(limits):
+    first, middle, last = words_text(20) + ".", words_text(18) + ".", words_text(20) + "."
+    text = f"{first} {middle} {last}"
+    out = trim_chapter(chapter(text), False, limits)
+    assert out and not out.overflow and count_words(out.chapter.narration) <= 52
+    assert out.chapter.narration.endswith(".") and "…" not in out.chapter.narration
+
+
+def test_fit_total_drops_sentences_from_the_longest_chapters_but_never_the_last(variant, limits):
+    from marketing_planner.planning.normalize import fit_total
+
+    long = f"{words_text(16)}. {words_text(16)}. {words_text(16)}."
+    outline = [c.model_copy(update={"narration": long}) for c in variant.outline]
+    outline[-1] = outline[-1].model_copy(update={"narration": f"{words_text(16)}. {words_text(16)}. {words_text(16)}."})
+    out, notes = fit_total(outline, limits)
+    assert sum(count_words(c.narration) for c in out) <= limits.narration_words_total_max
+    assert out[-1].narration == outline[-1].narration and notes
 
 
 def test_trim_caption_keeps_under_45_words(limits):

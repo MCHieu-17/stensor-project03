@@ -20,7 +20,7 @@ class Script:
         self.replies, self.calls = replies, []
 
     async def __call__(self, messages, temperature, max_tokens):
-        system = messages[0]["content"]
+        system = messages[0]["content"] + "\n" + str(messages[1]["content"])
         for key, queue in self.replies.items():
             if key in system and queue:
                 self.calls.append(key)
@@ -69,7 +69,7 @@ def test_repair_patch_ignores_out_of_range_chapters():
 
 async def test_rewrite_chapter_feeds_the_measured_error_back(profile):
     llm, script = llm_with(
-        {"viết lại ĐÚNG MỘT chương": [{"narration": words_text(50) + "."}, {"narration": BASE_TEXT}]}
+        {"viết lại ĐÚNG MỘT chương": [{"narration": words_text(60) + "."}, {"narration": BASE_TEXT}]}
     )
     out = await rewrite_chapter(
         llm, chapter=valid_variant().outline[0], index=0, total=8, label="plan", profile=profile
@@ -134,11 +134,12 @@ async def test_prompt_asks_for_a_caption_per_platform_but_plans_are_not_platform
     for brief in PLANNER_BRIEFS:
         # the angle (how the video opens) says nothing about a platform
         assert not re.search(r"tiktok|reels|shorts|youtube|instagram", brief.hook_style, re.I)
-        system = build_planner_system(brief, False, profile)
+        system = build_planner_system(False, profile)
         for name in ("tiktok", "reels", "shorts"):
             assert f'"platform": "{name}"' in system
         assert "CÙNG nội dung video" in system
-        assert "platform" not in build_planner_user(idea="x", brief=brief)
+        user = build_planner_user(idea="x", brief=brief)
+        assert "platform" not in user and brief.hook_style in user and brief.hook_style not in system
 
 
 async def test_repair_pass_fixes_a_single_platform_caption(profile, limits):
@@ -263,3 +264,94 @@ async def test_researcher_falls_back_to_plain_brief_when_summary_fails(tmp_path)
     llm, _ = llm_with({"quyết định xem có cần tìm": [DECISION], "tạo một bản brief dữ kiện": ["x"] * 4})
     out = await researcher(tmp_path, llm, FakeProvider()).collect("World model", "", "auto")
     assert out.meta.status == "done" and out.record.bundle.caveats
+
+
+# ------------------------------------------------------------------ P1: never lose a plan to word counting
+
+
+async def test_rewrite_chapter_accepts_an_answer_inside_the_soft_tolerance(profile):
+    answer = words_text(50) + "."  # target is 45, soft maximum 52
+    llm, script = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": answer}]})
+    out = await rewrite_chapter(
+        llm, chapter=valid_variant().outline[0], index=0, total=8, label="plan", profile=profile
+    )
+    assert out == answer and len(script.calls) == 1
+
+
+async def test_rewrite_chapter_drops_a_sentence_by_code_when_the_model_only_repeats(profile):
+    three = f"{words_text(20)}. {words_text(20)}. {words_text(20)}."  # 60 words, 3 sentences
+    chapter = with_chapter(valid_variant(), 0, narration=three).outline[0]
+    llm, script = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": three}] * 3})
+    out = await rewrite_chapter(llm, chapter=chapter, index=0, total=8, label="plan", profile=profile)
+    assert out is not None and 28 <= len(out.split()) <= 52 and out.endswith(".")
+    assert len(script.calls) == 1  # one call was enough: the echo was fixed without asking again
+
+
+async def test_rewrite_chapter_tells_the_model_when_it_repeats_itself(profile):
+    seen = []
+
+    async def chat(messages, temperature, max_tokens):
+        seen.append((temperature, messages[1]["content"]))
+        return json.dumps({"narration": words_text(60) + "."}), None  # one 60-word sentence
+
+    chapter = with_chapter(valid_variant(), 0, narration=words_text(60) + ".").outline[0]
+    out = await rewrite_chapter(
+        LLMClient(chat=chat), chapter=chapter, index=0, total=8, label="plan", profile=profile
+    )
+    assert out is None and len(seen) == 3
+    assert "GIỐNG HỆT" in seen[1][1] and seen[2][0] > seen[0][0]  # different instruction, hotter
+
+
+async def test_rewrite_prompt_does_not_carry_the_research_block(profile):
+    seen = []
+
+    async def chat(messages, temperature, max_tokens):
+        seen.append(messages[0]["content"] + messages[1]["content"])
+        return json.dumps({"narration": BASE_TEXT}), None
+
+    chapter = with_chapter(valid_variant(), 0, narration=words_text(60) + ".").outline[0]
+    await rewrite_chapter(LLMClient(chat=chat), chapter=chapter, index=0, total=8, label="x", profile=profile)
+    assert "THÔNG TIN THAM KHẢO" not in seen[0] and "Dữ kiện" not in seen[0]
+
+
+async def test_prepare_variant_keeps_a_48_word_chapter_without_calling_the_model(profile, limits):
+    v = with_chapter(valid_variant(), 2, narration=f"{BASE_TEXT} {words_text(18)}.")
+    llm, script = llm_with({})  # any model call would raise "unscripted call"
+    out, failures, _ = await prepare_variant(llm, v, profile)
+    assert out is not None and not failures and script.calls == []
+    assert not lint_plan_final(out, limits)
+
+
+async def test_prepare_variant_fits_the_total_by_dropping_whole_sentences(profile, limits):
+    three = f"{words_text(16)}. {words_text(16)}. {words_text(16)}."  # 48 words each → 384 total
+    v = valid_variant(outline=[
+        {"label": f"CHƯƠNG {i + 1}", "narration": three, "visualIdea": "Card minh hoạ."}
+        for i in range(8)
+    ])  # fmt: skip
+    llm, script = llm_with({})
+    out, failures, adjustments = await prepare_variant(llm, v, profile)
+    assert out is not None and not failures and script.calls == []
+    assert sum(len(c.narration.split()) for c in out.outline) <= limits.narration_words_total_max
+    assert all(c.narration.endswith(".") for c in out.outline)
+    assert any("bỏ một câu" in a for a in adjustments)
+
+
+async def test_a_rejected_plan_is_written_once_more_so_the_editor_gets_three(profile):
+    good = valid_variant().wire()
+    too_long = valid_variant(
+        outline=[
+            {"label": f"CHƯƠNG {i + 1}", "narration": words_text(60) + ".", "visualIdea": "Card."}
+            for i in range(8)
+        ]
+    ).wire()
+    replies = {
+        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN A": [good],
+        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN B": [good],
+        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN C": [too_long, good],
+        "viết lại ĐÚNG MỘT chương": [{"narration": words_text(60) + "."}] * 3,
+    }
+    llm, script = llm_with(replies)
+    out = await generate_plans(llm, idea="World model", profile=profile)
+    assert len(out.variants) == 3 and not out.failures
+    assert any("viết lại lần 2" in a for a in out.adjustments)
+    assert script.calls.count("GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN C") == 2

@@ -64,7 +64,7 @@ PHONG CÁCH HÌNH ẢNH (để bạn hình dung khi viết)
 """
 
 
-def _plan_shape(brief: PlannerBrief, profile: FormatProfile) -> str:
+def _plan_shape(profile: FormatProfile) -> str:
     L = profile.limits
     first = profile.structure[0].label if profile.structure else "GIỚI THIỆU"
     return f"""{{
@@ -117,14 +117,11 @@ KHÔNG CÓ THÔNG TIN THAM KHẢO
 """
 
 
-def build_planner_system(brief: PlannerBrief, has_research: bool, profile: FormatProfile) -> str:
+def build_planner_system(has_research: bool, profile: FormatProfile) -> str:
     L = profile.limits
     return f"""Bạn là Agent 01 — biên tập viên video ngắn của kênh công nghệ "{profile.brand.wordmark}".
 Nhiệm vụ: từ một ý tưởng thô, viết MỘT phương án video hoàn chỉnh. Video chỉ có một bản, dùng chung cho TikTok, Instagram Reels và YouTube Shorts; nội dung video KHÔNG viết riêng cho nền tảng nào. Chỉ phần caption đăng bài được viết riêng cho từng nền tảng.
-Phương án này sẽ được con người chọn cùng 2 phương án khác, nên phải có góc tiếp cận riêng.
-
-GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN {brief.key}
-{brief.hook_style}
+Phương án này sẽ được con người chọn cùng 2 phương án khác, nên phải có góc tiếp cận riêng (góc được nêu ở cuối yêu cầu).
 
 {build_format_brief(profile)}
 {PLATFORM_CAPTION_RULES}
@@ -132,7 +129,7 @@ GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN {brief.key}
 
 ĐỊNH DẠNG ĐẦU RA
 Chỉ trả về MỘT JSON object đúng shape sau, không mảng "variants", không giải thích, không markdown:
-{_plan_shape(brief, profile)}
+{_plan_shape(profile)}
 
 KIỂM TRA TRƯỚC KHI TRẢ LỜI
 - Đúng {L.chapters} chương trong outline, theo đúng {L.chapters} nhịp ở trên.
@@ -173,5 +170,10 @@ def build_planner_user(
         parts.append(
             f"FEEDBACK CỦA NGƯỜI DUYỆT (bắt buộc phải sửa đúng các điểm này):\n{feedback.strip()}"
         )
-    parts.append(f"Hãy viết phương án {brief.key}. Trả về đúng JSON object đã mô tả.")
+    # The angle goes LAST: system + idea + research + previous are then identical for A, B and C,
+    # so the provider can serve that shared prefix from its cache.
+    parts.append(
+        f"GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN {brief.key}\n{brief.hook_style}\n\n"
+        f"Hãy viết phương án {brief.key}. Trả về đúng JSON object đã mô tả."
+    )
     return "\n\n".join(parts)

@@ -41,7 +41,7 @@ def ensure_hashtags(tags: list[str]) -> list[str]:
 
 def _fits(text: str, min_words: int, limits: PlanLimits) -> bool:
     return (
-        min_words <= count_words(text) <= limits.narration_words_max
+        min_words <= count_words(text) <= limits.narration_words_soft_max
         and len(text) <= limits.caption_chars_max
     )
 
@@ -84,8 +84,10 @@ def trim_chapter(chapter: ChapterOutline, is_last: bool, limits: PlanLimits) -> 
 
     parts = _sentences(text)
     while (
-        count_words(text) > limits.narration_words_max or len(text) > limits.caption_chars_max
-    ) and len(parts) > 1:
+        not is_last
+        and (count_words(text) > limits.narration_words_soft_max or len(text) > limits.caption_chars_max)
+        and len(parts) > 1
+    ):
         candidate = " ".join(parts[:-1])
         if count_words(candidate) < minimum:
             break
@@ -93,8 +95,17 @@ def trim_chapter(chapter: ChapterOutline, is_last: bool, limits: PlanLimits) -> 
         text = candidate
 
     still_over = (
-        count_words(text) > limits.narration_words_max or len(text) > limits.caption_chars_max
+        count_words(text) > limits.narration_words_soft_max or len(text) > limits.caption_chars_max
     )
+    if still_over and not is_last:
+        # Trailing sentences did not help: drop one whole sentence from anywhere. The closing
+        # chapter is left to the model because its last sentence is the call to action.
+        sentences = _sentences(clean_ws(chapter.narration))
+        for j in range(len(sentences) - 1, -1, -1):
+            candidate = " ".join(sentences[:j] + sentences[j + 1 :])
+            if candidate and _fits(candidate, minimum, limits) and ends_complete_sentence(candidate):
+                text, still_over = candidate, False
+                break
     if still_over:
         return TrimOutcome(chapter.model_copy(update={"narration": text}), True)
     if count_words(text) < minimum:
@@ -141,6 +152,42 @@ def _merge_chapters(a: ChapterOutline, b: ChapterOutline, limits: PlanLimits) ->
     return trimmed.chapter if trimmed and not trimmed.overflow else None
 
 
+def fit_total(
+    chapters: list[ChapterOutline], limits: PlanLimits
+) -> tuple[list[ChapterOutline], list[str]]:
+    """Bring the TOTAL under the duration budget by dropping whole sentences from the longest
+    chapters. The total is a hard limit (it decides the video length); the per-chapter count is not.
+    """
+    notes: list[str] = []
+    out = list(chapters)
+    last = len(out) - 1
+    while sum(count_words(c.narration) for c in out) > limits.narration_words_total_max:
+        order = sorted(range(last), key=lambda i: -count_words(out[i].narration))
+        for i in order:
+            sentences = _sentences(out[i].narration)
+            found = next(
+                (
+                    sentences[:j] + sentences[j + 1 :]
+                    for j in range(len(sentences) - 1, -1, -1)
+                    if len(sentences) > 1
+                    and count_words(" ".join(sentences[:j] + sentences[j + 1 :]))
+                    >= limits.narration_words_min
+                ),
+                None,
+            )
+            if found:
+                before = count_words(out[i].narration)
+                out[i] = out[i].model_copy(update={"narration": " ".join(found)})
+                notes.append(
+                    f"Tổng số từ vượt {limits.narration_words_total_max}: bỏ một câu ở chương {i + 1} "
+                    f"({before} → {count_words(out[i].narration)} từ)."
+                )
+                break
+        else:
+            break  # nothing left to drop deterministically; the model rewrites the longest chapter
+    return out, notes
+
+
 @dataclass
 class Normalized:
     variant: PlanVariant
@@ -148,7 +195,9 @@ class Normalized:
     overflow_chapters: list[int] = field(default_factory=list)  # 1-based, need a model rewrite
 
 
-def normalize_plan_variant(variant: PlanVariant, limits: PlanLimits) -> Normalized:
+def normalize_plan_variant(
+    variant: PlanVariant, limits: PlanLimits, *, trim_captions: bool = True
+) -> Normalized:
     notes: list[str] = []
     overflow: list[int] = []
 
@@ -219,7 +268,7 @@ def normalize_plan_variant(variant: PlanVariant, limits: PlanLimits) -> Normaliz
     captions = []
     for item in variant.captions:
         name = PLATFORM_LABEL[item.platform]
-        caption = trim_caption(item.caption, limits)
+        caption = trim_caption(item.caption, limits) if trim_captions else item.caption.strip()
         if caption != item.caption.strip():
             notes.append(
                 f"Rút caption {name} còn {count_words(caption)} từ / {len(caption)} ký tự."
@@ -229,6 +278,9 @@ def normalize_plan_variant(variant: PlanVariant, limits: PlanLimits) -> Normaliz
             notes.append(f"Chuẩn hoá hashtag {name}: {' '.join(hashtags)}.")
         captions.append(item.model_copy(update={"caption": caption, "hashtags": hashtags}))
 
+    if not overflow:
+        result, total_notes = fit_total(result, limits)
+        notes += total_notes
     total = sum(count_words(c.narration) for c in result)
     normalized = variant.model_copy(
         update={

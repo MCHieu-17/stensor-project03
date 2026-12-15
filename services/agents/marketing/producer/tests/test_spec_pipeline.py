@@ -178,3 +178,51 @@ async def test_pipeline_survives_a_failed_thumbnail(make_deps, profile, voice, t
     tools.fail["tools.render.still"] = {"code": "still_failed", "message": "x", "retryable": False}
     out = await produce_video(Ctx(), produce_input(profile, voice), make_deps())
     assert out.thumb_files == [] and out.poster_file is None and out.video_file.endswith(".mp4")
+
+
+# ------------------------------------------------------------------ layout policy (format rhythm)
+
+
+def test_layout_policy_lint_names_each_violation(profile):
+    from marketing_producer.spec.lint import lint_layout_policy
+
+    policy = profile.visual.layout_policy
+    good = ["hookAnalogy", "definitionCard", "timeline", "bulletIcons", "statHero", "flowDiagram",
+            "comparisonSplit", "ctaCard"]  # fmt: skip
+    assert lint_layout_policy(good, policy) == []
+
+    bad = ["statHero", "statHero", "statHero", "statHero", "statHero", "statHero", "statHero", "heroCard"]
+    errors = " | ".join(lint_layout_policy(bad, policy))
+    assert "Chương 1 phải dùng" in errors  # statHero cannot open the video
+    assert "Chương 8 (cuối) phải dùng" in errors
+    assert "cùng dùng statHero" in errors
+    assert "tối đa 2" in errors
+    assert "cần ít nhất 5" in errors
+
+
+async def test_write_spec_sends_layout_violations_back_and_accepts_the_fix(profile):
+    variant = make_variant()
+    good = mock_spec(variant)
+    wrong = good.model_copy(
+        update={
+            "chapters": [
+                good.chapters[0].model_copy(
+                    update={"scene": good.chapters[1].scene}  # opens with a definitionCard
+                ),
+                *good.chapters[1:],
+            ]
+        }
+    )
+    script = Script([choices_for(wrong), choices_for(good)])
+    out = await write_spec(LLMClient(chat=script), variant=variant, profile=profile)
+    assert script.calls == 2 and out.chapters[0].scene.layout == good.chapters[0].scene.layout
+
+
+def test_extra_highlights_are_clipped_instead_of_failing_the_schema():
+    from stensor_contracts.marketing.video import SceneChoice
+
+    choice = SceneChoice.model_validate({
+        "highlights": ["một hai", "ba bốn", "năm sáu", "bảy tám"],
+        "scene": {"layout": "ctaCard", "title": "a", "action": "b", "subtitle": "c", "illustration": "comment"},
+    })  # fmt: skip
+    assert choice.highlights == ["một hai", "ba bốn", "năm sáu"]

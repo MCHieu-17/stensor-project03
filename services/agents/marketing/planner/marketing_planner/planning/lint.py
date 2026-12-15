@@ -22,8 +22,11 @@ def lint_plan(variant: PlanVariant, limits: PlanLimits) -> list[str]:
         minimum = limits.last_chapter_words_min if i == len(chapters) - 1 else limits.narration_words_min
         if words < minimum:
             errors.append(f"Chương {n}: quá ngắn ({words} từ, tối thiểu {minimum}).")
-        if words > limits.narration_words_max:
-            errors.append(f"Chương {n}: quá dài ({words} từ, tối đa {limits.narration_words_max}).")
+        if words > limits.narration_words_soft_max:
+            errors.append(
+                f"Chương {n}: quá dài ({words} từ, tối đa {limits.narration_words_max}, "
+                f"chấp nhận tới {limits.narration_words_soft_max})."
+            )
         if len(c.narration) > limits.caption_chars_max:
             errors.append(
                 f"Chương {n}: narration {len(c.narration)} ký tự, caption tối đa {limits.caption_chars_max}."

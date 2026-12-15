@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, get_args
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from ..base import CamelModel, bounded
 
@@ -217,6 +217,12 @@ class SceneChoice(CamelModel):
     highlights: Highlights
     source: bounded(120) | None = None
     scene: Scene
+
+    @field_validator("highlights", mode="before")
+    @classmethod
+    def _keep_first_three(cls, value):
+        """Models often return a 4th highlight: dropping the extras is safe, retrying is not cheap."""
+        return value[:3] if isinstance(value, list) else value
 
 
 class Agent02Output(CamelModel):

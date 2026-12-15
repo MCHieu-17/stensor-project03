@@ -29,6 +29,12 @@ class PlanLimits:
     duration_sec_min: int
     duration_sec_max: int
 
+    @property
+    def narration_words_soft_max(self) -> int:
+        """Per-chapter tolerance. Models cannot count words exactly: 46-50 words are fine as long as
+        the characters fit the caption box and the TOTAL stays inside the duration budget."""
+        return self.narration_words_max + max(3, round(self.narration_words_max * 0.15))
+
     @classmethod
     def from_profile(cls, profile: FormatProfile) -> PlanLimits:
         return cls(

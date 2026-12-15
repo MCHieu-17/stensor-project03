@@ -30,7 +30,7 @@ from .repair import repair_variant, rewrite_chapter
 
 log = logging.getLogger("planner.generate")
 
-MAX_REPAIRS = 7
+MAX_REPAIRS = 3
 ProgressFn = Callable[[float, str], Awaitable[None]]
 
 
@@ -61,7 +61,7 @@ async def _generate_variant(
 ) -> PlanVariant:
     return await llm.complete_json(
         label=f"agent01-plan-{brief.key}",
-        system=build_planner_system(brief, bool(research and research.sources), profile),
+        system=build_planner_system(bool(research and research.sources), profile),
         user=build_planner_user(
             idea=idea, brief=brief, feedback=feedback, previous=previous, research=research
         ),
@@ -98,7 +98,7 @@ def chapters_needing_rewrite(variant: PlanVariant, limits: PlanLimits) -> list[i
         words = count_words(c.narration)
         if (
             words < minimum
-            or words > limits.narration_words_max
+            or words > limits.narration_words_soft_max
             or len(c.narration) > limits.caption_chars_max
             or has_ellipsis(c.narration)
             or not ends_complete_sentence(c.narration)
@@ -134,45 +134,77 @@ async def prepare_variant(
     )
     repairs = 0
 
-    while repairs < MAX_REPAIRS:
-        indexes = chapters_needing_rewrite(current, limits)
-        if indexes:
-            if llm is None:
-                failures.append(f"{label}: cần viết lại chương nhưng không có model (chế độ thử nghiệm).")
-                return None, failures, adjustments
-            failed = False
-            for index in indexes:
-                try:
-                    narration = await rewrite_chapter(
-                        llm, chapter=current.outline[index], index=index,
-                        total=len(current.outline), label=tag, profile=profile, research=research,
-                    )  # fmt: skip
-                except Exception as exc:  # noqa: BLE001
-                    adjustments.append(
-                        f"{label}: không viết lại được chương {index + 1} — {_trunc(str(exc), 240)}."
-                    )
-                    failed = True
-                    break
-                if not narration:
-                    failed = True
-                    break
-                outline = list(current.outline)
-                outline[index] = outline[index].model_copy(update={"narration": narration})
-                current = current.model_copy(update={"outline": outline})
-            repairs += 1
-            if failed:
-                adjustments.append(f"{label}: dừng vì không viết lại được chương quá ngân sách.")
-                break
-            adjustments.append(f"{label}: viết lại {len(indexes)} chương theo ngân sách từ.")
-            continue
+    # 1. Deterministic first: drop whole sentences / fit the total. It costs no tokens.
+    # (captions are left to the model: a cut caption reads badly)
+    first = normalize_plan_variant(current, limits, trim_captions=False)
+    current = first.variant
+    adjustments += [f"{label}: {n}" for n in first.notes]
 
+    # 2. The model rewrites only what is still outside the budget, one chapter per call.
+    indexes = chapters_needing_rewrite(current, limits)
+    if indexes and llm is None:
+        failures.append(f"{label}: cần viết lại chương nhưng không có model (chế độ thử nghiệm).")
+        return None, failures, adjustments
+    for index in indexes:
+        assert llm is not None
+        try:
+            narration = await rewrite_chapter(
+                llm, chapter=current.outline[index], index=index,
+                total=len(current.outline), label=tag, profile=profile,
+            )  # fmt: skip
+        except Exception as exc:  # noqa: BLE001
+            adjustments.append(
+                f"{label}: không viết lại được chương {index + 1} — {_trunc(str(exc), 240)}."
+            )
+            narration = None
+        if not narration:
+            adjustments.append(f"{label}: dừng vì không viết lại được chương quá ngân sách.")
+            failures.append(
+                f"{label}: chương {index + 1} vẫn vượt ngân sách sau khi viết lại; bỏ phương án này "
+                "để không đưa câu bị cắt vào video."
+            )
+            return None, failures, adjustments
+        outline = list(current.outline)
+        outline[index] = outline[index].model_copy(update={"narration": narration})
+        current = current.model_copy(update={"outline": outline})
+    if indexes:
+        adjustments.append(f"{label}: viết lại {len(indexes)} chương theo ngân sách từ.")
+
+    # 3. The TOTAL decides the video length: tighten the longest chapter until it fits.
+    for _ in range(3):
+        total = sum(count_words(c.narration) for c in current.outline)
+        over = total - limits.narration_words_total_max
+        if over <= 0 or llm is None:
+            break
+        pick = max(
+            range(len(current.outline) - 1), key=lambda i: count_words(current.outline[i].narration)
+        )
+        words = count_words(current.outline[pick].narration)
+        target = max(limits.narration_words_min, words - over)
+        try:
+            narration = await rewrite_chapter(
+                llm, chapter=current.outline[pick], index=pick, total=len(current.outline),
+                label=tag, profile=profile, max_words=target,
+            )  # fmt: skip
+        except Exception as exc:  # noqa: BLE001
+            adjustments.append(f"{label}: không rút được tổng số từ — {_trunc(str(exc), 200)}.")
+            break
+        if not narration:
+            break
+        outline = list(current.outline)
+        outline[pick] = outline[pick].model_copy(update={"narration": narration})
+        current = current.model_copy(update={"outline": outline})
+        adjustments.append(f"{label}: rút chương {pick + 1} ({words} → {count_words(narration)} từ) để vừa tổng.")
+
+    # 4. Remaining lint problems (captions, hashtags, totals) get a patch, not a full rewrite.
+    while repairs < MAX_REPAIRS:
         problems = lint_plan(current, limits)
-        if not problems or repairs >= MAX_REPAIRS or llm is None:
+        if not problems or llm is None:
             break
         before = current.model_dump_json()
         try:
             repaired = await repair_variant(
-                llm, variant=current, problems=problems, label=tag, profile=profile, research=research
+                llm, variant=current, problems=problems, label=tag, profile=profile
             )  # fmt: skip
         except Exception as exc:  # noqa: BLE001
             adjustments.append(
@@ -188,7 +220,7 @@ async def prepare_variant(
         current = repaired
 
     normalized = normalize_plan_variant(current, limits)
-    adjustments += [f"{label}: {n}" for n in normalized.notes]
+    adjustments += [f"{label}: {n}" for n in normalized.notes if f"{label}: {n}" not in adjustments]
     if normalized.overflow_chapters:
         chapters = ", ".join(map(str, normalized.overflow_chapters))
         failures.append(
@@ -211,6 +243,36 @@ async def prepare_variant(
         failures.append(f"{label}: còn lỗi sau khi sửa — {' '.join(final)}")
         return None, failures, adjustments
     return applied, failures, adjustments
+
+
+async def _regenerate(
+    llm: LLMClient,
+    brief: PlannerBrief,
+    reasons: list[str],
+    *,
+    idea: str,
+    feedback: str,
+    previous: list[PlanVariant],
+    research: ResearchBundle | None,
+    profile: FormatProfile,
+) -> tuple[PlanVariant | None, list[str], list[str]]:
+    """A rejected plan is written once more, shorter, instead of leaving the editor with 2 of 3."""
+    L = profile.limits
+    target = round((L.narration_words_min + L.narration_words_max) / 2 - 3)
+    hint = (
+        f"Lần viết trước bị loại: {_trunc(' '.join(reasons), 500)}\n"
+        f"Lần này viết NGẮN hơn: mỗi chương khoảng {target} từ (tuyệt đối không quá "
+        f"{L.narration_words_max}), mỗi chương 2 câu ngắn trọn vẹn."
+    )
+    merged = "\n\n".join(p for p in [feedback.strip(), hint] if p)
+    try:
+        variant = await _generate_with_retry(
+            llm, brief, idea=idea, feedback=merged, previous=previous, research=research,
+            profile=profile, temperature=0.8,
+        )
+    except Exception as exc:  # noqa: BLE001
+        return None, [f"{brief.label}: không viết lại được — {_trunc(str(exc), 300)}"], []
+    return await prepare_variant(llm, variant, profile, research, label=brief.label, tag=brief.tag)
 
 
 async def generate_plans(
@@ -265,9 +327,33 @@ async def generate_plans(
     )
     variants: list[PlanVariant] = []
     adjustments: list[str] = []
-    for variant, item_failures, item_adjustments in prepared:
-        failures += item_failures
+    rejected: list[tuple[PlannerBrief, list[str]]] = []
+    for (brief, _), (variant, item_failures, item_adjustments) in zip(generated, prepared, strict=True):
         adjustments += item_adjustments
         if variant is not None:
             variants.append(variant)
+        else:
+            rejected.append((brief, item_failures))
+
+    if rejected and llm is not None and not mock:
+        await report(0.85, f"Đang viết lại {len(rejected)} phương án bị loại")
+        redo = await asyncio.gather(
+            *(
+                _regenerate(
+                    llm, brief, reasons, idea=idea, feedback=feedback,
+                    previous=[*previous, *variants], research=research, profile=profile,
+                )
+                for brief, reasons in rejected
+            )
+        )  # fmt: skip
+        for (brief, reasons), (variant, item_failures, item_adjustments) in zip(rejected, redo, strict=True):
+            adjustments += item_adjustments
+            if variant is not None:
+                variants.append(variant)
+                adjustments.append(f"{brief.label}: viết lại lần 2 thành công.")
+            else:
+                failures += [*reasons, *item_failures]
+    else:
+        for _, reasons in rejected:
+            failures += reasons
     return PlanOutput(variants=variants, failures=failures, adjustments=adjustments)

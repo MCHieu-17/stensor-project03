@@ -71,13 +71,15 @@ async def write_spec(
     last_errors: list[str] = []
     for _ in range(2):
         spec = _assemble(variant, await _ask_model(llm, variant, profile, feedback))
-        last_errors = lint_spec(spec, variant.outline, profile.limits.caption_chars_max)
+        last_errors = lint_spec(
+            spec, variant.outline, profile.limits.caption_chars_max, profile.visual.layout_policy
+        )
         if not last_errors:
             return spec
         log.warning("spec lỗi, sửa lại: %s", " ".join(last_errors))
         feedback = (
             f"{feedback}\n\nBản trước mắc các lỗi sau, hãy sửa đúng:\n" + "\n".join(last_errors) + "\n"
             "Lưu ý: mỗi highlight phải là chuỗi con chính xác (giữ nguyên dấu tiếng Việt) của lời thoại "
-            "tương ứng."
+            "tương ứng. Chỉ sửa những chương bị nêu, giữ nguyên các chương còn lại."
         )
     raise AgentTaskError("spec_invalid", f"Spec không hợp lệ: {' '.join(last_errors)}")
