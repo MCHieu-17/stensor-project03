@@ -8,6 +8,7 @@ import logging
 from stensor_agent_kit import AgentTaskError, TaskContext
 from stensor_contracts.marketing import ProduceInput, ProduceOutput, SceneAudio
 
+from .captions import write_captions
 from .deps import Deps
 from .spec.writer import write_spec
 from .text import assert_speakable
@@ -25,22 +26,40 @@ async def produce_video(ctx: TaskContext, data: ProduceInput, deps: Deps) -> Pro
     s, profile, variant = deps.settings, data.format_profile, data.variant
     quick_fix = bool(data.feedback and data.feedback.strip())
 
+    # 0. captions: written now (not at planning time), in parallel with the visuals ---------------
+    captions = list(variant.captions)
+    caption_task = (
+        asyncio.create_task(write_captions(deps.llm, variant, profile, mock=s.mock_agents))
+        if not captions
+        else None
+    )
+
     # 1. visuals ---------------------------------------------------------------------------------
     spec = data.spec
     if spec is None or quick_fix:
         await ctx.progress(0.03, "Đang thiết kế hình ảnh…", data={"step": "writing_spec"})
-        spec = await write_spec(
-            deps.llm,
-            variant=variant,
-            profile=profile,
-            feedback=data.feedback or "",
-            mock=s.mock_agents,
-        )
+        try:
+            spec = await write_spec(
+                deps.llm,
+                variant=variant,
+                profile=profile,
+                feedback=data.feedback or "",
+                mock=s.mock_agents,
+            )
+        except BaseException:
+            if caption_task:
+                caption_task.cancel()
+            raise
         await ctx.progress(
             VOICE_START, "Đang tạo giọng đọc…", data={"step": "synthesizing", "spec": spec.wire()}
         )
     else:
         await ctx.progress(VOICE_START, "Đang tạo giọng đọc…", data={"step": "synthesizing"})
+    if caption_task:
+        captions = await caption_task
+        await ctx.progress(
+            VOICE_START, "Đã viết caption đăng bài.", data={"captions": [c.wire() for c in captions]}
+        )
     ctx.check_cancelled()
 
     # 2. voice -----------------------------------------------------------------------------------
@@ -126,4 +145,5 @@ async def produce_video(ctx: TaskContext, data: ProduceInput, deps: Deps) -> Pro
         thumb_files=thumbs,
         srt_file=srt_file,
         duration_sec=planned,
+        captions=[] if variant.captions else captions,
     )

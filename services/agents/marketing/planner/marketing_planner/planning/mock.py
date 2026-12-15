@@ -31,25 +31,7 @@ VISUALS = [
 ]  # fmt: skip
 
 
-# Platform-specific endings so the three captions of one plan are visibly different.
-_CAPTION_TAIL = {
-    "tiktok": "Xem hết rồi bình luận cho mình biết nhé.",
-    "reels": "Lưu lại để xem sau nhé.",
-    "shorts": "Theo dõi kênh để xem thêm video giải thích.",
-}
-_PLATFORM_TAGS = {"tiktok": "tiktok", "reels": "reels", "shorts": "shorts"}
-
-
-def _captions(base: str, tags: list[str], feedback: str) -> list[dict]:
-    base = f"{base} (đã cập nhật theo feedback)" if feedback else base
-    return [
-        {
-            "platform": platform,
-            "caption": f"{base} {_CAPTION_TAIL[platform]}",
-            "hashtags": [*tags, _PLATFORM_TAGS[platform]],
-        }
-        for platform in ("tiktok", "reels", "shorts")
-    ]
+KINDS = ["analogy", "define", "timeline", "flow", "stat", "compare", "stat", "cta"]
 
 
 def mock_plans(idea: str, feedback: str = "") -> list[PlanVariant]:
@@ -94,9 +76,9 @@ def mock_plans(idea: str, feedback: str = "") -> list[PlanVariant]:
                     f"Nhiều người nghĩ {topic} chỉ là tra cứu thông tin. Nhưng thực tế nó học quy luật "
                     "từ dữ liệu để dự đoán điều gì xảy ra tiếp theo."
                 )
-            item = {"label": LABELS[i], "narration": narration, "visualIdea": VISUALS[i]}
-            if i == 4:
-                item["source"] = "ví dụ minh hoạ, số liệu giả định"
+            item = {
+                "label": LABELS[i], "narration": narration, "visualIdea": VISUALS[i], "visualKind": KINDS[i],
+            }
             outline.append(item)
         plans.append(
             PlanVariant.model_validate(
@@ -104,7 +86,6 @@ def mock_plans(idea: str, feedback: str = "") -> list[PlanVariant]:
                     "angle": a["angle"],
                     "title": a["title"],
                     "hook": a["hook"],
-                    "captions": _captions(a["caption"], a["tags"], feedback),
                     "whyItWorks": a["why"],
                     "estDurationSec": a["dur"],
                     "outline": outline,

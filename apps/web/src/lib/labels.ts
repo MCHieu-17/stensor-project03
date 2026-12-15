@@ -1,7 +1,7 @@
 import type { PlanVariant } from "@contracts/types";
 import type { PostStatus, ProjectStage } from "./types";
 
-export type Platform = PlanVariant["captions"][number]["platform"];
+export type Platform = NonNullable<PlanVariant["captions"]>[number]["platform"];
 
 export const STAGE_LABEL: Record<ProjectStage, string> = {
   planning: "Viết phương án",

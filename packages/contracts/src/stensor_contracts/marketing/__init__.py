@@ -15,7 +15,7 @@ from pydantic import Field
 from ..base import CamelModel
 from .format import FormatProfile, SampleAnalysis
 from .research import ResearchBundle, ResearchMeta, ResearchPolicy, ResearchRecord
-from .video import PlanVariant, VideoSpec
+from .video import PlanVariant, PlatformCaption, VideoSpec
 
 # --------------------------------------------------------------------------- shared
 
@@ -94,6 +94,7 @@ class ProduceOutput(CamelModel):
     thumb_files: list[str] = Field(default_factory=list)
     srt_file: str | None = None
     duration_sec: float
+    captions: list[PlatformCaption] = Field(default_factory=list)  # written when the plan had none
 
 
 class SampleAnalyzeInput(CamelModel):

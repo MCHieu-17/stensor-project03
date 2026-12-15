@@ -80,7 +80,7 @@ export function PostCard({
   const video = (approved ? post.acceptedUrls?.video : post.videoUrl) ?? "";
   const poster = (approved ? post.acceptedUrls?.thumbnail : post.posterUrl) ?? "";
   const hasVideo = Boolean(video || poster) && !pending && post.status !== "failed";
-  const captionsText = post.variant.captions.map(captionText).join("\n\n---\n\n");
+  const captionsText = (post.variant.captions ?? []).map(captionText).join("\n\n---\n\n");
   const frameState = post.status === "failed" ? "failed" : pending ? (post.status === "queued" ? "queued" : "running") : "ready";
 
   return (
@@ -128,10 +128,12 @@ export function PostCard({
 
         {post.status === "ready" ? (
           <>
-            <div className="grid gap-2">
-              <h4 className="text-ui font-semibold">Caption và hashtag theo nền tảng</h4>
-              <CaptionTabs captions={post.variant.captions} onCopy={onCopy} />
-            </div>
+            {(post.variant.captions?.length ?? 0) ? (
+              <div className="grid gap-2">
+                <h4 className="text-ui font-semibold">Caption và hashtag theo nền tảng</h4>
+                <CaptionTabs captions={post.variant.captions ?? []} onCopy={onCopy} />
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="primary" size="lg" loading={busy && !reviewOpen} disabled={busy} onClick={() => void onReview(post.id, "approved")}>
                 <Check aria-hidden />
@@ -190,9 +192,11 @@ export function PostCard({
                   Tải video
                 </a>
               </Button>
-              <CopyButton text={captionsText} onCopy={onCopy} variant="secondary">
-                Copy cả 3 caption
-              </CopyButton>
+              {(post.variant.captions?.length ?? 0) ? (
+                <CopyButton text={captionsText} onCopy={onCopy} variant="secondary">
+                  Copy cả 3 caption
+                </CopyButton>
+              ) : null}
             </div>
           </div>
         ) : null}
@@ -206,7 +210,11 @@ export function PostCard({
         {post.status !== "ready" && post.status !== "approved" ? (
           <Disclosure title="Caption và dàn ý">
             <div className="grid gap-2 text-ui">
-              <CaptionTabs captions={post.variant.captions} onCopy={onCopy} />
+              {(post.variant.captions?.length ?? 0) ? (
+                <CaptionTabs captions={post.variant.captions ?? []} onCopy={onCopy} />
+              ) : (
+                <p className="text-meta text-muted-foreground">Hệ thống đang viết caption cho từng nền tảng cùng lúc với video.</p>
+              )}
               <p className="text-meta text-muted-foreground">Kiểu mở đầu: {post.variant.angle}</p>
             </div>
           </Disclosure>

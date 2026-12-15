@@ -158,6 +158,8 @@ def on_produce(task: TaskRun, event: TaskEvent) -> None:
             post.spec = data["spec"]
         if "audio" in data:
             post.audio = data["audio"]
+        if data.get("captions"):
+            post.variant = {**post.variant, "captions": data["captions"]}
         post.progress = event.progress or post.progress
         if event.message and event.message != "started":
             post.note = event.message[:300]
@@ -170,6 +172,8 @@ def on_produce(task: TaskRun, event: TaskEvent) -> None:
         out = task.output or {}
         post.status, post.progress, post.note = Post.Status.READY, 1.0, "Video đã sẵn sàng."
         post.spec, post.audio = out.get("spec", post.spec), out.get("audio", post.audio)
+        if out.get("captions"):  # written by the producer after the plan was picked
+            post.variant = {**post.variant, "captions": out["captions"]}
         post.video_file = out.get("videoFile", "")
         post.poster_file = out.get("posterFile") or ""
         post.srt_file = out.get("srtFile") or ""

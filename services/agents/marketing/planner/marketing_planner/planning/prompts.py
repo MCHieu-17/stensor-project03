@@ -7,7 +7,7 @@ from datetime import datetime
 from stensor_contracts.marketing.cards import planner_card
 from stensor_contracts.marketing.format import FormatProfile
 from stensor_contracts.marketing.research import ResearchBundle
-from stensor_contracts.marketing.video import PlanVariant
+from stensor_contracts.marketing.video import VISUAL_KIND_HELP, VISUAL_KINDS, PlanVariant
 
 from ..research.prompt import build_research_block
 from .briefs import PlannerBrief
@@ -18,46 +18,50 @@ def build_format_brief(profile: FormatProfile) -> str:
     return "\n" + planner_card(profile)
 
 
-def _plan_shape(profile: FormatProfile) -> str:
+def _plan_shape(profile: FormatProfile, has_research: bool) -> str:
     L = profile.limits
     first = profile.structure[0].label if profile.structure else "GIỚI THIỆU"
+    kinds = "|".join(VISUAL_KINDS)
+    facts = '\n      "facts": ["F1", "N2"],' if has_research else ""
+    source_note = (
+        "\n      (không có trường source: credit trên màn hình được suy ra từ mã dữ kiện trong facts)"
+        if has_research
+        else ""
+    )
     return f"""{{
   "angle": "mô tả góc tiếp cận, 1 câu, ≤{L.angle_chars_max} ký tự",
   "title": "tiêu đề nội bộ, ≤{L.title_chars_max} ký tự",
   "hook": "câu mở đầu thực tế sẽ đọc, ≤{L.hook_chars_max} ký tự",
-  "captions": [
-    {{"platform": "tiktok", "caption": "caption TikTok 25–40 từ, 1–2 câu, KHÔNG hashtag", "hashtags": ["worldmodel", "ai", "congnghe"]}},
-    {{"platform": "reels", "caption": "caption Instagram Reels 25–40 từ, 1–2 câu, KHÔNG hashtag", "hashtags": ["worldmodel", "ai", "congnghe"]}},
-    {{"platform": "shorts", "caption": "caption YouTube Shorts 25–40 từ, 1–2 câu, KHÔNG hashtag", "hashtags": ["worldmodel", "ai", "congnghe"]}}
-  ],
   "whyItWorks": "1–2 câu giải thích vì sao phương án này hiệu quả",
   "estDurationSec": 100,
   "outline": [
     {{
       "label": "{first}",
-      "narration": "lời thoại tiếng Việt, {L.narration_words_min}–{L.narration_words_max} từ, ≤{L.caption_chars_max} ký tự, câu hoàn chỉnh, không dấu ba chấm",
-      "visualIdea": "mô tả ngắn hình ảnh nên xuất hiện",
-      "source": "nguồn nếu chương có số liệu (tuỳ chọn, ≤{L.source_chars_max} ký tự)"
+      "narration": "lời thoại tiếng Việt, {L.narration_words_min}–{L.narration_words_max} từ, ≤{L.caption_chars_max} ký tự, câu hoàn chỉnh, không dấu ba chấm",{facts}
+      "visualKind": "một trong: {kinds}",
+      "visualIdea": "hình ảnh cụ thể của chương, vẽ được bằng đồ hoạ phẳng theo visualKind"
     }}
-  ]
+  ]{source_note}
 }}"""
 
 
-PLATFORM_CAPTION_RULES = """
-CAPTION THEO NỀN TẢNG (cùng một video, mỗi nền tảng một caption riêng)
-- Cả 3 caption nói về CÙNG nội dung video nhưng khác giọng và cách kêu gọi; không được copy nguyên văn giữa các nền tảng.
-- tiktok: ngắn, đời thường, nói thẳng với người xem, kết bằng lời rủ xem hết hoặc bình luận.
-- reels: thân thiện, gợi cảm xúc hoặc sự tò mò, kết bằng lời rủ lưu lại hoặc chia sẻ.
-- shorts: súc tích, rõ lợi ích người xem nhận được, kết bằng câu hỏi hoặc lời mời theo dõi kênh.
-- Hashtag là danh sách riêng của từng nền tảng (không viết hashtag trong caption); chọn hashtag chủ đề, đừng nhồi hashtag chung chung.
+VISUAL_RULES = "KIỂU HÌNH ẢNH (visualKind): " + "; ".join(f"{k} = {v}" for k, v in VISUAL_KIND_HELP.items()) + (
+    ".\nChọn kiểu hợp với nội dung chương và ĐA DẠNG giữa các chương (không để hai chương liền kề cùng kiểu). "
+    "Chương 1 thường là analogy, demo hoặc hero; chương cuối là cta hoặc quiz."
+)
+
+NUMBER_RULES = """
+SỐ LIỆU
+- Viết số bằng CHỮ SỐ (2018, 867, 30%, 1,2 triệu), không viết bằng chữ; hệ thống sẽ tự đọc thành lời khi tạo giọng.
+- Mọi con số, ngày, năm trong lời thoại phải có trong dữ liệu tham khảo (hoặc trong ý tưởng). Số nhỏ đếm thường ("3 bước") thì được.
+- Không đổi đơn vị hay làm tròn số khác với dữ liệu; nếu cần nói định tính thì bỏ số.
 """
 
 RESEARCH_RULES = """
 THÔNG TIN THAM KHẢO
 - Chỉ dùng số liệu, ngày tháng, tên riêng và sự kiện có trong mục "THÔNG TIN THAM KHẢO".
-- Trường "source" chỉ được ghi đúng một tên trong mục "NGUỒN HỢP LỆ". Không bịa nguồn.
-- Chỉ ghi "source" ở 1–3 chương có số liệu hoặc sự kiện cụ thể; chương không có dữ kiện thì bỏ trống.
-- Tối đa 2–3 số liệu trong cả video. Đừng nhồi hết dữ kiện.
+- Mỗi chương ghi vào "facts" mã dữ kiện nó dựa vào (F1, N2, T3…); chương không dùng dữ kiện thì để mảng rỗng. Không bịa mã.
+- Chỉ dẫn dữ kiện ở 1–3 chương; tối đa 2–3 số liệu trong cả video. Đừng nhồi hết dữ kiện.
 - Chỉ dùng số liệu có độ tin cậy "high". Số liệu "medium"/"low" hoặc mâu thuẫn chỉ được diễn đạt định tính.
 - Nếu brief mâu thuẫn hoặc thiếu ngày, ưu tiên phát biểu định tính thay vì khẳng định chắc chắn.
 - Không chép nguyên văn quá 8 từ liên tiếp từ nguồn.
@@ -67,31 +71,30 @@ THÔNG TIN THAM KHẢO
 NO_RESEARCH_RULES = """
 KHÔNG CÓ THÔNG TIN THAM KHẢO
 - Chỉ dùng hiểu biết chung; không nêu số liệu chính xác nếu không chắc.
-- Không ghi trường "source" và không bịa tên nguồn.
+- Không ghi nguồn và không bịa tên nguồn.
 """
 
 
 def build_planner_system(has_research: bool, profile: FormatProfile) -> str:
     L = profile.limits
     return f"""Bạn là Agent 01 — biên tập viên video ngắn của kênh công nghệ "{profile.brand.wordmark}".
-Nhiệm vụ: từ một ý tưởng thô, viết MỘT phương án video hoàn chỉnh. Video chỉ có một bản, dùng chung cho TikTok, Instagram Reels và YouTube Shorts; nội dung video KHÔNG viết riêng cho nền tảng nào. Chỉ phần caption đăng bài được viết riêng cho từng nền tảng.
+Nhiệm vụ: từ một ý tưởng thô, viết MỘT phương án video hoàn chỉnh. Video chỉ có một bản, dùng chung cho TikTok, Instagram Reels và YouTube Shorts; nội dung video KHÔNG viết riêng cho nền tảng nào. Caption đăng bài cho từng nền tảng sẽ được viết SAU, khi người duyệt đã chọn phương án, nên bạn KHÔNG viết caption.
 Phương án này sẽ được con người chọn cùng 2 phương án khác, nên phải có góc tiếp cận riêng (góc được nêu ở cuối yêu cầu).
 
 {build_format_brief(profile)}
-{PLATFORM_CAPTION_RULES}
-{RESEARCH_RULES if has_research else NO_RESEARCH_RULES}
+{VISUAL_RULES}
+{NUMBER_RULES}{RESEARCH_RULES if has_research else NO_RESEARCH_RULES}
 
 ĐỊNH DẠNG ĐẦU RA
 Chỉ trả về MỘT JSON object đúng shape sau, không mảng "variants", không giải thích, không markdown:
-{_plan_shape(profile)}
+{_plan_shape(profile, has_research)}
 
 KIỂM TRA TRƯỚC KHI TRẢ LỜI
 - Đúng {L.chapters} chương trong outline, theo đúng {L.chapters} nhịp ở trên.
 - Mọi narration {L.narration_words_min}–{L.narration_words_max} từ (chương cuối ≥{L.last_chapter_words_min}) và ≤{L.caption_chars_max} ký tự.
 - Mọi narration là câu hoàn chỉnh, không chứa dấu ba chấm và kết thúc bằng dấu câu.
 - Tổng narration {L.narration_words_total_min}–{L.narration_words_total_max} từ.
-- Đủ 3 caption (tiktok, reels, shorts), mỗi caption ≤{L.post_caption_words_max} từ và ≤{L.post_caption_chars_max} ký tự.
-- Mỗi nền tảng 3–6 hashtag.
+- Mỗi chương có visualKind hợp lệ, hai chương liền kề khác kiểu.
 - Không có trường thừa ngoài shape."""
 
 
@@ -102,6 +105,7 @@ def build_planner_user(
     feedback: str = "",
     previous: list[PlanVariant] | None = None,
     research: ResearchBundle | None = None,
+    siblings: list[PlannerBrief] | None = None,
 ) -> str:
     parts = [f"Ý TƯỞNG: {idea}"]
     if research and research.sources:
@@ -126,6 +130,12 @@ def build_planner_user(
         )
     # The angle goes LAST: system + idea + research + previous are then identical for A, B and C,
     # so the provider can serve that shared prefix from its cache.
+    others = [b for b in (siblings or []) if b.key != brief.key]
+    if others:
+        parts.append(
+            "HAI PHƯƠNG ÁN CÒN LẠI (do người khác viết cùng lúc; đừng trùng hướng, hook hay dàn ý):\n"
+            + "\n".join(f"- {b.summary}" for b in others)
+        )
     parts.append(
         f"GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN {brief.key}\n{brief.hook_style}\n\n"
         f"Hãy viết phương án {brief.key}. Trả về đúng JSON object đã mô tả."

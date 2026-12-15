@@ -174,25 +174,24 @@ def build_research_block(research: ResearchBundle) -> str:
         lines.append(f"Tóm tắt: {research.summary}")
     if research.facts:
         lines.append("Dữ kiện:")
-        for f in research.facts:
-            refs = ", ".join(label(i) for i in f.source_ids)
+        for i, f in enumerate(research.facts, 1):
+            refs = ", ".join(label(s) for s in f.source_ids)
             detail = f" — {f.detail}" if f.detail else ""
-            lines.append(f"- [{refs}] {f.claim}{detail} (độ tin cậy: {f.confidence})")
+            lines.append(f"- F{i} [{refs}] {f.claim}{detail} (độ tin cậy: {f.confidence})")
     if research.numbers:
         lines.append("Số liệu:")
-        for n in research.numbers:
-            refs = ", ".join(label(i) for i in n.source_ids)
+        for i, n in enumerate(research.numbers, 1):
+            refs = ", ".join(label(s) for s in n.source_ids)
             value = f"{n.value} {n.unit}" if n.unit else n.value
             as_of = f" ({n.as_of})" if n.as_of else ""
-            lines.append(f"- {value} [{refs}]{as_of}: {n.context} (độ tin cậy: {n.confidence})")
+            lines.append(f"- N{i} {value} [{refs}]{as_of}: {n.context} (độ tin cậy: {n.confidence})")
     if research.timeline:
         lines.append("Mốc thời gian:")
-        for t in research.timeline:
-            lines.append(f"- {t.date} [{', '.join(label(i) for i in t.source_ids)}]: {t.event}")
+        for i, t in enumerate(research.timeline, 1):
+            lines.append(f"- T{i} {t.date} [{', '.join(label(s) for s in t.source_ids)}]: {t.event}")
     if research.caveats:
         lines.append(f"Lưu ý: {' '.join(research.caveats)}")
     names = unique_publishers(research.sources)
     if names:
-        lines.append("NGUỒN HỢP LỆ (chỉ được ghi đúng tên này vào trường source):")
-        lines.extend(f"- {name}" for name in names)
+        lines.append("NGUỒN: " + ", ".join(names) + " (credit trên màn hình tự suy ra từ mã dữ kiện bạn dẫn).")
     return "\n".join(lines)

@@ -9,7 +9,7 @@ import type { PlanVariant } from "@contracts/types";
 import { cn } from "@/lib/utils";
 import { hashtagText } from "./useProject";
 
-type Caption = PlanVariant["captions"][number];
+type Caption = NonNullable<PlanVariant["captions"]>[number];
 
 export function captionText(item: Caption): string {
   return `${item.caption}\n\n${hashtagText(item.hashtags).join(" ")}`;

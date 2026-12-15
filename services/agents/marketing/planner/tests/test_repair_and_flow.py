@@ -126,20 +126,25 @@ async def test_generate_plans_full_flow_keeps_good_and_reports_failed(profile):
         assert "platform" not in v.wire()  # the plan itself is not tied to a platform
 
 
-async def test_prompt_asks_for_a_caption_per_platform_but_plans_are_not_platform_bound(profile):
+async def test_prompt_has_no_captions_and_the_angle_comes_last(profile):
     from marketing_planner.planning.briefs import PLANNER_BRIEFS
     from marketing_planner.planning.prompts import build_planner_system, build_planner_user
 
     assert [b.key for b in PLANNER_BRIEFS] == ["A", "B", "C"]
-    for brief in PLANNER_BRIEFS:
-        # the angle (how the video opens) says nothing about a platform
+    system = build_planner_system(False, profile)
+    assert '"platform"' not in system and "captions" not in system.split("ĐỊNH DẠNG ĐẦU RA")[1]
+    assert "visualKind" in system and "CHỮ SỐ" in system and '"facts"' not in system
+    assert '"facts"' in build_planner_system(True, profile)  # only when there is research to cite
+    users = [build_planner_user(idea="x", brief=b, siblings=list(PLANNER_BRIEFS)) for b in PLANNER_BRIEFS]
+    for brief, user in zip(PLANNER_BRIEFS, users, strict=True):
         assert not re.search(r"tiktok|reels|shorts|youtube|instagram", brief.hook_style, re.I)
-        system = build_planner_system(False, profile)
-        for name in ("tiktok", "reels", "shorts"):
-            assert f'"platform": "{name}"' in system
-        assert "CÙNG nội dung video" in system
-        user = build_planner_user(idea="x", brief=brief)
-        assert "platform" not in user and brief.hook_style in user and brief.hook_style not in system
+        assert brief.hook_style in user and brief.hook_style not in system
+        assert user.rindex("GÓC TIẾP CẬN") > user.index("HAI PHƯƠNG ÁN CÒN LẠI")
+        others = [b for b in PLANNER_BRIEFS if b.key != brief.key]
+        assert all(o.summary in user for o in others) and brief.summary not in user.split("GÓC TIẾP CẬN")[0]
+    # everything before the sibling block is identical for A, B and C → shared cacheable prefix
+    heads = {u.split("HAI PHƯƠNG ÁN CÒN LẠI")[0] for u in users}
+    assert len(heads) == 1
 
 
 async def test_repair_pass_fixes_a_single_platform_caption(profile, limits):
@@ -168,8 +173,8 @@ async def test_generate_plans_mock_mode_returns_three_valid_variants(profile, li
     assert len(out.variants) == 3 and not out.failures
     assert all(not lint_plan_final(v, limits) for v in out.variants)
     for v in out.variants:
-        assert [c.platform for c in v.captions] == ["tiktok", "reels", "shorts"]
-        assert len({c.caption for c in v.captions}) == 3  # written per platform, not copied
+        assert v.captions == []  # captions are written after the editor picks a plan
+        assert all(c.visual_kind for c in v.outline)
 
 
 async def test_generate_plans_progress_reports(profile):

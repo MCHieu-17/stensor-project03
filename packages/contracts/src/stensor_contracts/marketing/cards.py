@@ -36,10 +36,10 @@ def planner_card(profile: FormatProfile) -> str:
     own_banned = [b for b in profile.language.banned if not any(m in b.lower() for m in _INVARIANT_MARKERS)]
     banned = f"\n- Không dùng: {', '.join(own_banned)}." if own_banned else ""
     numbers = (
-        '\n- Viết số bằng chữ tiếng Việt khi nằm trong lời thoại (ví dụ: "năm mươi ba giờ", '
-        '"năm hai nghìn không trăm mười tám"), vì lời thoại được đọc bằng TTS và hiển thị nguyên văn.'
+        "\n- Viết số bằng chữ số (2018, 867, 30%), không viết bằng chữ: màn hình hiện đúng như bạn viết, "
+        "còn giọng đọc được hệ thống chuẩn hoá thành lời."
         if profile.language.numbers_as_words
-        else "\n- Số liệu có thể viết bằng chữ số; hệ thống sẽ tự chuẩn hoá khi đọc."
+        else "\n- Số liệu viết bằng chữ số; giọng đọc đọc đúng chữ số."
     )
     target = round((L.narration_words_min + L.narration_words_max) / 2 + 1e-9)
     return f"""KÊNH & ĐỊNH DẠNG
@@ -67,9 +67,8 @@ CẤU TRÚC {L.chapters} NHỊP (mỗi nhịp là một chương)
 NGÔN NGỮ
 - {profile.language.tone}
 - Giữ nguyên thuật ngữ tiếng Anh phổ biến (world model, robot, GPU, open source, prompt...). Không dịch máy móc, không phiên âm.{numbers}
-- Không bịa số liệu. Nếu không chắc, dùng phát biểu định tính hoặc nêu nguồn ở trường "source".
-- Nếu có nguồn, ghi tên ngắn gọn ≤{L.source_chars_max} ký tự (ví dụ "The Verge", "NVIDIA blog"), không dán URL dài.
-  Tối đa {profile.source_policy.max_credited_chapters} chương ghi nguồn.{rules}{banned}
+- Không bịa số liệu. Nếu không chắc, dùng phát biểu định tính.
+- Credit nguồn trên màn hình tự suy ra từ dữ kiện đã dẫn, tối đa {profile.source_policy.max_credited_chapters} chương.{rules}{banned}
 
 {INVARIANTS}
 

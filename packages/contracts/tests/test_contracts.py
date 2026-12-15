@@ -54,13 +54,13 @@ def test_plan_variant_keeps_one_caption_per_platform():
     assert [c.platform for c in variant.captions] == ["tiktok", "reels", "shorts"]
 
 
-def test_plan_variant_rejects_bad_caption_platform_or_missing_captions():
+def test_plan_variant_rejects_a_bad_caption_but_allows_none_yet():
     bad = _variant()
     bad["captions"][0]["platform"] = "myspace"
     with pytest.raises(ValidationError):
         PlanVariant.model_validate(bad)
-    with pytest.raises(ValidationError):
-        PlanVariant.model_validate(_variant(captions=[]))
+    # captions are written after the plan is picked, so a fresh plan has none
+    assert PlanVariant.model_validate(_variant(captions=[])).captions == []
     with pytest.raises(ValidationError):
         PlanVariant.model_validate(
             _variant(captions=[{"platform": "tiktok", "caption": "Một caption đủ dài nhé", "hashtags": []}])
@@ -183,7 +183,7 @@ def test_cards_follow_the_profile_not_hardcoded_text():
     raw["language"]["numbersAsWords"] = False
     raw["language"]["rules"] = [*raw["language"]["rules"], "Luôn gọi người xem là bạn."]
     card = planner_card(FormatProfile.model_validate(raw))
-    assert "Luôn gọi người xem là bạn." in card and "chuẩn hoá khi đọc" in card
+    assert "Luôn gọi người xem là bạn." in card and "giọng đọc đọc đúng chữ số" in card
     assert "năm hai nghìn" not in card
 
 

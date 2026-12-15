@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from stensor_contracts.marketing.video import PLATFORM_LABEL, PLATFORMS, PlanVariant
+from stensor_contracts.marketing.video import PLATFORM_LABEL, PlanVariant
 
 from ..limits import PlanLimits
 from ..text import count_words, ends_complete_sentence, has_ellipsis
@@ -44,10 +44,7 @@ def lint_plan(variant: PlanVariant, limits: PlanLimits) -> list[str]:
             f"{limits.narration_words_total_min}–{limits.narration_words_total_max}."
         )
 
-    present = {c.platform for c in variant.captions}
-    for platform in PLATFORMS:
-        if platform not in present:
-            errors.append(f"Thiếu caption cho {PLATFORM_LABEL[platform]}.")
+    # Captions are written after the editor picks a plan; when present (older plans) they are checked.
     for c in variant.captions:
         name = PLATFORM_LABEL[c.platform]
         caption_words = count_words(c.caption)

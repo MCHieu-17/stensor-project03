@@ -145,7 +145,7 @@
     "rules": [
       "Tiếng Việt tự nhiên, giữ thuật ngữ tiếng Anh phổ biến.",
       "Mỗi chương là câu hoàn chỉnh, kết thúc bằng dấu câu.",
-      "Viết số bằng chữ trong lời thoại.",
+      "Số liệu viết bằng chữ số (2018, 867); hệ thống tự đọc thành lời khi tạo giọng.",
       "Không markdown, emoji hoặc bullet trong lời thoại.",
       "Không bịa số liệu; số liệu phải có nguồn trong research."
     ],

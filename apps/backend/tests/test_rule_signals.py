@@ -72,3 +72,30 @@ def test_instruction_is_capped_and_asks_for_agreement_between_signals(db):
         signals.record(project, "quick_fix", f"Góp ý số {i} " + "rất dài " * 60)
     text = signals.build_instruction(list(signals.open_signals()))
     assert len(text) <= 2000 and text.count("\n- [") <= signals.MAX_IN_INSTRUCTION
+
+
+# ------------------------------------------------------------------ captions arrive after the pick
+
+
+def test_captions_written_by_the_producer_land_on_the_post(api, agents, storage_root):
+    from departments.marketing.models import Post
+
+    pid, post = _ready_post(api, storage_root)
+    post.variant = {k: v for k, v in post.variant.items() if k != "captions"}  # a plan without captions
+    post.save()
+    task = TaskRun.objects.get(pk=post.task_id)
+    captions = [
+        {"platform": p, "caption": f"Caption {p} viết sau khi chọn", "hashtags": ["ai", "congnghe", "stensor"]}
+        for p in ("tiktok", "reels", "shorts")
+    ]
+    task.status = "running"
+    task.save()
+    post.status = "synthesizing"
+    post.save()
+    from tests.conftest import emit
+
+    emit(task, "progress", progress=0.08, message="Đã viết caption đăng bài.", data={"captions": captions})
+    post = Post.objects.get(pk=post.pk)
+    assert [c["platform"] for c in post.variant["captions"]] == ["tiktok", "reels", "shorts"]
+    shown = api.get(f"/api/v1/marketing/projects/{pid}").json()["project"]["posts"][0]["variant"]
+    assert shown["captions"][0]["caption"].startswith("Caption tiktok")

@@ -70,9 +70,13 @@ export function PlanCard({
         </Disclosure>
       </div>
 
-      <div className="self-start">
-        <CaptionTabs captions={variant.captions} onCopy={onCopy} clamp />
-      </div>
+      {variant.captions?.length ? (
+        <div className="self-start">
+          <CaptionTabs captions={variant.captions ?? []} onCopy={onCopy} clamp />
+        </div>
+      ) : (
+        <p className="self-start text-meta text-muted-foreground">Caption cho từng nền tảng được viết sau khi bạn chọn phương án này.</p>
+      )}
 
       <p className="self-start border-t border-border pt-3 text-meta text-muted-foreground">
         <span className="font-medium text-foreground">Vì sao hiệu quả: </span>

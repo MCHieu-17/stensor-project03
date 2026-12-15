@@ -21,7 +21,9 @@ from stensor_contracts.marketing.video import PlanVariant
 from ..limits import PlanLimits
 from ..research.sources import apply_source_policy
 from ..text import count_words, ends_complete_sentence, has_ellipsis, normalize_hashtags
-from .briefs import PLANNER_BRIEFS, PlannerBrief
+from .angles import choose_angles
+from .briefs import PlannerBrief, fallback_briefs
+from .grounding import ground_variant
 from .lint import lint_plan, lint_plan_final
 from .mock import mock_plans
 from .normalize import normalize_plan_variant
@@ -57,13 +59,15 @@ async def _generate_variant(
     previous: list[PlanVariant],
     research: ResearchBundle | None,
     profile: FormatProfile,
+    siblings: list[PlannerBrief] | None = None,
     temperature: float = 0.7,
 ) -> PlanVariant:
     return await llm.complete_json(
         label=f"agent01-plan-{brief.key}",
         system=build_planner_system(bool(research and research.sources), profile),
         user=build_planner_user(
-            idea=idea, brief=brief, feedback=feedback, previous=previous, research=research
+            idea=idea, brief=brief, feedback=feedback, previous=previous, research=research,
+            siblings=siblings,
         ),
         schema=PlanVariant,
         temperature=temperature,
@@ -82,7 +86,7 @@ async def _generate_with_retry(llm: LLMClient, brief: PlannerBrief, **kw) -> Pla
             [
                 f"Lần trước JSON không hợp lệ: {str(exc)[:400]}",
                 f"Hãy trả về DUY NHẤT một JSON object đúng shape, đủ {L.chapters} chương; "
-                f"angle ≤{L.angle_chars_max} ký tự, mỗi caption ≤{L.post_caption_words_max} từ, đủ 3 nền tảng.",
+                f"angle ≤{L.angle_chars_max} ký tự, không có trường captions.",
             ]
         )
         log.warning("%s JSON/schema lỗi, thử lại 1 lần.", brief.key)
@@ -115,8 +119,9 @@ async def prepare_variant(
     *,
     label: str = "Phương án",
     tag: str = "plan",
+    idea: str = "",
 ) -> tuple[PlanVariant | None, list[str], list[str]]:
-    """Repair chapter by chapter, normalize, lint. Returns (variant|None, failures, adjustments).
+    """Repair chapter by chapter, normalize, ground in the research, lint. Returns (variant|None, failures, adjustments).
 
     Over-budget narration is always rewritten by the model, never cut deterministically: a
     truncated sentence produces broken audio.
@@ -233,8 +238,18 @@ async def prepare_variant(
         failures.append(f"{label}: còn lỗi sau khi sửa — {' '.join(remaining)}")
         return None, failures, adjustments
 
+    grounded, ground_failures, ground_notes = await ground_variant(
+        llm, normalized.variant, profile, research, idea, label=label, tag=tag
+    )
+    adjustments += ground_notes
+    if grounded is None:
+        return None, [*failures, *ground_failures], adjustments
+    if ground_notes and (again := lint_plan(grounded, limits)):
+        failures.append(f"{label}: còn lỗi sau khi bỏ số không có nguồn — {' '.join(again)}")
+        return None, failures, adjustments
+
     applied, dropped = apply_source_policy(
-        normalized.variant, research, profile.source_policy.max_credited_chapters
+        grounded, research, profile.source_policy.max_credited_chapters
     )
     if dropped:
         adjustments.append(f"{label}: bỏ {dropped} nguồn không khớp dữ liệu đã tìm.")
@@ -255,6 +270,7 @@ async def _regenerate(
     previous: list[PlanVariant],
     research: ResearchBundle | None,
     profile: FormatProfile,
+    siblings: list[PlannerBrief] | None = None,
 ) -> tuple[PlanVariant | None, list[str], list[str]]:
     """A rejected plan is written once more, shorter, instead of leaving the editor with 2 of 3."""
     L = profile.limits
@@ -268,11 +284,13 @@ async def _regenerate(
     try:
         variant = await _generate_with_retry(
             llm, brief, idea=idea, feedback=merged, previous=previous, research=research,
-            profile=profile, temperature=0.8,
+            profile=profile, siblings=siblings, temperature=0.8,
         )
     except Exception as exc:  # noqa: BLE001
         return None, [f"{brief.label}: không viết lại được — {_trunc(str(exc), 300)}"], []
-    return await prepare_variant(llm, variant, profile, research, label=brief.label, tag=brief.tag)
+    return await prepare_variant(
+        llm, variant, profile, research, label=brief.label, tag=brief.tag, idea=idea
+    )
 
 
 async def generate_plans(
@@ -294,23 +312,31 @@ async def generate_plans(
             await progress(fraction, message)
 
     failures: list[str] = []
+    adjustments: list[str] = []
+    briefs = fallback_briefs(research)
     if mock:
-        generated = list(zip(PLANNER_BRIEFS, mock_plans(idea, feedback), strict=False))
+        generated = list(zip(briefs, mock_plans(idea, feedback), strict=False))
     else:
         assert llm is not None, "LLM client required unless mock=True"
-        await report(0.1, "Đang viết 3 phương án")
+        await report(0.05, "Đang chọn 3 góc tiếp cận")
+        briefs, note = await choose_angles(
+            llm, idea=idea, research=research, feedback=feedback, previous=previous
+        )
+        if note:
+            adjustments.append(note)
+        await report(0.15, "Đang viết 3 phương án")
         results = await asyncio.gather(
             *(
                 _generate_with_retry(
                     llm, b, idea=idea, feedback=feedback, previous=previous,
-                    research=research, profile=profile,
+                    research=research, profile=profile, siblings=list(briefs),
                 )
-                for b in PLANNER_BRIEFS
+                for b in briefs
             ),
             return_exceptions=True,
         )  # fmt: skip
         generated = []
-        for brief, result in zip(PLANNER_BRIEFS, results, strict=True):
+        for brief, result in zip(briefs, results, strict=True):
             if isinstance(result, BaseException):
                 failures.append(f"{brief.label}: không tạo được — {_trunc(str(result), 400)}")
             else:
@@ -321,12 +347,11 @@ async def generate_plans(
     await report(0.6, "Đang kiểm tra và chuẩn hoá")
     prepared = await asyncio.gather(
         *(
-            prepare_variant(llm, v, profile, research, label=b.label, tag=b.tag)
+            prepare_variant(llm, v, profile, research, label=b.label, tag=b.tag, idea=idea)
             for b, v in generated
         )
     )
     variants: list[PlanVariant] = []
-    adjustments: list[str] = []
     rejected: list[tuple[PlannerBrief, list[str]]] = []
     for (brief, _), (variant, item_failures, item_adjustments) in zip(generated, prepared, strict=True):
         adjustments += item_adjustments
@@ -342,6 +367,7 @@ async def generate_plans(
                 _regenerate(
                     llm, brief, reasons, idea=idea, feedback=feedback,
                     previous=[*previous, *variants], research=research, profile=profile,
+                    siblings=list(briefs),
                 )
                 for brief, reasons in rejected
             )

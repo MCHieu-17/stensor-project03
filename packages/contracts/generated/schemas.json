@@ -411,6 +411,39 @@
             }
           ],
           "default": null
+        },
+        "facts": {
+          "items": {
+            "maxLength": 8,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 4,
+          "type": "array"
+        },
+        "visualKind": {
+          "anyOf": [
+            {
+              "enum": [
+                "analogy",
+                "define",
+                "flow",
+                "demo",
+                "stat",
+                "timeline",
+                "compare",
+                "list",
+                "quiz",
+                "cta",
+                "hero"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -2041,7 +2074,6 @@
             "$ref": "#/$defs/PlatformCaption"
           },
           "maxItems": 3,
-          "minItems": 1,
           "type": "array"
         },
         "whyItWorks": {
@@ -2067,7 +2099,6 @@
         "angle",
         "title",
         "hook",
-        "captions",
         "whyItWorks",
         "estDurationSec",
         "outline"
@@ -2203,6 +2234,12 @@
         },
         "durationSec": {
           "type": "number"
+        },
+        "captions": {
+          "items": {
+            "$ref": "#/$defs/PlatformCaption"
+          },
+          "type": "array"
         }
       },
       "required": [

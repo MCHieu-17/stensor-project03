@@ -29,6 +29,40 @@ PLATFORM_LABEL: dict[str, str] = {
 # --------------------------------------------------------------------------- plans
 
 
+# What a chapter's picture should be, in words the renderer can actually draw. The planner picks a
+# kind per chapter; the director turns it into a concrete layout (KIND_LAYOUTS lists the candidates).
+VisualKind = Literal[
+    "analogy", "define", "flow", "demo", "stat", "timeline", "compare", "list", "quiz", "cta", "hero"
+]
+VISUAL_KINDS: tuple[str, ...] = get_args(VisualKind)
+VISUAL_KIND_HELP: dict[str, str] = {
+    "analogy": "ví dụ đời thường để mở bài",
+    "define": "định nghĩa một khái niệm",
+    "flow": "cơ chế hai bước (vào → ra, trước → sau)",
+    "demo": "câu lệnh / sản phẩm AI biến thành kết quả",
+    "stat": "một con số hoặc tỉ lệ",
+    "timeline": "mốc thời gian 2–4 điểm",
+    "compare": "đối chiếu có/không, đúng/sai",
+    "list": "2–3 ý cần nhớ",
+    "quiz": "câu hỏi cho người xem",
+    "cta": "kêu gọi bình luận / theo dõi",
+    "hero": "một ý lớn cần nhấn mạnh",
+}
+KIND_LAYOUTS: dict[str, tuple[str, ...]] = {
+    "analogy": ("hookAnalogy", "heroCard"),
+    "define": ("definitionCard", "heroCard"),
+    "flow": ("flowDiagram",),
+    "demo": ("promptWorld", "heroCard"),
+    "stat": ("statHero", "countGrid", "capabilityMeter"),
+    "timeline": ("timeline",),
+    "compare": ("comparisonSplit",),
+    "list": ("bulletIcons",),
+    "quiz": ("quizCards",),
+    "cta": ("ctaCard",),
+    "hero": ("heroCard", "definitionCard"),
+}
+
+
 class ChapterOutline(CamelModel):
     """Structural schema only; display limits are applied by the planner's normalizer."""
 
@@ -36,6 +70,10 @@ class ChapterOutline(CamelModel):
     narration: bounded(900, 40)
     visual_idea: bounded(400, 3)
     source: bounded(200) | None = None
+    # Ids of the research facts (F1…) and numbers (N1…) this chapter relies on. ``source`` is derived
+    # from them, and every figure in the narration must come from the research.
+    facts: list[bounded(8, 1)] = Field(default_factory=list, max_length=4)
+    visual_kind: VisualKind | None = None
 
 
 class PlatformCaption(CamelModel):
@@ -48,8 +86,9 @@ class PlanVariant(CamelModel):
     angle: bounded(160, 4)
     title: bounded(160, 3)
     hook: bounded(180, 3)
-    # One caption per platform (TikTok / Reels / Shorts); plans saved earlier may hold fewer.
-    captions: list[PlatformCaption] = Field(min_length=1, max_length=3)
+    # One caption per platform (TikTok / Reels / Shorts). Written AFTER the editor picks a plan (by the
+    # producer), so a fresh plan carries none; plans saved earlier hold up to three.
+    captions: list[PlatformCaption] = Field(default_factory=list, max_length=3)
     why_it_works: bounded(600, 10)
     est_duration_sec: int = Field(ge=1, le=600)
     outline: list[ChapterOutline] = Field(min_length=4, max_length=12)

@@ -126,11 +126,10 @@ export interface PlanVariant {
   title: string;
   hook: string;
   /**
-   * @minItems 1
    * @maxItems 3
    */
-  captions:
-    [PlatformCaption] | [PlatformCaption, PlatformCaption] | [PlatformCaption, PlatformCaption, PlatformCaption];
+  captions?:
+    [] | [PlatformCaption] | [PlatformCaption, PlatformCaption] | [PlatformCaption, PlatformCaption, PlatformCaption];
   whyItWorks: string;
   estDurationSec: number;
   /**
@@ -230,6 +229,13 @@ export interface ChapterOutline {
   narration: string;
   visualIdea: string;
   source?: string | null;
+  /**
+   * @maxItems 4
+   */
+  facts?: [] | [string] | [string, string] | [string, string, string] | [string, string, string, string];
+  visualKind?:
+    | ("analogy" | "define" | "flow" | "demo" | "stat" | "timeline" | "compare" | "list" | "quiz" | "cta" | "hero")
+    | null;
 }
 export interface VideoSpec {
   title: string;
@@ -3240,6 +3246,7 @@ export interface ProduceOutput {
   thumbFiles?: string[];
   srtFile?: string | null;
   durationSec: number;
+  captions?: PlatformCaption[];
 }
 export interface SceneAudio {
   index: number;

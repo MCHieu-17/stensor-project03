@@ -9,6 +9,8 @@ from urllib.parse import urlparse
 from stensor_contracts.marketing.research import ResearchBundle, ResearchSource
 from stensor_contracts.marketing.video import PlanVariant
 
+from .refs import publisher_of, refs_by_id
+
 PUBLISHER_NAMES = {
     "theverge.com": "The Verge", "nvidia.com": "NVIDIA", "openai.com": "OpenAI",
     "anthropic.com": "Anthropic", "deepmind.google": "Google DeepMind",
@@ -95,16 +97,24 @@ def unique_publishers(sources: list[ResearchSource]) -> list[str]:
 def apply_source_policy(
     variant: PlanVariant, research: ResearchBundle | None, max_credited: int = 3
 ) -> tuple[PlanVariant, int]:
-    """Keep only credits that match fetched sources; without research drop them all."""
+    """The credit comes from the facts a chapter cites; a free-text credit must match a fetched source.
+
+    Unknown fact ids are dropped. Without research there are no credits at all.
+    """
     sources = research.sources if research else []
+    known = refs_by_id(research)
     dropped = kept = 0
     outline = []
     for chapter in variant.outline:
-        credit = (chapter.source or "").strip()
+        facts = [f for f in dict.fromkeys(chapter.facts) if f in known]
+        if facts != chapter.facts:
+            chapter = chapter.model_copy(update={"facts": facts})
+        derived = publisher_of(facts, research)
+        credit = derived or (chapter.source or "").strip()
         if not credit:
             outline.append(chapter)
             continue
-        canonical = match_source(credit, sources)
+        canonical = derived or match_source(credit, sources)
         if not canonical or kept >= max_credited:
             dropped += 1
             outline.append(chapter.model_copy(update={"source": None}))

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
 from pydantic import Field
 from stensor_agent_kit import LLMClient
@@ -168,9 +169,17 @@ Chỉ trả về JSON: {{"narration":"lời thoại mới"}}"""
 
 
 def _rewrite_user(
-    chapter: ChapterOutline, index: int, total: int, minimum: int, maximum: int, max_chars: int
+    chapter: ChapterOutline,
+    index: int,
+    total: int,
+    minimum: int,
+    maximum: int,
+    max_chars: int,
+    facts: str = "",
 ) -> str:
     source = f"Nguồn được phép nhắc tới: {chapter.source}\n" if chapter.source else ""
+    if facts:
+        source += f"DỮ KIỆN ĐƯỢC PHÉP DÙNG (chỉ những số liệu này):\n{facts}\n"
     return f"""CHƯƠNG {index + 1}/{total} · nhãn: {chapter.label}
 Lời thoại hiện tại ({count_words(chapter.narration)} từ / {len(chapter.narration)} ký tự):
 "{chapter.narration}"
@@ -216,6 +225,8 @@ async def rewrite_chapter(
     profile: FormatProfile,
     max_words: int | None = None,
     attempts: int = 3,
+    facts: str = "",
+    check: Callable[[str], str | None] | None = None,
 ) -> str | None:
     """Focused rewrite of one chapter, validated against the budget before it is accepted.
 
@@ -223,6 +234,8 @@ async def rewrite_chapter(
     A model that echoes its previous answer gets a different instruction and a higher temperature,
     and before giving up a whole sentence is dropped by code instead of asking again.
     ``max_words`` tightens the limit when the TOTAL of the plan is what is over budget.
+    ``facts`` lists the only data the chapter may quote; ``check`` is an extra rule (returns the problem
+    to feed back, or None) that the new text must satisfy besides the budget.
     """
     L = profile.limits
     limits = PlanLimits.from_profile(profile)
@@ -244,7 +257,7 @@ async def rewrite_chapter(
         result = await llm.complete_json(
             label=f"agent01-rewrite-{label}-ch{index + 1}",
             system=_rewrite_system(minimum, ask_max, max_chars),
-            user=_rewrite_user(chapter, index, total, minimum, ask_max, max_chars)
+            user=_rewrite_user(chapter, index, total, minimum, ask_max, max_chars, facts)
             + previous_block
             + suffix,
             schema=RewriteResult,
@@ -252,6 +265,11 @@ async def rewrite_chapter(
         )
         narration = clean_ws(result.narration)
         problem = _fits_budget(narration, minimum, accept_max, max_chars)
+        if problem is None and check is not None:
+            problem = check(narration)
+            if problem is not None:
+                previous, feedback = narration, problem
+                continue
         if problem is None:
             return narration
 

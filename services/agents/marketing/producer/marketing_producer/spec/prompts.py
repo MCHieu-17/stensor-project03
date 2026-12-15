@@ -4,7 +4,7 @@ import json
 
 from stensor_contracts.marketing.cards import director_card
 from stensor_contracts.marketing.format import FormatProfile
-from stensor_contracts.marketing.video import PlanVariant
+from stensor_contracts.marketing.video import KIND_LAYOUTS, PlanVariant
 
 from .catalog import ILLUSTRATION_DOC, LAYOUT_CATALOG
 
@@ -62,7 +62,14 @@ def build_spec_user(variant: PlanVariant) -> str:
     chapters = "\n\n".join(
         f"### Chương {i}: {c.label}\n"
         f"Lời thoại (nguyên văn, {len(c.narration)} ký tự): {c.narration}\n"
-        f"Gợi ý hình ảnh từ biên tập: {c.visual_idea}" + (f"\nNguồn: {c.source}" if c.source else "")
+        f"Gợi ý hình ảnh từ biên tập: {c.visual_idea}"
+        + (
+            f"\nKiểu hình ảnh biên tập chọn: {c.visual_kind} → ưu tiên layout: "
+            f"{', '.join(KIND_LAYOUTS[c.visual_kind])}"
+            if c.visual_kind
+            else ""
+        )
+        + (f"\nNguồn: {c.source}" if c.source else "")
         for i, c in enumerate(variant.outline, 1)
     )
     return (
