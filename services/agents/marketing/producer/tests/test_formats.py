@@ -36,8 +36,39 @@ async def test_analyze_sample_combines_probe_transcript_and_notes(make_deps, sto
     assert (a.width, a.height, a.video_codec, a.word_count) == (1080, 1920, "h264", 2)
     assert a.palette == ["#10203a", "#f55b2d"] and a.visual_notes and "1080×1920" in a.visual_notes
     assert out.frame_files == ["samples/s/frames/1.jpg", "samples/s/frames/2.jpg"]
+    assert a.motion and a.motion.moving_share == 0.42 and a.motion.shot_changes == 6 and a.motion.peaks == [12.5, 40.0]
     assert not storage.path("samples/s/audio.wav").exists()  # temp audio removed
     assert tools.tokens == {"Bearer renderer-token", "Bearer tts-token"}
+
+
+async def test_vision_names_motion_in_the_renderer_vocabulary_and_drops_other_names(storage):
+    from marketing_producer.formats.vision import Tech, analyze_frames
+    from stensor_contracts.marketing.motion import effect_ids
+
+    for name in ("f.jpg", "m.jpg"):
+        storage.path(f"v/{name}", create_parent=True).write_bytes(b"jpg")
+    seen = []
+
+    async def chat(messages, temperature, max_tokens):
+        seen.append(messages[1]["content"])
+        return json.dumps({
+            "notes": "Video động, chữ bật lên theo nhịp đọc, nền xanh đậm, có zoom nhẹ vào số liệu.",
+            "effects": ["enter:pop", "camera:push", "enter:bounceInFromMars", "camera: push"],
+            "unknownEffects": ["chữ rơi như mưa"], "onScreenWords": 9,
+        }), None  # fmt: skip
+
+    notes, _ = await analyze_frames(
+        LLMClient(chat=chat), storage, frames=[(1.0, "v/f.jpg")], tech=Tech(30, 1080, 1920, 30, 1_000_000),
+        transcript_excerpt="", mode="on", mock=False, cuts=[], strips=[(5.0, "v/m.jpg")], motion_line="- Chuyển động ĐÃ ĐO: x",
+    )  # fmt: skip
+    visual = notes.visual()
+    assert visual.effects == ["enter:pop", "camera:push"] and set(visual.effects) <= set(effect_ids())
+    assert visual.unknown_effects == ["chữ rơi như mưa"] and visual.on_screen_words == 9
+    parts = seen[0]
+    assert sum(p["type"] == "image_url" for p in parts) == 2  # one still, one motion strip
+    text = parts[0]["text"]
+    assert "enter — " in text and "camera — " in text and "pop = " in text  # the vocabulary is compiled in
+    assert "Chuyển động ĐÃ ĐO" in text
 
 
 async def test_analyze_sample_keeps_going_when_transcription_fails(make_deps, tools):
@@ -211,3 +242,24 @@ def test_report_aggregates_several_samples_and_flags_disagreement():
     assert "CÁC MẪU KHÁC NHAU" in report and "thời lượng lệch nhiều" in report and "số nhịp khác nhau" in report
     assert "bottom" in report and "card trắng (×2)" in report and "#10203a (×2)" in report
     assert build_report([]) == "(chưa có mẫu nào)"
+
+
+def test_report_turns_measured_motion_into_numbers_for_the_motion_rules():
+    from marketing_producer.formats.report import build_report
+    from stensor_contracts.marketing.format import SampleAnalysis
+
+    def sample(moving, longest, shots, effects):
+        return SampleAnalysis.model_validate({
+            "durationSec": 60, "width": 1080, "height": 1920, "fps": 30, "videoCodec": "h264", "bitrate": 1,
+            "motion": {"movingShare": moving, "longestStaticSec": longest, "staticLongSec": 0, "shotChanges": shots,
+                       "eventsRate": 4, "energy": [], "peaks": []},
+            "visual": {"effects": effects, "unknownEffects": ["chữ rơi như mưa"], "onScreenWords": 8},
+        })  # fmt: skip
+
+    report = build_report([sample(0.5, 3.0, 19, ["enter:pop", "camera:push"]), sample(0.6, 2.0, 14, ["enter:pop"])])
+    assert "Thời gian có chuyển động: trung vị 55%" in report
+    assert "maxStaticSec ≈ 2.5" in report and "shotEverySec ≈" in report
+    assert "enter:pop (×2)" in report and "CHƯA có tên" in report and "chữ rơi như mưa" in report
+    assert "Số chữ hiện cùng lúc" in report
+    assert "Thời gian có chuyển động" not in build_report([SampleAnalysis.model_validate({
+        "durationSec": 60, "width": 1080, "height": 1920, "fps": 30, "videoCodec": "h264", "bitrate": 1})])

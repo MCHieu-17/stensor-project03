@@ -93,3 +93,8 @@ def vocabulary_text(families: tuple[str, ...] = tuple(FAMILIES)) -> str:
         title, names = FAMILIES[key]
         lines.append(f"{key} — {title}: " + "; ".join(f"{n} = {d}" for n, d in names.items()))
     return "\n".join(lines)
+
+
+def effect_ids() -> tuple[str, ...]:
+    """Every effect as ``family:name`` — the form the vision pass reports what it saw in."""
+    return tuple(f"{family}:{name}" for family, (_, names) in FAMILIES.items() for name in names)

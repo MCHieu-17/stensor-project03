@@ -2174,6 +2174,12 @@
           "maximum": 12,
           "minimum": 1,
           "type": "integer"
+        },
+        "motion_strips": {
+          "default": 6,
+          "maximum": 10,
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "required": [
@@ -2203,6 +2209,23 @@
         "scene_cuts": {
           "items": {
             "type": "number"
+          },
+          "type": "array"
+        },
+        "motion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MotionStats"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "motion_strips": {
+          "items": {
+            "$ref": "#/$defs/MotionStrip"
           },
           "type": "array"
         },
@@ -2525,6 +2548,71 @@
       },
       "type": "object",
       "title": "MotionRules"
+    },
+    "MotionStats": {
+      "properties": {
+        "moving_share": {
+          "type": "number"
+        },
+        "static_share": {
+          "type": "number"
+        },
+        "longest_static_sec": {
+          "type": "number"
+        },
+        "static_long_sec": {
+          "type": "number"
+        },
+        "shot_changes": {
+          "type": "integer"
+        },
+        "events_rate": {
+          "type": "number"
+        },
+        "energy": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "peaks": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "moving_share",
+        "static_share",
+        "longest_static_sec",
+        "static_long_sec",
+        "shot_changes",
+        "events_rate"
+      ],
+      "type": "object",
+      "title": "MotionStats"
+    },
+    "MotionStrip": {
+      "description": "Four stills across ``span_sec`` tiled 2×2 into one image: what changes between them is the motion.",
+      "properties": {
+        "at_sec": {
+          "type": "number"
+        },
+        "span_sec": {
+          "type": "number"
+        },
+        "file": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "at_sec",
+        "span_sec",
+        "file"
+      ],
+      "type": "object",
+      "title": "MotionStrip"
     },
     "OverflowItem": {
       "properties": {
@@ -4172,6 +4260,17 @@
           "maxItems": 200,
           "type": "array"
         },
+        "motion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SampleMotion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "visual": {
           "anyOf": [
             {
@@ -4274,6 +4373,56 @@
       ],
       "type": "object",
       "title": "SampleAnalyzeOutput"
+    },
+    "SampleMotion": {
+      "additionalProperties": false,
+      "description": "How alive the picture is, measured from frame differences (no model involved).",
+      "properties": {
+        "movingShare": {
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "longestStaticSec": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "staticLongSec": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "shotChanges": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "eventsRate": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "energy": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 600,
+          "type": "array"
+        },
+        "peaks": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 12,
+          "type": "array"
+        }
+      },
+      "required": [
+        "movingShare",
+        "longestStaticSec",
+        "staticLongSec",
+        "shotChanges",
+        "eventsRate"
+      ],
+      "type": "object",
+      "title": "SampleMotion"
     },
     "SampleRecord": {
       "additionalProperties": false,
@@ -4431,6 +4580,37 @@
               "maxLength": 200,
               "minLength": 0,
               "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "effects": {
+          "items": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 24,
+          "type": "array"
+        },
+        "unknownEffects": {
+          "items": {
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "onScreenWords": {
+          "anyOf": [
+            {
+              "maximum": 200,
+              "minimum": 0,
+              "type": "integer"
             },
             {
               "type": "null"

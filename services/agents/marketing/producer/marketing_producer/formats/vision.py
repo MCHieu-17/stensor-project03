@@ -9,13 +9,14 @@ from dataclasses import dataclass
 
 from pydantic import Field
 from stensor_agent_kit import LLMClient, Storage
-from stensor_contracts.base import Model, bounded
+from stensor_contracts.base import CamelModel, bounded
 from stensor_contracts.marketing.format import SampleAnalysis, SampleVisual
+from stensor_contracts.marketing.motion import effect_ids, vocabulary_text
 
 log = logging.getLogger("producer.vision")
 
 
-class VisionNotes(Model):
+class VisionNotes(CamelModel):
     """Structured on purpose: fields can be compared across samples, prose cannot."""
 
     notes: bounded(4000, 10)
@@ -27,6 +28,9 @@ class VisionNotes(Model):
     beats: list[str] = Field(default_factory=list)
     motifs: list[str] = Field(default_factory=list)
     brand_note: str | None = None
+    effects: list[str] = Field(default_factory=list)  # "family:name" in the renderer's vocabulary
+    unknown_effects: list[str] = Field(default_factory=list)
+    on_screen_words: int | None = None
 
     def visual(self) -> SampleVisual:
         position = self.caption_position.strip().lower()
@@ -39,7 +43,21 @@ class VisionNotes(Model):
             beats=[b.strip()[:100] for b in self.beats if b.strip()][:12],
             motifs=[m.strip()[:100] for m in self.motifs if m.strip()][:8],
             brand_note=(self.brand_note or "")[:200] or None,
+            effects=known_effects(self.effects),
+            unknown_effects=[e.strip()[:120] for e in self.unknown_effects if e.strip()][:8],
+            on_screen_words=max(0, min(200, self.on_screen_words)) if isinstance(self.on_screen_words, int) else None,
         )
+
+
+def known_effects(names: list[str]) -> list[str]:
+    """Keep only names the renderer can play; the rest are lost on purpose (they would be unusable rules)."""
+    valid = set(effect_ids())
+    seen: list[str] = []
+    for name in names:
+        key = name.strip().replace(" ", "")
+        if key in valid and key not in seen:
+            seen.append(key)
+    return seen[:24]
 
 
 @dataclass
@@ -74,6 +92,8 @@ async def analyze_frames(
     mode: str,
     mock: bool,
     cuts: list[float] | None = None,
+    strips: list[tuple[float, str]] | None = None,  # (second, storage-relative jpg) 2×2 motion strips
+    motion_line: str = "",
 ) -> tuple[VisionNotes | None, list[str]]:
     if mode.strip().lower() in ("off", "0", "false"):
         return None, ["Đã tắt phân tích hình ảnh (FORMAT_VISION=off)."]
@@ -87,6 +107,7 @@ async def analyze_frames(
         return "data:image/jpeg;base64," + base64.b64encode(data).decode()
 
     images = [(at, await encode(rel)) for at, rel in frames[:8]]
+    strip_images = [(at, await encode(rel)) for at, rel in (strips or [])[:6]]
     measured = (
         f"- Ranh giới cảnh ĐÃ ĐO (giây): {', '.join(f'{c:g}' for c in (cuts or [])[:14])}."
         if cuts
@@ -98,6 +119,8 @@ SỐ ĐO (đã đo bằng máy, đừng đoán lại)
 - {tech.width}×{tech.height}, {tech.fps:g} fps, {round(tech.duration_sec)} giây, bitrate {round(tech.bitrate / 1000)} kbps.
 - Thứ tự ảnh: {", ".join(f"{at:.1f}s" for at, _ in images)}.
 {measured}
+{motion_line}
+{strips_text(strip_images)}
 
 CẦN TRẢ VỀ (JSON, ngắn gọn, chỉ điều nhìn thấy)
 - notes: 5–8 câu về nền/bảng màu chủ đạo (hex nếu đọc được), bố cục vùng nội dung, chữ trên hình, minh hoạ, chuyển động, điều làm nên "chất" của video.
@@ -108,7 +131,13 @@ CẦN TRẢ VỀ (JSON, ngắn gọn, chỉ điều nhìn thấy)
 - beats: các nhịp nội dung theo thứ tự xuất hiện, mỗi nhịp 3–6 từ (ví dụ "giới thiệu", "định nghĩa"), đối chiếu với ranh giới cảnh đã đo.
 - motifs: yếu tố hình ảnh lặp lại (card, sơ đồ, số liệu lớn…), tối đa 6.
 - brandNote: wordmark/watermark và góc đặt.
+- effects: hiệu ứng chuyển động bạn THẤY trong các dải khung hình (mỗi dải là 4 khung hình liên tiếp trong khoảng 1 giây, xếp trái→phải, trên→dưới), GỌI ĐÚNG TÊN theo bảng dưới, dạng "nhóm:tên" như "enter:pop". Chỉ ghi khi thấy rõ sự thay đổi giữa các khung.
+- unknownEffects: chuyển động thấy rõ nhưng KHÔNG có tên nào trong bảng khớp (mô tả ngắn), tối đa 5.
+- onScreenWords: số chữ thường hiện cùng lúc trên một cảnh (số nguyên).
 - confidence: "high" | "medium" | "low".
+
+BẢNG TÊN HIỆU ỨNG
+{vocabulary_text()}
 
 QUY TẮC
 - Chỉ mô tả điều nhìn thấy. Không suy đoán số liệu, không bịa nội dung.
@@ -117,6 +146,7 @@ QUY TẮC
     parts = [
         {"type": "text", "text": prompt},
         *({"type": "image_url", "image_url": {"url": url}} for _, url in images),
+        *({"type": "image_url", "image_url": {"url": url}} for _, url in strip_images),
     ]
     warnings: list[str] = []
     try:
@@ -149,6 +179,15 @@ QUY TẮC
         max_tokens=2000,
     )
     return fallback, warnings
+
+
+def strips_text(strips: list[tuple[float, str]]) -> str:
+    if not strips:
+        return "- Chưa có dải khung hình chuyển động: để trống effects."
+    return (
+        f"- {len(strips)} ảnh CUỐI là dải khung hình chuyển động (mỗi ảnh 4 khung, xếp trái→phải, trên→dưới), "
+        f"lấy ở các giây: {', '.join(f'{at:.1f}s' for at, _ in strips)}."
+    )
 
 
 def _caption_line(a: SampleAnalysis) -> str:

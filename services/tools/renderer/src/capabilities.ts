@@ -24,6 +24,7 @@ const inspectInput = z.object({
   frames_dir: z.string().min(1),
   audio_file: z.string().nullish(),
   frame_count: z.number().int().min(1).max(12).default(6),
+  motion_strips: z.number().int().min(0).max(10).default(6),
 });
 
 export function capabilities(deps: { storage: Storage; files: FileServer }): Map<string, Capability<any>> {

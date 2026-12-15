@@ -5063,6 +5063,7 @@ export interface SampleAnalysis {
    * @maxItems 200
    */
   sceneCuts?: number[];
+  motion?: SampleMotion | null;
   visual?: SampleVisual | null;
   /**
    * @maxItems 8
@@ -5096,6 +5097,37 @@ export interface SampleAnalysis {
     | [string, string, string, string, string, string, string, string, string, string]
     | [string, string, string, string, string, string, string, string, string, string, string]
     | [string, string, string, string, string, string, string, string, string, string, string, string];
+}
+/**
+ * How alive the picture is, measured from frame differences (no model involved).
+ */
+export interface SampleMotion {
+  movingShare: number;
+  longestStaticSec: number;
+  staticLongSec: number;
+  shotChanges: number;
+  eventsRate: number;
+  /**
+   * @maxItems 600
+   */
+  energy?: number[];
+  /**
+   * @maxItems 12
+   */
+  peaks?:
+    | []
+    | [number]
+    | [number, number]
+    | [number, number, number]
+    | [number, number, number, number]
+    | [number, number, number, number, number]
+    | [number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number, number, number, number, number]
+    | [number, number, number, number, number, number, number, number, number, number, number, number];
 }
 /**
  * What the vision pass SAW, as fields (not prose), so several samples can be compared by code.
@@ -5136,6 +5168,24 @@ export interface SampleVisual {
     | [string, string, string, string, string, string, string]
     | [string, string, string, string, string, string, string, string];
   brandNote?: string | null;
+  /**
+   * @maxItems 24
+   */
+  effects?: string[];
+  /**
+   * @maxItems 8
+   */
+  unknownEffects?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string];
+  onScreenWords?: number | null;
 }
 /**
  * Stored on a post so retries/quick-fixes keep the same voice.
@@ -5261,12 +5311,15 @@ export interface InspectMediaInput {
   frames_dir: string;
   audio_file?: string | null;
   frame_count?: number;
+  motion_strips?: number;
 }
 export interface InspectMediaOutput {
   tech: MediaTech;
   frames: ExtractedFrame[];
   palette?: string[];
   scene_cuts?: number[];
+  motion?: MotionStats | null;
+  motion_strips?: MotionStrip[];
   audio_file?: string | null;
   warnings?: string[];
 }
@@ -5282,6 +5335,24 @@ export interface MediaTech {
 }
 export interface ExtractedFrame {
   at_sec: number;
+  file: string;
+}
+export interface MotionStats {
+  moving_share: number;
+  static_share: number;
+  longest_static_sec: number;
+  static_long_sec: number;
+  shot_changes: number;
+  events_rate: number;
+  energy?: number[];
+  peaks?: number[];
+}
+/**
+ * Four stills across ``span_sec`` tiled 2×2 into one image: what changes between them is the motion.
+ */
+export interface MotionStrip {
+  at_sec: number;
+  span_sec: number;
   file: string;
 }
 /**

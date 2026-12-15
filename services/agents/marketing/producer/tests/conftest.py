@@ -80,6 +80,7 @@ class FakeTools:
         if cap == "tools.media.inspect":
             for i in (1, 2):
                 self.storage.path(f"{inp['frames_dir']}/{i}.jpg", create_parent=True).write_bytes(b"jpg")
+            self.storage.path(f"{inp['frames_dir']}/motion-1.jpg", create_parent=True).write_bytes(b"jpg")
             if inp.get("audio_file"):
                 self.storage.path(inp["audio_file"], create_parent=True).write_bytes(b"wav")
             return {
@@ -89,6 +90,11 @@ class FakeTools:
                 "frames": [{"at_sec": 10, "file": f"{inp['frames_dir']}/1.jpg"},
                            {"at_sec": 20, "file": f"{inp['frames_dir']}/2.jpg"}],
                 "palette": ["#10203a", "#f55b2d"],
+                "scene_cuts": [],
+                "motion": {"moving_share": 0.42, "static_share": 0.58, "longest_static_sec": 4.5,
+                           "static_long_sec": 9.0, "shot_changes": 6, "events_rate": 3.2,
+                           "energy": [0.01, 0.2], "peaks": [12.5, 40.0]},
+                "motion_strips": [{"at_sec": 12.5, "span_sec": 0.9, "file": f"{inp['frames_dir']}/motion-1.jpg"}],
                 "audio_file": inp.get("audio_file"),
                 "warnings": [],
             }  # fmt: skip

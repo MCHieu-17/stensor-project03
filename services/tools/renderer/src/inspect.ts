@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { getVideoMetadata } from "@remotion/renderer";
-import { decode as decodeJpeg } from "jpeg-js";
+import { decode as decodeJpeg, encode as encodeJpeg } from "jpeg-js";
 import type { Json, TaskContext } from "./tasks";
 import { TaskFailure } from "./tasks";
 
@@ -89,11 +89,88 @@ function lumaOf(file: Uint8Array): Uint8Array {
   return gray;
 }
 
+export type MotionStats = {
+  moving_share: number; // 0..1 of the time something moves on screen
+  static_share: number;
+  longest_static_sec: number;
+  static_long_sec: number; // time spent in still stretches of 3 s or more
+  shot_changes: number; // visible changes of picture (cuts and big transitions)
+  events_rate: number; // starts of a movement burst after a still moment, per 10 s
+  energy: number[]; // average change per second, 0..1
+  peaks: number[]; // seconds of the liveliest moments
+};
+
+const STILL_MAX = 0.0025; // mean luma change below this = nothing moves
+const SHOT_MIN = 0.07; // above this = the picture was replaced (cut or fast transition)
+
+/** How alive the picture is, measured from the same frame differences as the cuts (no model involved). */
+export function motionFromDiffs(diffs: number[], fps: number, peakCount = 6): MotionStats {
+  const n = diffs.length;
+  if (!n) {
+    return { moving_share: 0, static_share: 1, longest_static_sec: 0, static_long_sec: 0, shot_changes: 0, events_rate: 0, energy: [], peaks: [] };
+  }
+  const still = diffs.map((d) => d <= STILL_MAX);
+  const duration = n / fps;
+  let longest = 0;
+  let long3 = 0;
+  let run = 0;
+  let events = 0;
+  const flush = () => {
+    longest = Math.max(longest, run);
+    if (run / fps >= 3) long3 += run / fps;
+    run = 0;
+  };
+  still.forEach((isStill, i) => {
+    if (isStill) run += 1;
+    else {
+      if (run > 0 || i === 0) events += 1;
+      flush();
+    }
+  });
+  flush();
+
+  const perSecond = Math.max(1, Math.round(fps));
+  const energy: number[] = [];
+  for (let i = 0; i < n; i += perSecond) {
+    const slice = diffs.slice(i, i + perSecond);
+    energy.push(Math.round((slice.reduce((a, b) => a + b, 0) / slice.length) * 10_000) / 10_000);
+  }
+
+  // liveliest moments: a window of movement that is not a cut, greedily spaced apart
+  const window = Math.max(2, Math.round(fps * 1.2));
+  const scored = Array.from({ length: Math.max(0, n - window) }, (_, i) => ({
+    at: i,
+    score: diffs.slice(i, i + window).reduce((sum, d) => sum + (d >= SHOT_MIN ? 0 : d), 0),
+  })).sort((a, b) => b.score - a.score);
+  const gap = Math.max(window, Math.floor(n / (peakCount * 2)));
+  const picked: number[] = [];
+  for (const candidate of scored) {
+    if (picked.length >= peakCount || candidate.score <= 0) break;
+    if (picked.every((p) => Math.abs(p - candidate.at) >= gap)) picked.push(candidate.at);
+  }
+  const shots = cutsFromDiffs(diffs, fps, SHOT_MIN, 400, 0.5).length;
+  const round = (v: number, d = 3) => Math.round(v * 10 ** d) / 10 ** d;
+  return {
+    moving_share: round(still.filter((x) => !x).length / n),
+    static_share: round(still.filter(Boolean).length / n),
+    longest_static_sec: round(longest / fps, 1),
+    static_long_sec: round(long3, 1),
+    shot_changes: shots,
+    events_rate: round((events / duration) * 10, 1),
+    energy: energy.slice(0, 600),
+    peaks: picked.sort((a, b) => a - b).map((p) => round(p / fps, 2)),
+  };
+}
+
 /**
- * Rhythm of a sample (hard cuts), measured instead of guessed by a model. Remotion's bundled ffmpeg
- * has no ``select``/``rawvideo``, so tiny JPEGs are written and compared here.
+ * Rhythm of a sample (hard cuts and motion), measured instead of guessed by a model. Remotion's bundled
+ * ffmpeg has no ``select``/``rawvideo``, so tiny JPEGs are written and compared here.
  */
-export async function sceneCuts(source: string, durationSec: number, signal: AbortSignal): Promise<number[]> {
+export async function sceneAnalysis(
+  source: string,
+  durationSec: number,
+  signal: AbortSignal,
+): Promise<{ cuts: number[]; motion: MotionStats }> {
   const fps = durationSec > 300 ? 3 : 6;
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "cuts-"));
   try {
@@ -106,7 +183,58 @@ export async function sceneCuts(source: string, durationSec: number, signal: Abo
       if (previous) diffs.push(frameDiff(previous, luma));
       previous = luma;
     }
-    return cutsFromDiffs(diffs, fps);
+    return { cuts: cutsFromDiffs(diffs, fps), motion: motionFromDiffs(diffs, fps) };
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** Kept for callers that only need the cuts. */
+export async function sceneCuts(source: string, durationSec: number, signal: AbortSignal): Promise<number[]> {
+  return (await sceneAnalysis(source, durationSec, signal)).cuts;
+}
+
+/**
+ * One image that shows a movement: ``frames`` stills across ``spanSec`` tiled 2×2 (left to right, top to
+ * bottom), so a vision model can see what changed between them.
+ */
+export async function motionStrip(
+  source: string,
+  at: number,
+  spanSec: number,
+  out: string,
+  signal: AbortSignal,
+  frames = 4,
+): Promise<void> {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "strip-"));
+  try {
+    const tiles: Array<{ width: number; height: number; data: Uint8Array }> = [];
+    for (let i = 0; i < frames; i++) {
+      const file = path.join(dir, `${i}.jpg`);
+      const t = at + (spanSec * i) / Math.max(1, frames - 1);
+      await run(["-ss", t.toFixed(3), "-i", source, "-frames:v", "1", "-vf", "scale=240:-2", "-q:v", "4", "-y", file], signal);
+      const image = decodeJpeg(await fs.readFile(file), { useTArray: true });
+      tiles.push({ width: image.width, height: image.height, data: image.data });
+    }
+    const { width, height } = tiles[0];
+    const cols = 2;
+    const rows = Math.ceil(frames / cols);
+    const sheet = new Uint8Array(cols * width * rows * height * 4).fill(255);
+    tiles.forEach((tile, k) => {
+      const ox = (k % cols) * width;
+      const oy = Math.floor(k / cols) * height;
+      for (let y = 0; y < Math.min(height, tile.height); y++) {
+        for (let x = 0; x < Math.min(width, tile.width); x++) {
+          const from = (y * tile.width + x) * 4;
+          const to = ((oy + y) * cols * width + ox + x) * 4;
+          sheet[to] = tile.data[from];
+          sheet[to + 1] = tile.data[from + 1];
+          sheet[to + 2] = tile.data[from + 2];
+          sheet[to + 3] = 255;
+        }
+      }
+    });
+    await fs.writeFile(out, encodeJpeg({ width: cols * width, height: rows * height, data: sheet }, 80).data);
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
@@ -143,7 +271,7 @@ export function paletteFromJpeg(data: Uint8Array, top = 6): string[] {
 
 export async function inspectMedia(
   ctx: TaskContext,
-  input: { file: string; frames_dir: string; audio_file?: string | null; frame_count: number },
+  input: { file: string; frames_dir: string; audio_file?: string | null; frame_count: number; motion_strips?: number },
 ): Promise<Json> {
   const source = ctx.storage.resolve(input.file);
   const framesDir = ctx.storage.resolve(input.frames_dir);
@@ -173,10 +301,24 @@ export async function inspectMedia(
   }
 
   let cuts: number[] = [];
+  let motion: MotionStats | null = null;
   try {
-    cuts = await sceneCuts(source, durationSec, ctx.signal);
+    ({ cuts, motion } = await sceneAnalysis(source, durationSec, ctx.signal));
   } catch (error) {
-    warnings.push(`Không đo được nhịp cắt cảnh: ${error instanceof Error ? error.message : String(error)}`);
+    warnings.push(`Không đo được nhịp cắt cảnh và chuyển động: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  const strips: Array<{ at_sec: number; span_sec: number; file: string }> = [];
+  const wanted = Math.min(input.motion_strips ?? 6, motion?.peaks.length ?? 0);
+  for (const [index, at] of (motion?.peaks ?? []).slice(0, wanted).entries()) {
+    const span = 0.9;
+    const file = path.join(framesDir, `motion-${index + 1}.jpg`);
+    try {
+      await motionStrip(source, Math.min(at, Math.max(0, durationSec - span - 0.1)), span, file, ctx.signal);
+      strips.push({ at_sec: at, span_sec: span, file: ctx.storage.relative(file) });
+    } catch (error) {
+      warnings.push(`Không dựng được dải khung hình ở ${at.toFixed(1)}s: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
 
   let audioFile: string | null = null;
@@ -204,6 +346,8 @@ export async function inspectMedia(
     frames,
     palette: [...palette.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([color]) => color),
     scene_cuts: cuts,
+    motion,
+    motion_strips: strips,
     audio_file: audioFile,
     warnings,
   };

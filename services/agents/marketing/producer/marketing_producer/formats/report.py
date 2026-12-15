@@ -31,6 +31,41 @@ def _spread(values: list[float]) -> float:
     return (max(values) - min(values)) / max(median(values), 1e-9) if len(values) > 1 else 0.0
 
 
+def motion_lines(samples: list[SampleAnalysis]) -> list[str]:
+    """Measured motion, plus the values of the ``motion`` rules that these numbers suggest (by arithmetic)."""
+    measured = [s for s in samples if s.motion]
+    if not measured:
+        return []
+    out = []
+    for label, values, unit, digits in (
+        ("Thời gian có chuyển động", [s.motion.moving_share * 100 for s in measured], "%", 0),
+        ("Đứng yên liên tục dài nhất", [s.motion.longest_static_sec for s in measured], " giây", 1),
+        ("Đợt chuyển động mới (mỗi 10 giây)", [s.motion.events_rate for s in measured], "", 1),
+        ("Số lần thay cả hình", [float(s.motion.shot_changes) for s in measured], "", 0),
+    ):
+        if text := _span(values, unit, digits):  # type: ignore[arg-type]
+            out.append(f"- {label}: {text}.")
+    per_shot = [s.duration_sec / (s.motion.shot_changes + 1) for s in measured if s.duration_sec]
+    longest = [s.motion.longest_static_sec for s in measured]
+    if per_shot and longest:
+        out.append(
+            f"- GỢI Ý SỐ CHO LUẬT motion (suy ra từ số đo): maxStaticSec ≈ {max(1.5, round(median(longest), 1))}, "
+            f"shotEverySec ≈ {max(1.5, round(median(per_shot), 1))}."
+        )
+    visuals = [s.visual for s in samples if s.visual]
+    if effects := [e for v in visuals for e in v.effects]:
+        out.append(f"- Hiệu ứng thấy trong mẫu (theo bảng tên của renderer): {', '.join(_top(effects, 10))}.")
+    if unknown := [e for v in visuals for e in v.unknown_effects]:
+        out.append(
+            "- Chuyển động thấy trong mẫu mà renderer CHƯA có tên: "
+            + "; ".join(_top(unknown, 5))
+            + ". Không đặt vào luật; ghi vào warnings để thêm hiệu ứng sau."
+        )
+    if words := [float(v.on_screen_words) for v in visuals if v.on_screen_words]:
+        out.append(f"- Số chữ hiện cùng lúc: {_span(words, ' chữ')}.")
+    return out
+
+
 def build_report(samples: list[SampleAnalysis]) -> str:
     if not samples:
         return "(chưa có mẫu nào)"
@@ -51,6 +86,8 @@ def build_report(samples: list[SampleAnalysis]) -> str:
     ):
         if text := _span(values, unit, digits):
             lines.append(f"- {label}: {text}.")
+
+    lines += motion_lines(samples)
 
     visuals = [s.visual for s in samples if s.visual]
     if visuals:

@@ -8,13 +8,38 @@ import posixpath
 
 from stensor_agent_kit import AgentTaskError, TaskCancelled, TaskContext
 from stensor_contracts.marketing import SampleAnalyzeInput, SampleAnalyzeOutput
-from stensor_contracts.marketing.format import SampleAnalysis
+from stensor_contracts.marketing.format import SampleAnalysis, SampleMotion
 
 from ..deps import Deps
 from .vision import Tech, analyze_frames
 
 log = logging.getLogger("producer.analyze")
 MAX_AUDIO_BYTES = 45_000_000
+
+
+def motion_of(info: dict) -> SampleMotion | None:
+    raw = info.get("motion")
+    if not raw:
+        return None
+    return SampleMotion(
+        moving_share=raw["moving_share"],
+        longest_static_sec=raw["longest_static_sec"],
+        static_long_sec=raw["static_long_sec"],
+        shot_changes=raw["shot_changes"],
+        events_rate=raw["events_rate"],
+        energy=(raw.get("energy") or [])[:600],
+        peaks=(raw.get("peaks") or [])[:12],
+    )
+
+
+def motion_line(motion: SampleMotion | None) -> str:
+    """The measured motion as one prompt line, so vision does not guess what a machine already counted."""
+    if not motion:
+        return "- Chưa đo được chuyển động."
+    return (
+        f"- Chuyển động ĐÃ ĐO: {motion.moving_share:.0%} thời gian có thứ gì đó chuyển động, "
+        f"đứng yên liên tục dài nhất {motion.longest_static_sec:g}s, {motion.shot_changes} lần thay cả hình."
+    )
 
 
 def speech_stats(words: list[dict]) -> dict:
@@ -49,13 +74,15 @@ async def analyze_sample(ctx: TaskContext, data: SampleAnalyzeInput, deps: Deps)
     await ctx.progress(0.05, "Đang đọc video mẫu")
     info = await deps.renderer.run(
         "tools.media.inspect",
-        {"file": data.file, "frames_dir": data.frames_dir, "audio_file": audio_rel, "frame_count": 8},
+        {"file": data.file, "frames_dir": data.frames_dir, "audio_file": audio_rel, "frame_count": 8, "motion_strips": 6},
         ctx,
         on_progress=lambda p, m: ctx.progress(0.05 + p * 0.45, m or "Đang trích frame"),
     )
     tech = info["tech"]
     warnings: list[str] = list(info.get("warnings") or [])
     frames = [(f["at_sec"], f["file"]) for f in info.get("frames") or []]
+    strips = [(f["at_sec"], f["file"]) for f in info.get("motion_strips") or []]
+    motion = motion_of(info)
 
     transcript: dict | None = None
     wav_path = deps.storage.path(audio_rel)
@@ -110,6 +137,8 @@ async def analyze_sample(ctx: TaskContext, data: SampleAnalyzeInput, deps: Deps)
             mode=deps.settings.format_vision,
             mock=deps.settings.mock_agents,
             cuts=cuts,
+            strips=strips,
+            motion_line=motion_line(motion),
         )
     except Exception as exc:  # noqa: BLE001
         raise AgentTaskError("vision_failed", f"Phân tích hình ảnh lỗi: {exc}", retryable=True) from exc
@@ -128,6 +157,7 @@ async def analyze_sample(ctx: TaskContext, data: SampleAnalyzeInput, deps: Deps)
         pause_count=stats.get("pause_count"),
         estimated_chapters=estimated,
         scene_cuts=cuts[:200],
+        motion=motion,
         visual=vision.visual() if vision else None,
         palette=(info.get("palette") or [])[:8],
         visual_notes=vision.notes[:3000] if vision else None,

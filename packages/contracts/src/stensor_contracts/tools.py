@@ -51,6 +51,7 @@ class InspectMediaInput(Model):
     frames_dir: str
     audio_file: str | None = None
     frame_count: int = Field(default=8, ge=1, le=12)
+    motion_strips: int = Field(default=6, ge=0, le=10)  # filmstrips of the liveliest moments, for vision
 
 
 class MediaTech(Model):
@@ -69,11 +70,32 @@ class ExtractedFrame(Model):
     file: str
 
 
+class MotionStats(Model):
+    moving_share: float
+    static_share: float
+    longest_static_sec: float
+    static_long_sec: float
+    shot_changes: int
+    events_rate: float
+    energy: list[float] = Field(default_factory=list)
+    peaks: list[float] = Field(default_factory=list)
+
+
+class MotionStrip(Model):
+    """Four stills across ``span_sec`` tiled 2×2 into one image: what changes between them is the motion."""
+
+    at_sec: float
+    span_sec: float
+    file: str
+
+
 class InspectMediaOutput(Model):
     tech: MediaTech
     frames: list[ExtractedFrame]
     palette: list[str] = Field(default_factory=list)
     scene_cuts: list[float] = Field(default_factory=list)  # seconds of hard cuts / big changes
+    motion: MotionStats | None = None
+    motion_strips: list[MotionStrip] = Field(default_factory=list)
     audio_file: str | None = None
     warnings: list[str] = Field(default_factory=list)
 

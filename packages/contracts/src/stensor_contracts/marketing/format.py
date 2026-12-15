@@ -389,6 +389,23 @@ class SampleVisual(StrictCamelModel):
     beats: list[bounded(100)] = Field(default_factory=list, max_length=12)  # in order of appearance
     motifs: list[bounded(100)] = Field(default_factory=list, max_length=8)
     brand_note: bounded(200) | None = None
+    # Motion the vision pass SAW between the tiles of a motion strip, named in the renderer's vocabulary
+    # ("enter:pop", "camera:push"...). Names outside the vocabulary are dropped by ``VisionNotes.visual``.
+    effects: list[bounded(40)] = Field(default_factory=list, max_length=24)
+    unknown_effects: list[bounded(120)] = Field(default_factory=list, max_length=8)  # seen, but no name fits
+    on_screen_words: int | None = Field(default=None, ge=0, le=200)  # typical number of words visible at once
+
+
+class SampleMotion(StrictCamelModel):
+    """How alive the picture is, measured from frame differences (no model involved)."""
+
+    moving_share: float = Field(ge=0, le=1)  # share of the time something moves on screen
+    longest_static_sec: float = Field(ge=0)
+    static_long_sec: float = Field(ge=0)  # time spent in still stretches of 3 s or more
+    shot_changes: int = Field(ge=0)  # the picture was replaced (cut or fast transition)
+    events_rate: float = Field(ge=0)  # starts of a movement burst after a still moment
+    energy: list[float] = Field(default_factory=list, max_length=600)  # change per second, 0..1
+    peaks: list[float] = Field(default_factory=list, max_length=12)  # seconds of the liveliest moments
 
 
 class SampleAnalysis(StrictCamelModel):
@@ -404,6 +421,7 @@ class SampleAnalysis(StrictCamelModel):
     pause_count: int | None = Field(default=None, ge=0)
     estimated_chapters: int | None = Field(default=None, gt=0)
     scene_cuts: list[float] = Field(default_factory=list, max_length=200)  # measured, in seconds
+    motion: SampleMotion | None = None
     visual: SampleVisual | None = None
     palette: list[str] = Field(default_factory=list, max_length=8)
     visual_notes: str | None = Field(default=None, max_length=3000)
