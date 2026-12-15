@@ -69,7 +69,7 @@ export function PlanningPanel({
         ? research.needsSearch === true
           ? "Đang tìm thông tin mới trên web"
           : "Đang kiểm tra thông tin"
-        : "Đang viết kế hoạch";
+        : "Đang viết 3 phương án";
 
   return (
     <Card>

@@ -13,7 +13,8 @@ import type { Post } from "@/lib/types";
 import { displayVoice } from "@/lib/voice-display";
 import { cn } from "@/lib/utils";
 import { ReviewDialog } from "./ReviewDialog";
-import { PENDING, fmtDuration, friendlyText, hashtagText } from "./useProject";
+import { CaptionTabs, captionText } from "./CaptionTabs";
+import { PENDING, fmtDuration, friendlyText } from "./useProject";
 
 const STEPS = [
   { status: "writing_spec", label: "Thiết kế hình" },
@@ -77,8 +78,7 @@ export function PostCard({
   const approved = post.status === "approved" && Boolean(post.acceptedDir);
   const video = (approved ? post.acceptedUrls?.video : post.videoUrl) ?? "";
   const poster = (approved ? post.acceptedUrls?.thumbnail : post.posterUrl) ?? "";
-  const tags = hashtagText(post.variant.hashtags);
-  const caption = `${post.variant.caption}\n\n${tags.join(" ")}`;
+  const captionsText = post.variant.captions.map(captionText).join("\n\n---\n\n");
   const locked = Boolean(busy);
 
   return (
@@ -149,21 +149,10 @@ export function PostCard({
 
         {post.status === "ready" ? (
           <>
-            <div className="grid gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold">Mô tả & hashtag</span>
-                <Button variant="ghost" size="sm" onClick={() => onCopy(caption)}>
-                  <Copy />
-                  Copy mô tả
-                </Button>
-              </div>
-              <p className="whitespace-pre-wrap rounded-md border border-border bg-background px-3 py-2.5 text-[15px] leading-relaxed">
-                {post.variant.caption}
-              </p>
-              <div className="flex flex-wrap gap-x-2 text-[13px] font-semibold text-info">
-                {tags.map((tag) => (
-                  <span key={tag}>{tag}</span>
-                ))}
+            <div className="grid gap-1">
+              <span className="text-sm font-semibold">Caption & hashtag theo nền tảng</span>
+              <div className="rounded-md border border-border bg-background px-3 pb-2">
+                <CaptionTabs captions={post.variant.captions} onCopy={onCopy} />
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -224,14 +213,14 @@ export function PostCard({
                     Tải video
                   </a>
                 </Button>
-                <Button size="sm" onClick={() => onCopy(caption)}>
+                <Button size="sm" onClick={() => onCopy(captionsText)}>
                   <Copy />
-                  Copy mô tả
+                  Copy cả 3 caption
                 </Button>
               </div>
             }
           >
-            Video, mô tả và phụ đề đã sẵn sàng.
+            Video, 3 caption và phụ đề đã sẵn sàng.
           </Notice>
         ) : null}
 
@@ -244,15 +233,10 @@ export function PostCard({
         {post.status !== "ready" && post.status !== "approved" ? (
           <details className="rounded-md border border-border">
             <summary className="cursor-pointer px-3 py-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
-              Mô tả & dàn ý
+              Caption & dàn ý
             </summary>
             <div className="grid gap-2 border-t border-border px-3 py-3 text-sm">
-              <p className="whitespace-pre-wrap">{post.variant.caption}</p>
-              <div className="flex flex-wrap gap-x-2 text-[13px] font-semibold text-info">
-                {tags.map((tag) => (
-                  <span key={tag}>{tag}</span>
-                ))}
-              </div>
+              <CaptionTabs captions={post.variant.captions} onCopy={onCopy} />
               <p className="text-[13px] text-muted-foreground">{post.variant.angle}</p>
             </div>
           </details>

@@ -125,7 +125,7 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
 
       {project.stage === "planning" ? (
         <>
-          <NextAction stage="planning">Hệ thống đang viết kế hoạch. Bạn chưa cần làm gì, trang tự cập nhật.</NextAction>
+          <NextAction stage="planning">Hệ thống đang viết 3 phương án. Bạn chưa cần làm gì, trang tự cập nhật.</NextAction>
           <PlanningPanel attempt={activeAttempt} research={project.research ?? undefined} busy={p.busy} onRetry={p.replan} />
         </>
       ) : null}
@@ -136,9 +136,7 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
         ) : activeAttempt?.variants.length ? (
           <>
             <NextAction stage="plan_review">
-              {activeAttempt.variants.length === 1
-                ? "Xem kế hoạch rồi bấm “Tạo video”. Chưa ổn thì gửi góp ý để hệ thống viết lại."
-                : "Chọn ít nhất 1 phương án rồi bấm “Tạo video”. Không phương án nào ổn thì gửi góp ý để hệ thống viết lại."}
+              Chọn ít nhất 1 phương án rồi bấm “Tạo video”. Không phương án nào ổn thì gửi góp ý để hệ thống viết lại.
             </NextAction>
             <PlanReview
               key={activeAttempt.id}
@@ -152,7 +150,7 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
         ) : (
           <Card>
             <CardContent className="text-center text-sm text-muted-foreground">
-              Chưa có kế hoạch nào.{" "}
+              Chưa có phương án nào.{" "}
               <Button variant="link" size="sm" onClick={() => void p.replan("")}>
                 Thử lại
               </Button>
@@ -187,7 +185,7 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
       {project.stage === "done" ? (
         <>
           <NextAction stage="done">
-            Đã lưu {approvedPosts.length} video, mỗi video kèm thumbnail, phụ đề và mô tả. Tải video về hoặc copy mô tả để dùng.
+            Đã lưu {approvedPosts.length} video, mỗi video kèm thumbnail, phụ đề và 3 caption (TikTok, Reels, Shorts). Tải video về hoặc copy caption để đăng.
           </NextAction>
           {postList(approvedPosts)}
           <div>
