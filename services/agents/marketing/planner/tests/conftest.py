@@ -10,6 +10,10 @@ BASE_TEXT = (
 )
 
 
+# A chapter this long breaks the hard cap (what the voice can say in `chapterSecMax` seconds).
+OVER_WORDS = PlanLimits.from_profile(default_format_profile()).chapter_words_hard_max + 16
+
+
 def words_text(count: int, word: str = "từ") -> str:
     return " ".join([word] * count)
 

@@ -3,7 +3,7 @@
 import json
 
 from marketing_planner.planning.angles import AnglePlan, choose_angles
-from marketing_planner.planning.briefs import PLANNER_BRIEFS, fallback_briefs, has_reliable_number
+from marketing_planner.planning.briefs import fallback_briefs, has_reliable_number
 from marketing_planner.planning.generate import generate_plans, prepare_variant
 from marketing_planner.planning.grounding import ground_variant
 from marketing_planner.planning.lint import lint_plan_final
@@ -140,40 +140,50 @@ async def test_prepare_variant_grounds_after_the_budget_and_derives_the_credit(p
 # ------------------------------------------------------------------ angles
 
 
-def _angles(*kinds):
-    return {"angles": [{"hookKind": k, "angle": f"Hướng đi số {i} cho video này", "opening": f"Câu mở kiểu {k} cho phương án {i}"}
+SHAPES = ("explain", "myth", "news")
+
+
+def _angles(*kinds, shapes=SHAPES):
+    return {"angles": [{"hookKind": k, "shape": shapes[i], "angle": f"Hướng đi số {i} cho video này", "opening": f"Câu mở kiểu {k} cho phương án {i}"}
                        for i, k in enumerate(kinds)]}
 
 
 async def test_the_model_picks_three_distinct_angles(profile):
     llm, script = llm_with({"trưởng biên tập": [_angles("story", "number", "myth")]})
-    briefs, note = await choose_angles(llm, idea="x", research=research(), previous=[])
+    briefs, note = await choose_angles(llm, profile=profile, idea="x", research=research(), previous=[])
     assert note is None and [b.key for b in briefs] == ["A", "B", "C"]
     assert [b.hook_kind for b in briefs] == ["story", "number", "myth"]
+    assert [b.shape_key for b in briefs] == list(SHAPES) and all(b.shape_text for b in briefs)
     assert all(b.angle in b.hook_style for b in briefs)
 
 
 async def test_number_hooks_need_a_reliable_number_else_fallback(profile):
     llm, _ = llm_with({"trưởng biên tập": [_angles("story", "number", "myth")]})
-    briefs, note = await choose_angles(llm, idea="x", research=research(numbers=False))
-    assert note and "góc mặc định" in note and [b.hook_kind for b in briefs] == ["question", "myth", "contrast"]
+    briefs, note = await choose_angles(llm, profile=profile, idea="x", research=research(numbers=False))
+    assert note and "góc theo luật" in note and [b.hook_kind for b in briefs] == ["question", "contrast", "story"]
 
 
 async def test_a_broken_angle_call_falls_back_and_never_raises(profile):
     llm, _ = llm_with({"trưởng biên tập": ["không phải json"] * 3})
-    briefs, note = await choose_angles(llm, idea="x", research=None)
-    assert note and briefs == fallback_briefs(None)
+    briefs, note = await choose_angles(llm, profile=profile, idea="x", research=None)
+    assert note and briefs == fallback_briefs(profile, None)
     # a duplicate hookKind is a schema error → also a fallback
     llm2, _ = llm_with({"trưởng biên tập": [_angles("story", "story", "myth")] * 3})
-    assert (await choose_angles(llm2, idea="x", research=None))[1] is not None
+    assert (await choose_angles(llm2, profile=profile, idea="x", research=None))[1] is not None
 
 
-def test_fallback_b_only_asks_for_a_number_when_the_research_has_one():
+def test_a_hook_that_needs_a_figure_is_offered_only_when_the_research_has_one(profile):
     assert has_reliable_number(research()) and not has_reliable_number(research(numbers=False))
-    assert fallback_briefs(research())[1].hook_kind == "number"
-    assert fallback_briefs(research(numbers=False))[1].hook_kind == "myth"
-    assert fallback_briefs(None) == PLANNER_BRIEFS
-    assert AnglePlan.model_validate(_angles("a" and "question", "story", "myth"))
+    assert fallback_briefs(profile, research())[1].hook_kind == "number"
+    assert "number" not in [b.hook_kind for b in fallback_briefs(profile, research(numbers=False))]
+    assert [b.shape_key for b in fallback_briefs(profile)] == [s.key for s in profile.content.story_shapes][:3]
+    assert AnglePlan.model_validate(_angles("question", "story", "myth"))
+
+
+async def test_an_unknown_shape_or_hook_in_the_models_choice_falls_back_to_the_rules(profile):
+    llm, _ = llm_with({"trưởng biên tập": [_angles("story", "number", "myth", shapes=("explain", "không-có", "news"))]})
+    briefs, note = await choose_angles(llm, profile=profile, idea="x", research=research())
+    assert note and "không-có" in note and briefs == fallback_briefs(profile, research())
 
 
 async def test_generate_plans_uses_the_chosen_angles_and_tells_siblings(profile):

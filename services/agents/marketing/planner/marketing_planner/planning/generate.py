@@ -85,7 +85,7 @@ async def _generate_with_retry(llm: LLMClient, brief: PlannerBrief, **kw) -> Pla
         hint = "\n".join(
             [
                 f"Lần trước JSON không hợp lệ: {str(exc)[:400]}",
-                f"Hãy trả về DUY NHẤT một JSON object đúng shape, đủ {L.chapters} chương; "
+                f"Hãy trả về DUY NHẤT một JSON object đúng shape, {L.chapters_min}–{L.chapters_max} chương; "
                 f"angle ≤{L.angle_chars_max} ký tự, không có trường captions.",
             ]
         )
@@ -95,15 +95,14 @@ async def _generate_with_retry(llm: LLMClient, brief: PlannerBrief, **kw) -> Pla
 
 
 def chapters_needing_rewrite(variant: PlanVariant, limits: PlanLimits) -> list[int]:
-    last = len(variant.outline) - 1
     out = []
     for i, c in enumerate(variant.outline):
-        minimum = limits.last_chapter_words_min if i == last else limits.narration_words_min
         words = count_words(c.narration)
         if (
-            words < minimum
-            or words > limits.narration_words_soft_max
-            or len(c.narration) > limits.caption_chars_max
+            words < limits.chapter_words_hard_min
+            or words > limits.chapter_words_hard_max
+            or len(c.narration) > limits.chapter_chars_hard_max
+            or any(len(x) > limits.sentence_chars_max for x in split_sentences(c.narration))
             or has_ellipsis(c.narration)
             or not ends_complete_sentence(c.narration)
             or any(count_words(x) > limits.sentence_words_soft_max for x in split_sentences(c.narration))
@@ -312,14 +311,14 @@ async def generate_plans(
 
     failures: list[str] = []
     adjustments: list[str] = []
-    briefs = fallback_briefs(research)
+    briefs = fallback_briefs(profile, research)
     if mock:
         generated = list(zip(briefs, mock_plans(idea, feedback), strict=False))
     else:
         assert llm is not None, "LLM client required unless mock=True"
         await report(0.05, "Đang chọn 3 góc tiếp cận")
         briefs, note = await choose_angles(
-            llm, idea=idea, research=research, feedback=feedback, previous=previous
+            llm, profile=profile, idea=idea, research=research, feedback=feedback, previous=previous
         )
         if note:
             adjustments.append(note)

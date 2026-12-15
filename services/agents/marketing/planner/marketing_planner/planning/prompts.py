@@ -20,7 +20,6 @@ def build_format_brief(profile: FormatProfile) -> str:
 
 def _plan_shape(profile: FormatProfile, has_research: bool) -> str:
     L = profile.limits
-    first = profile.structure[0].label if profile.structure else "GIỚI THIỆU"
     kinds = "|".join(VISUAL_KINDS)
     facts = '\n      "facts": ["F1", "N2"],' if has_research else ""
     source_note = (
@@ -34,10 +33,12 @@ def _plan_shape(profile: FormatProfile, has_research: bool) -> str:
   "hook": "câu mở đầu thực tế sẽ đọc, ≤{L.hook_chars_max} ký tự",
   "whyItWorks": "1–2 câu giải thích vì sao phương án này hiệu quả",
   "estDurationSec": 100,
+  "shape": "khoá dáng câu chuyện đã chọn (nếu có)",
   "outline": [
     {{
-      "label": "{first}",
-      "narration": "lời thoại tiếng Việt, {L.narration_words_min}–{L.narration_words_max} từ, ≤{L.caption_chars_max} ký tự, câu hoàn chỉnh, không dấu ba chấm",{facts}
+      "beat": "khoá nhịp trong thư viện nhịp, hoặc khoá ngắn nếu là nhịp riêng",
+      "label": "nhãn chương ≤{L.chapter_label_max} ký tự, nói đúng chủ đề của chương (không chép tên nhịp)",
+      "narration": "lời thoại tiếng Việt, quanh {L.narration_words_min}–{L.narration_words_max} từ, câu hoàn chỉnh, không dấu ba chấm",{facts}
       "visualKind": "một trong: {kinds}",
       "visualIdea": "hình ảnh cụ thể của chương, vẽ được bằng đồ hoạ phẳng theo visualKind"
     }}
@@ -46,8 +47,7 @@ def _plan_shape(profile: FormatProfile, has_research: bool) -> str:
 
 
 VISUAL_RULES = "KIỂU HÌNH ẢNH (visualKind): " + "; ".join(f"{k} = {v}" for k, v in VISUAL_KIND_HELP.items()) + (
-    ".\nChọn kiểu hợp với nội dung chương và ĐA DẠNG giữa các chương (không để hai chương liền kề cùng kiểu). "
-    "Chương 1 thường là analogy, demo hoặc hero; chương cuối là cta hoặc quiz."
+    ".\nChọn kiểu hợp với nội dung chương và ĐA DẠNG giữa các chương (không để hai chương liền kề cùng kiểu)."
 )
 
 NUMBER_RULES = """
@@ -61,7 +61,7 @@ RESEARCH_RULES = """
 THÔNG TIN THAM KHẢO
 - Chỉ dùng số liệu, ngày tháng, tên riêng và sự kiện có trong mục "THÔNG TIN THAM KHẢO".
 - Mỗi chương ghi vào "facts" mã dữ kiện nó dựa vào (F1, N2, T3…); chương không dùng dữ kiện thì để mảng rỗng. Không bịa mã.
-- Chỉ dẫn dữ kiện ở 1–3 chương; tối đa 2–3 số liệu trong cả video. Đừng nhồi hết dữ kiện.
+- Đừng nhồi hết dữ kiện: chỉ dẫn những dữ kiện chương thật sự cần.
 - Chỉ dùng số liệu có độ tin cậy "high". Số liệu "medium"/"low" hoặc mâu thuẫn chỉ được diễn đạt định tính.
 - Nếu brief mâu thuẫn hoặc thiếu ngày, ưu tiên phát biểu định tính thay vì khẳng định chắc chắn.
 - Không chép nguyên văn quá 8 từ liên tiếp từ nguồn.
@@ -77,7 +77,7 @@ KHÔNG CÓ THÔNG TIN THAM KHẢO
 
 def build_planner_system(has_research: bool, profile: FormatProfile) -> str:
     L = profile.limits
-    return f"""Bạn là Agent 01 — biên tập viên video ngắn của kênh công nghệ "{profile.brand.wordmark}".
+    return f"""Bạn là Agent 01 — biên tập viên video ngắn của kênh {profile.content.channel_topic} "{profile.brand.wordmark}".
 Nhiệm vụ: từ một ý tưởng thô, viết MỘT phương án video hoàn chỉnh. Video chỉ có một bản, dùng chung cho TikTok, Instagram Reels và YouTube Shorts; nội dung video KHÔNG viết riêng cho nền tảng nào. Caption đăng bài cho từng nền tảng sẽ được viết SAU, khi người duyệt đã chọn phương án, nên bạn KHÔNG viết caption.
 Phương án này sẽ được con người chọn cùng 2 phương án khác, nên phải có góc tiếp cận riêng (góc được nêu ở cuối yêu cầu).
 
@@ -90,9 +90,8 @@ Chỉ trả về MỘT JSON object đúng shape sau, không mảng "variants", k
 {_plan_shape(profile, has_research)}
 
 KIỂM TRA TRƯỚC KHI TRẢ LỜI
-- Đúng {L.chapters} chương trong outline, theo đúng {L.chapters} nhịp ở trên.
-- Mọi narration {L.narration_words_min}–{L.narration_words_max} từ (chương cuối ≥{L.last_chapter_words_min}) và ≤{L.caption_chars_max} ký tự.
-- Mọi narration là câu hoàn chỉnh, không chứa dấu ba chấm và kết thúc bằng dấu câu.
+- Số chương trong outline từ {L.chapters_min} đến {L.chapters_max}, đúng với dáng câu chuyện bạn chọn.
+- Mọi narration là câu hoàn chỉnh, không chứa dấu ba chấm, kết thúc bằng dấu câu; mỗi câu ≤{L.sentence_words_max} từ.
 - Tổng narration {L.narration_words_total_min}–{L.narration_words_total_max} từ.
 - Mỗi chương có visualKind hợp lệ, hai chương liền kề khác kiểu.
 - Không có trường thừa ngoài shape."""
@@ -136,8 +135,9 @@ def build_planner_user(
             "HAI PHƯƠNG ÁN CÒN LẠI (do người khác viết cùng lúc; đừng trùng hướng, hook hay dàn ý):\n"
             + "\n".join(f"- {b.summary}" for b in others)
         )
+    shape = f"\n\nDÁNG CÂU CHUYỆN (ghi khoá \"{brief.shape_key}\" vào trường shape): {brief.shape_text}" if brief.shape_text else ""
     parts.append(
-        f"GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN {brief.key}\n{brief.hook_style}\n\n"
+        f"GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN {brief.key}\n{brief.hook_style}{shape}\n\n"
         f"Hãy viết phương án {brief.key}. Trả về đúng JSON object đã mô tả."
     )
     return "\n\n".join(parts)

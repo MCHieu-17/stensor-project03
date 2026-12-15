@@ -14,7 +14,7 @@ from marketing_planner.text import (
 )
 from stensor_contracts.marketing.video import ChapterOutline, PlanVariant
 
-from .conftest import BASE_TEXT, three_captions, valid_variant, with_chapter, words_text
+from .conftest import BASE_TEXT, OVER_WORDS, three_captions, valid_variant, with_chapter, words_text
 
 EXTRA = "Phần này giải thích thêm về cách hệ thống xử lý dữ liệu đầu vào."
 
@@ -58,18 +58,17 @@ def test_fixture_is_within_budget(variant, limits):
     assert lint_plan(variant, limits) == []
 
 
-def test_chapter_slightly_over_the_target_is_tolerated_but_far_over_is_rejected(variant, limits):
-    # 46 words: models cannot count exactly, so up to the soft maximum is fine (chars still apply)
-    ok = with_chapter(variant, 2, narration=f"{BASE_TEXT} {words_text(16)}")
+def test_only_a_chapter_past_the_hard_cap_is_rejected(variant, limits):
+    # models cannot count words: a chapter over the target is fine; it breaks only when the voice cannot finish it in time
+    ok = with_chapter(variant, 2, narration=f"{BASE_TEXT} {EXTRA} {EXTRA}.")
     assert not any("Chương 3" in e and "quá dài" in e for e in lint_plan(ok, limits))
-    assert limits.narration_words_soft_max == 52
-    bad = with_chapter(variant, 2, narration=f"{BASE_TEXT} {words_text(24)}.")
-    assert any("Chương 3" in e and "54 từ" in e for e in lint_plan(bad, limits))
+    bad = with_chapter(variant, 2, narration=f"{BASE_TEXT} {EXTRA} {EXTRA} {EXTRA} {EXTRA}.")
+    assert any("Chương 3" in e and "quá dài" in e for e in lint_plan(bad, limits))
 
 
 def test_230_chars_rejected_even_with_30_words(variant, limits):
     v = with_chapter(variant, 3, narration=words_text(30, "nghiêncứu"))
-    assert any("Chương 4" in e and "ký tự" in e for e in lint_plan(v, limits))
+    assert any("Chương 4" in e and "ký tự" in e for e in lint_plan(v, limits))  # one sentence too wide for the subtitle
 
 
 def test_ellipsis_rejected(variant, limits):
@@ -106,55 +105,74 @@ def test_duration_only_checked_by_final_lint(limits):
 
 
 def test_trim_chapter_drops_trailing_sentence(limits):
-    fits = chapter(f"{BASE_TEXT} {EXTRA}")
-    assert count_words(fits.narration) == 45  # exactly at the limit: left untouched
-    assert trim_chapter(fits, False, limits).chapter == fits
-    over = chapter(f"{BASE_TEXT} {EXTRA} {EXTRA}")
-    assert count_words(over.narration) == 60
+    cap = limits.chapter_words_hard_max
+    ok = chapter(f"{BASE_TEXT} {EXTRA} {EXTRA}")  # 60 words: over the TARGET (45) but under the hard cap
+    assert count_words(ok.narration) == 60 <= cap
+    assert trim_chapter(ok, False, limits).chapter == ok  # a long chapter is not a defect
+    over = chapter(" ".join([BASE_TEXT] + [EXTRA] * 4))  # 90 words: more than the voice can say in time
+    assert count_words(over.narration) > cap
     out = trim_chapter(over, False, limits)
     assert out and not out.overflow
-    assert 28 <= count_words(out.chapter.narration) <= 45
-    assert len(out.chapter.narration) <= 260 and "…" not in out.chapter.narration
+    assert limits.chapter_words_hard_min <= count_words(out.chapter.narration) <= cap
+    assert len(out.chapter.narration) <= limits.chapter_chars_hard_max and "…" not in out.chapter.narration
 
 
-def test_normalize_trims_long_chapter_and_recomputes_duration(variant, limits):
-    v = with_chapter(variant, 4, narration=f"{BASE_TEXT} {EXTRA} {EXTRA}")
+def test_normalize_trims_a_chapter_over_the_hard_cap_and_recomputes_duration(variant, limits):
+    v = with_chapter(variant, 4, narration=" ".join([BASE_TEXT] + [EXTRA] * 4))
     result = normalize_plan_variant(v, limits)
     ch = result.variant.outline[4]
-    assert count_words(ch.narration) <= 45 and len(ch.narration) <= 260
-    assert 85 <= result.variant.est_duration_sec <= 160
+    assert count_words(ch.narration) <= limits.chapter_words_hard_max
+    assert limits.duration_sec_min <= result.variant.est_duration_sec <= limits.duration_sec_max
     assert any("Rút chương 5" in n for n in result.notes)
 
 
-def test_normalize_merges_nine_chapters_into_eight(limits):
+def test_normalize_merges_surplus_chapters_down_to_the_maximum(limits):
     text28 = (
         "Đây là một câu giải thích ngắn gọn về công nghệ. "
         "Nó cho thấy cách hệ thống học từ dữ liệu và đưa ra dự đoán thực tế."
     )
     assert count_words(text28) == 28
+    n = limits.chapters_max + 1
     v = valid_variant(
         outline=[
             {"label": f"CHƯƠNG {i + 1}", "narration": text28, "visualIdea": "Card minh hoạ."}
-            for i in range(9)
+            for i in range(n)
         ]
     )
     out = normalize_plan_variant(v, limits).variant
-    assert len(out.outline) == 8
-    assert 224 <= sum(count_words(c.narration) for c in out.outline) <= 256
+    assert len(out.outline) == limits.chapters_max
+    assert limits.narration_words_total_min <= sum(count_words(c.narration) for c in out.outline)
+
+
+def test_the_number_of_chapters_is_a_range_not_a_fixed_count(limits):
+    def plan(n):
+        return valid_variant(outline=[{"label": f"CHƯƠNG {i}", "narration": BASE_TEXT, "visualIdea": "Card."} for i in range(n)])
+
+    for n in (limits.chapters_min, 6, limits.chapters_max):
+        assert not any("Số chương" in e for e in lint_plan(plan(n), limits)), n
+    assert any("Số chương phải từ" in e for e in lint_plan(plan(limits.chapters_max + 1), limits))
+
+
+def test_missing_the_word_targets_is_a_warning_not_an_error(variant, limits):
+    from marketing_planner.planning.lint import plan_warnings
+
+    short = with_chapter(variant, 2, narration="Một chương rất ngắn gọn nhưng trọn ý, đủ để người xem hiểu ngay điều cần nói.")
+    assert lint_plan(short, limits) == [] and any("Chương 3" in w and "thấp hơn đích" in w for w in plan_warnings(short, limits))
+    longer = with_chapter(variant, 2, narration=f"{BASE_TEXT} {EXTRA} {EXTRA}")
+    assert lint_plan(longer, limits) == [] and any("cao hơn đích" in w for w in plan_warnings(longer, limits))
 
 
 def test_trim_chapter_never_cuts_inside_a_sentence(limits):
-    text = f"{words_text(50)}, {words_text(10)}."
-    assert count_words(text) == 60
+    text = f"{words_text(OVER_WORDS)}, {words_text(10)}."
     out = trim_chapter(chapter(text), False, limits)
     assert out and out.overflow and out.chapter.narration == text and "…" not in text
 
 
 def test_trim_chapter_drops_a_whole_middle_sentence_when_trailing_does_not_help(limits):
-    first, middle, last = words_text(20) + ".", words_text(18) + ".", words_text(20) + "."
+    first, middle, last = words_text(30) + ".", words_text(28) + ".", words_text(30) + "."
     text = f"{first} {middle} {last}"
     out = trim_chapter(chapter(text), False, limits)
-    assert out and not out.overflow and count_words(out.chapter.narration) <= 52
+    assert out and not out.overflow and count_words(out.chapter.narration) <= limits.chapter_words_hard_max
     assert out.chapter.narration.endswith(".") and "…" not in out.chapter.narration
 
 

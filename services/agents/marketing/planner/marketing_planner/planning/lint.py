@@ -19,27 +19,29 @@ def split_sentences(text: str) -> list[str]:
 def lint_plan(variant: PlanVariant, limits: PlanLimits) -> list[str]:
     errors: list[str] = []
     chapters = variant.outline
-    if len(chapters) != limits.chapters:
-        errors.append(f"Số chương phải là {limits.chapters} (hiện {len(chapters)}).")
+    if not limits.chapters_min <= len(chapters) <= limits.chapters_max:
+        errors.append(
+            f"Số chương phải từ {limits.chapters_min} đến {limits.chapters_max} (hiện {len(chapters)})."
+        )
 
     total = 0
     for i, c in enumerate(chapters):
         n = i + 1
         words = count_words(c.narration)
         total += words
-        minimum = limits.last_chapter_words_min if i == len(chapters) - 1 else limits.narration_words_min
-        if words < minimum:
-            errors.append(f"Chương {n}: quá ngắn ({words} từ, tối thiểu {minimum}).")
-        if words > limits.narration_words_soft_max:
+        if words < limits.chapter_words_hard_min:
+            errors.append(f"Chương {n}: quá ngắn ({words} từ, tối thiểu {limits.chapter_words_hard_min}).")
+        if words > limits.chapter_words_hard_max:
             errors.append(
-                f"Chương {n}: quá dài ({words} từ, tối đa {limits.narration_words_max}, "
-                f"chấp nhận tới {limits.narration_words_soft_max})."
-            )
-        if len(c.narration) > limits.caption_chars_max:
-            errors.append(
-                f"Chương {n}: narration {len(c.narration)} ký tự, caption tối đa {limits.caption_chars_max}."
+                f"Chương {n}: quá dài ({words} từ; một chương đọc tối đa ~{limits.chapter_sec_max} giây "
+                f"≈ {limits.chapter_words_hard_max} từ). Tách ý sang chương khác."
             )
         longest = max((count_words(x) for x in split_sentences(c.narration)), default=0)
+        longest_chars = max((len(x) for x in split_sentences(c.narration)), default=0)
+        if longest_chars > limits.sentence_chars_max:
+            errors.append(
+                f"Chương {n}: có câu {longest_chars} ký tự, mỗi câu tối đa {limits.sentence_chars_max} ký tự; tách thành hai câu."
+            )
         if longest > limits.sentence_words_soft_max:
             errors.append(
                 f"Chương {n}: có câu {longest} từ, mỗi câu tối đa {limits.sentence_words_max} từ "
@@ -75,6 +77,20 @@ def lint_plan(variant: PlanVariant, limits: PlanLimits) -> list[str]:
     if not variant.why_it_works:
         errors.append("Thiếu lý do vì sao phương án hiệu quả.")
     return errors
+
+
+def plan_warnings(variant: PlanVariant, limits: PlanLimits) -> list[str]:
+    """Targets the plan missed. They never block a plan or trigger a rewrite (rewrites were the main cost)."""
+    out: list[str] = []
+    last = len(variant.outline) - 1
+    for i, c in enumerate(variant.outline):
+        words = count_words(c.narration)
+        floor = limits.last_chapter_words_min if i == last else limits.narration_words_min
+        if words < floor:
+            out.append(f"Chương {i + 1}: {words} từ, thấp hơn đích {floor}.")
+        elif words > limits.narration_words_soft_max:
+            out.append(f"Chương {i + 1}: {words} từ, cao hơn đích {limits.narration_words_max}.")
+    return out
 
 
 def lint_plan_final(variant: PlanVariant, limits: PlanLimits) -> list[str]:

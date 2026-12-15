@@ -95,19 +95,29 @@ def test_research_decision_wire_infers_needs_search():
         ResearchDecision.model_validate({"needsSearch": True, "reason": "cần tìm", "queries": []})
 
 
-def test_legacy_format_profile_is_valid_and_roundtrips():
+def test_legacy_format_profile_is_valid_and_upgrades_losslessly():
     raw = json.loads((LEGACY_FORMATS / "v1.json").read_text(encoding="utf-8"))
     profile = FormatProfile.model_validate(raw)
     assert format_profile_issues(profile) == []
-    # lossless against the stored legacy JSON (wire() drops nulls, basedOn is nullable)
-    # v1 files are upgraded on load: the version number and the new soft-tolerance default appear
-    # (and the sections added later come with their defaults: sentence cap, audio rules)
-    upgraded = {**raw, "schemaVersion": 2, "limits": {"wordsTolerancePct": 15, "sentenceWordsMax": 24, **raw["limits"]}}
-    upgraded["sourcePolicy"] = {"defaultText": "stensor tổng hợp", "generalSourcesMax": 2}  # the per-chapter cap is gone
     wire = {**profile.wire(), "basedOn": None}
-    audio = wire.pop("audio")
-    assert wire == upgraded
-    assert audio["lexicon"]["GPU"] == "gi pi iu" and audio["bgm"]["duckTo"] == 0.45 and audio["sfx"]["maxPerVideo"] == 6
+    # sections and fields that did not exist in v1 come with defaults; everything else is untouched
+    for added in ("audio", "content", "motion"):
+        wire.pop(added)
+    assert wire.pop("schemaVersion") == 3
+    limits = wire.pop("limits")
+    assert {k: limits[k] for k in raw["limits"] if k != "chapters"} == {k: v for k, v in raw["limits"].items() if k != "chapters"}
+    assert (limits["chaptersMin"], limits["chaptersMax"]) == (4, 10)  # "exactly 8" became a range around it
+    assert wire.pop("brand")["wordmark"] == raw["brand"]["wordmark"]
+    assert wire.pop("sourcePolicy") == {"defaultText": "stensor tổng hợp", "generalSourcesMax": 2}  # the cap is gone
+    visual, old_visual = wire.pop("visual"), raw["visual"]
+    assert set(old_visual["layoutPolicy"]["allowed"]) < set(visual["layoutPolicy"]["allowed"])  # new layouts opted in
+    assert "hào nhoáng" not in visual["brief"] and visual["layoutPolicy"]["first"] == old_visual["layoutPolicy"]["first"]
+    structure = wire.pop("structure")
+    assert [b["key"] for b in structure] == [b["key"] for b in raw["structure"]]
+    assert structure[0]["position"] == "open" and structure[-1]["position"] == "close"
+    rest = {k: v for k, v in raw.items() if k not in {"schemaVersion", "limits", "brand", "sourcePolicy", "visual", "structure"}}
+    assert all(wire[k] == v for k, v in rest.items())
+    assert profile.audio.lexicon["GPU"] == "gi pi iu" and profile.audio.bgm.duck_to == 0.45 and profile.audio.sfx.max_per_video == 6
 
 
 def test_legacy_format_index_is_valid():
@@ -159,9 +169,9 @@ def test_cards_are_deterministic_and_carry_every_rule():
     assert planner_card(profile) == planner_card(default_format_profile())  # cacheable prefix
     card, director = planner_card(profile), director_card(profile)
     L = profile.limits
-    for needle in (str(L.narration_words_max), str(L.narration_words_total_max), str(L.caption_chars_max),
-                   profile.language.tone, profile.visual.brief, profile.structure[0].label,
-                   profile.brand.wordmark, "52"):  # 52 = soft maximum (45 + 15 %)
+    for needle in (str(L.narration_words_max), str(L.narration_words_total_max), str(L.chapters_min),
+                   str(L.chapters_max), str(L.sentence_words_max), profile.language.tone, profile.visual.brief,
+                   profile.structure[0].label, profile.brand.wordmark, profile.content.audience):
         assert needle in card
     for layout in profile.visual.layout_policy.first + profile.visual.layout_policy.last:
         assert layout in director
@@ -196,8 +206,12 @@ def test_v1_profiles_upgrade_on_load():
     raw = default_format_profile().model_dump(mode="json", by_alias=True)
     raw["schemaVersion"] = 1
     del raw["limits"]["wordsTolerancePct"]
+    del raw["limits"]["chaptersMin"]
+    raw["limits"]["chapters"] = 8
+    raw["limits"].pop("chaptersMax")
     profile = FormatProfile.model_validate(raw)
-    assert profile.schema_version == 2 and profile.limits.words_tolerance_pct == 15
+    assert profile.schema_version == 3 and profile.limits.words_tolerance_pct == 15
+    assert (profile.limits.chapters_min, profile.limits.chapters_max) == (4, 10)
 
 
 # ------------------------------------------------------------------ every audio rule has a reader
@@ -220,3 +234,27 @@ def test_every_audio_rule_is_read_by_the_producer_or_the_renderer():
     for group, model in nested.items():  # these are read as <group>.<field> (rules.bgm.moods, …)
         missing += [f"{group}.{name}" for name in model.model_fields if f"{group}.{name}" not in sources]
     assert not missing, f"nobody reads: {missing}"
+
+
+# ------------------------------------------------------------------ nothing is typed into a prompt by hand
+
+
+def test_prompts_are_compiled_from_the_profile_so_a_rule_change_changes_the_prompt():
+    from stensor_contracts.marketing.cards import director_card, planner_card
+
+    raw = default_format_profile().model_dump(mode="json", by_alias=True)
+    raw["content"].update(channelTopic="CHỦ-ĐỀ-X", audience="NGƯỜI-XEM-Y", exampleNarration="VÍ-DỤ-Z")
+    raw["limits"].update(chaptersMin=5, chaptersMax=7)
+    raw["brand"]["wordmark"] = "THƯƠNG-HIỆU-W"
+    raw["motion"].update(maxStaticSec=2.5, onScreenWordsMax=9)
+    raw["motion"]["camera"] = ["drift"]
+    profile = FormatProfile.model_validate(raw)
+    plan, direct = planner_card(profile), director_card(profile)
+    for needle in ("CHỦ-ĐỀ-X", "NGƯỜI-XEM-Y", "VÍ-DỤ-Z", "THƯƠNG-HIỆU-W", "từ 5 đến 7"):
+        assert needle in plan, needle
+    for needle in ("THƯƠNG-HIỆU-W", "2.5 giây", "tối đa 9 từ", "Camera được dùng: drift"):
+        assert needle in direct, needle
+    # and the old hand-written wording is gone from the defaults
+    default = planner_card(default_format_profile()) + director_card(default_format_profile())
+    for legacy in ("world model", "ĐÚNG 8", "đích 170", "Không để hai chương"):
+        assert legacy not in default, legacy

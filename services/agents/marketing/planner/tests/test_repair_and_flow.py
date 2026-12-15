@@ -10,7 +10,7 @@ from marketing_planner.research.collect import Researcher
 from marketing_planner.settings import PlannerSettings
 from stensor_agent_kit import LLMClient
 
-from .conftest import BASE_TEXT, valid_variant, with_chapter, words_text
+from .conftest import BASE_TEXT, OVER_WORDS, valid_variant, with_chapter, words_text
 
 
 class Script:
@@ -69,7 +69,7 @@ def test_repair_patch_ignores_out_of_range_chapters():
 
 async def test_rewrite_chapter_feeds_the_measured_error_back(profile):
     llm, script = llm_with(
-        {"viết lại ĐÚNG MỘT chương": [{"narration": words_text(60) + "."}, {"narration": BASE_TEXT}]}
+        {"viết lại ĐÚNG MỘT chương": [{"narration": words_text(OVER_WORDS) + "."}, {"narration": BASE_TEXT}]}
     )
     out = await rewrite_chapter(
         llm, chapter=valid_variant().outline[0], index=0, total=8, label="plan", profile=profile
@@ -78,7 +78,7 @@ async def test_rewrite_chapter_feeds_the_measured_error_back(profile):
 
 
 async def test_rewrite_chapter_gives_up_after_four_bad_answers(profile):
-    llm, _ = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": words_text(60) + "."}] * 4})
+    llm, _ = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": words_text(OVER_WORDS) + "."}] * 4})
     out = await rewrite_chapter(
         llm, chapter=valid_variant().outline[0], index=0, total=8, label="plan", profile=profile
     )
@@ -86,7 +86,7 @@ async def test_rewrite_chapter_gives_up_after_four_bad_answers(profile):
 
 
 async def test_prepare_variant_rewrites_over_budget_chapter(profile):
-    bad = with_chapter(valid_variant(), 3, narration=words_text(60) + ".")
+    bad = with_chapter(valid_variant(), 3, narration=words_text(OVER_WORDS) + ".")
     llm, script = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": BASE_TEXT}]})
     out, failures, adjustments = await prepare_variant(llm, bad, profile)
     assert out is not None and not failures
@@ -96,8 +96,8 @@ async def test_prepare_variant_rewrites_over_budget_chapter(profile):
 
 
 async def test_prepare_variant_drops_variant_it_cannot_fix(profile):
-    bad = with_chapter(valid_variant(), 3, narration=words_text(60) + ".")
-    llm, _ = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": words_text(60) + "."}] * 4})
+    bad = with_chapter(valid_variant(), 3, narration=words_text(OVER_WORDS) + ".")
+    llm, _ = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": words_text(OVER_WORDS) + "."}] * 4})
     out, _, adjustments = await prepare_variant(llm, bad, profile)
     assert any("dừng vì không viết lại được" in a for a in adjustments)
     assert out is None  # dropped without raising; the reason is reported in the adjustments
@@ -127,9 +127,10 @@ async def test_generate_plans_full_flow_keeps_good_and_reports_failed(profile):
 
 
 async def test_prompt_has_no_captions_and_the_angle_comes_last(profile):
-    from marketing_planner.planning.briefs import PLANNER_BRIEFS
+    from marketing_planner.planning.briefs import fallback_briefs
     from marketing_planner.planning.prompts import build_planner_system, build_planner_user
 
+    PLANNER_BRIEFS = fallback_briefs(profile)
     assert [b.key for b in PLANNER_BRIEFS] == ["A", "B", "C"]
     system = build_planner_system(False, profile)
     assert '"platform"' not in system and "captions" not in system.split("ĐỊNH DẠNG ĐẦU RA")[1]
@@ -284,11 +285,11 @@ async def test_rewrite_chapter_accepts_an_answer_inside_the_soft_tolerance(profi
 
 
 async def test_rewrite_chapter_drops_a_sentence_by_code_when_the_model_only_repeats(profile):
-    three = f"{words_text(20)}. {words_text(20)}. {words_text(20)}."  # 60 words, 3 sentences
+    three = f"{words_text(30)}. {words_text(30)}. {words_text(30)}."  # 90 words, 3 sentences, over the hard cap
     chapter = with_chapter(valid_variant(), 0, narration=three).outline[0]
     llm, script = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": three}] * 3})
     out = await rewrite_chapter(llm, chapter=chapter, index=0, total=8, label="plan", profile=profile)
-    assert out is not None and 28 <= len(out.split()) <= 52 and out.endswith(".")
+    assert out is not None and 28 <= len(out.split()) <= 64 and out.endswith(".")
     assert len(script.calls) == 1  # one call was enough: the echo was fixed without asking again
 
 
@@ -297,9 +298,9 @@ async def test_rewrite_chapter_tells_the_model_when_it_repeats_itself(profile):
 
     async def chat(messages, temperature, max_tokens):
         seen.append((temperature, messages[1]["content"]))
-        return json.dumps({"narration": words_text(60) + "."}), None  # one 60-word sentence
+        return json.dumps({"narration": words_text(OVER_WORDS) + "."}), None  # one 60-word sentence
 
-    chapter = with_chapter(valid_variant(), 0, narration=words_text(60) + ".").outline[0]
+    chapter = with_chapter(valid_variant(), 0, narration=words_text(OVER_WORDS) + ".").outline[0]
     out = await rewrite_chapter(
         LLMClient(chat=chat), chapter=chapter, index=0, total=8, label="plan", profile=profile
     )
@@ -314,7 +315,7 @@ async def test_rewrite_prompt_does_not_carry_the_research_block(profile):
         seen.append(messages[0]["content"] + messages[1]["content"])
         return json.dumps({"narration": BASE_TEXT}), None
 
-    chapter = with_chapter(valid_variant(), 0, narration=words_text(60) + ".").outline[0]
+    chapter = with_chapter(valid_variant(), 0, narration=words_text(OVER_WORDS) + ".").outline[0]
     await rewrite_chapter(LLMClient(chat=chat), chapter=chapter, index=0, total=8, label="x", profile=profile)
     assert "THÔNG TIN THAM KHẢO" not in seen[0] and "Dữ kiện" not in seen[0]
 
@@ -345,7 +346,7 @@ async def test_a_rejected_plan_is_written_once_more_so_the_editor_gets_three(pro
     good = valid_variant().wire()
     too_long = valid_variant(
         outline=[
-            {"label": f"CHƯƠNG {i + 1}", "narration": words_text(60) + ".", "visualIdea": "Card."}
+            {"label": f"CHƯƠNG {i + 1}", "narration": words_text(OVER_WORDS) + ".", "visualIdea": "Card."}
             for i in range(8)
         ]
     ).wire()
@@ -353,7 +354,7 @@ async def test_a_rejected_plan_is_written_once_more_so_the_editor_gets_three(pro
         "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN A": [good],
         "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN B": [good],
         "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN C": [too_long, good],
-        "viết lại ĐÚNG MỘT chương": [{"narration": words_text(60) + "."}] * 3,
+        "viết lại ĐÚNG MỘT chương": [{"narration": words_text(OVER_WORDS) + "."}] * 3,
     }
     llm, script = llm_with(replies)
     out = await generate_plans(llm, idea="World model", profile=profile)

@@ -22,19 +22,43 @@ export const SAMPLE_STATUS_LABEL: Record<SampleRecord["status"], string> = {
 };
 
 export const LIMIT_LABELS: Array<[keyof FormatProfile["limits"], string]> = [
-  ["chapters", "Số chương"],
+  ["chaptersMin", "Số chương tối thiểu"],
+  ["chaptersMax", "Số chương tối đa"],
   ["narrationWordsMin", "Từ tối thiểu mỗi chương"],
   ["narrationWordsMax", "Từ tối đa mỗi chương"],
   ["wordsTolerancePct", "Cho phép vượt (%)"],
   ["narrationWordsTotalMin", "Tổng từ tối thiểu"],
   ["narrationWordsTotalMax", "Tổng từ tối đa"],
-  ["captionCharsMax", "Ký tự caption tối đa"],
+  ["sentenceWordsMax", "Từ tối đa mỗi câu"],
+  ["chapterSecMax", "Giây tối đa mỗi chương"],
+  ["captionCharsMax", "Ký tự mỗi chương (gợi ý)"],
   ["postCaptionWordsMax", "Từ caption đăng bài"],
   ["durationSecMin", "Thời lượng tối thiểu (giây)"],
   ["durationSecMax", "Thời lượng tối đa (giây)"],
   ["chapterLabelMax", "Ký tự nhãn chương"],
   ["sourceCharsMax", "Ký tự credit nguồn"],
 ];
+
+export type MotionRules = NonNullable<FormatProfile["motion"]>;
+export type ContentRules = NonNullable<FormatProfile["content"]>;
+
+export const MOTION_LABELS: Array<[keyof MotionRules, string]> = [
+  ["maxStaticSec", "Đứng yên tối đa (giây)"],
+  ["shotEverySec", "Đổi cảnh ít nhất mỗi (giây)"],
+  ["onScreenWordsMax", "Chữ tối đa mỗi cảnh"],
+  ["kineticText", "Chữ động"],
+  ["canvas", "Canvas tự do"],
+  ["enter", "Hiệu ứng xuất hiện"],
+  ["emphasis", "Nhấn mạnh"],
+  ["camera", "Camera"],
+  ["transitions", "Chuyển cảnh"],
+];
+
+export function showValue(value: unknown): string {
+  if (Array.isArray(value)) return value.join(", ");
+  if (typeof value === "boolean") return value ? "Bật" : "Tắt";
+  return String(value ?? "");
+}
 
 export function formatSeconds(value: number): string {
   const seconds = Math.max(0, Math.round(value));

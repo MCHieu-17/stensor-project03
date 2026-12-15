@@ -80,7 +80,7 @@ def _title_for(chapter: ChapterOutline, text: str, limit: int) -> str:
     return clip(chapter.label, limit)
 
 
-def build_scene(layout: str, chapter: ChapterOutline, variant: PlanVariant, brand: str) -> dict | None:
+def build_scene(layout: str, chapter: ChapterOutline, variant: PlanVariant, profile: FormatProfile) -> dict | None:
     """Props for ``layout`` from the chapter's own words; None when the chapter has nothing to put there."""
     sentences = split_sentences(clean_narration(chapter.narration))
     text = " ".join(sentences)
@@ -101,7 +101,9 @@ def build_scene(layout: str, chapter: ChapterOutline, variant: PlanVariant, bran
         return {"layout": "promptWorld", "prompt": clip(key, 64), "illustration": icon_for(text, "globe"),
                 "note": fit(sentences, 48)}  # fmt: skip
     if layout == "ctaCard":
-        return {"layout": "ctaCard", "title": clip(chapter.label, 30), "action": clip(f"Theo dõi {brand}", 30),
+        brand = profile.brand
+        return {"layout": "ctaCard", "title": clip(brand.cta_title, 30),
+                "action": clip(brand.cta_action.replace("{wordmark}", brand.wordmark), 30),
                 "subtitle": fit(sentences[-1:], 48) or key, "illustration": "comment"}  # fmt: skip
     if layout == "bulletIcons":
         items = [{"icon": icon_for(c, "spark"), "title": c} for c in clauses(sentences) if 6 <= len(c) <= 28][:3]
@@ -142,7 +144,6 @@ def _candidates(chapter: ChapterOutline, i: int, n: int, picked: list[str], poli
 
 def fallback_spec(variant: PlanVariant, profile: FormatProfile) -> VideoSpec:
     policy = profile.visual.layout_policy
-    brand = profile.brand.wordmark
     n = len(variant.outline)
     picked: list[str] = []
     scenes: list[dict] = []
@@ -151,12 +152,12 @@ def fallback_spec(variant: PlanVariant, profile: FormatProfile) -> VideoSpec:
         for layout in _candidates(chapter, i, n, picked, policy):  # noqa: B007
             if not _viable(layout, i, n, picked, policy):
                 continue
-            scene = build_scene(layout, chapter, variant, brand)
+            scene = build_scene(layout, chapter, variant, profile)
             if scene:
                 break
         if scene is None:  # nothing viable under the policy: keep the video rather than fail it
             layout = "heroCard"
-            scene = build_scene(layout, chapter, variant, brand) or {}
+            scene = build_scene(layout, chapter, variant, profile) or {}
         picked.append(layout)
         scenes.append(scene)
     chapters = []

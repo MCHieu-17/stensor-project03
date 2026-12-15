@@ -8,6 +8,16 @@ from typing import Annotated, Any, Literal
 from pydantic import Field, StringConstraints, model_validator
 
 from ..base import StrictCamelModel, bounded
+from .motion import (
+    CAMERA_NAMES,
+    EMPHASIS_NAMES,
+    ENTER_NAMES,
+    TRANSITION_NAMES,
+    CameraName,
+    EmphasisName,
+    EnterName,
+    TransitionName,
+)
 from .video import SCENE_LAYOUTS, SceneLayoutName
 
 VersionId = Annotated[str, StringConstraints(pattern=r"^v\d+$")]
@@ -50,7 +60,9 @@ class FormatLimits(StrictCamelModel):
     # Soft: how far a chapter may run past ``narrationWordsMax`` before it must be rewritten. Models
     # cannot count words exactly; the TOTAL and the caption characters stay hard limits.
     words_tolerance_pct: int = Field(default=15, ge=0, le=40)
-    chapters: int = Field(ge=4, le=12)
+    # The planner picks how many chapters the idea needs, inside this range.
+    chapters_min: int = Field(default=4, ge=4, le=12)
+    chapters_max: int = Field(default=10, ge=4, le=12)
     narration_words_min: int = Field(ge=12, le=60)
     narration_words_max: int = Field(ge=16, le=70)
     narration_words_total_min: int = Field(ge=40, le=840)
@@ -68,20 +80,32 @@ class FormatLimits(StrictCamelModel):
     source_chars_max: int = Field(ge=20, le=120)
     duration_sec_min: int = Field(ge=30, le=240)
     duration_sec_max: int = Field(ge=45, le=300)
-    # Subtitles flip sentence by sentence (two lines at most), so a single sentence has its own cap.
+    # Subtitles flip sentence by sentence (two lines at most), so a single sentence has its own HARD cap.
+    # The per-chapter word counts above are TARGETS (warnings); what breaks a video is a long sentence,
+    # a chapter that runs past ``chapter_sec_max`` seconds, or a total outside the duration range.
     sentence_words_max: int = Field(default=24, ge=8, le=40)
+    sentence_chars_max: int = Field(default=170, ge=60, le=400)
+    chapter_sec_max: int = Field(default=26, ge=10, le=40)
 
 
 class FormatStructureBeat(StrictCamelModel):
+    """One beat of the LIBRARY the planner draws from. It may reorder, skip or add beats; only a beat
+    marked ``required`` must appear, and ``position`` says where it tends to go."""
+
     key: bounded(24, 1)
     label: bounded(24, 2)
     goal: bounded(240, 8)
     preferred_layouts: list[SceneLayoutName] = Field(min_length=1)
+    position: Literal["open", "middle", "close", "any"] = "any"
+    required: bool = False
 
 
 class Brand(StrictCamelModel):
     wordmark: bounded(24, 1)
     source_prefix: bounded(24)
+    # The closing call to action; ``{wordmark}`` is replaced by the wordmark.
+    cta_title: bounded(30, 1) = "Bình luận cho mình biết"
+    cta_action: bounded(30, 1) = "Theo dõi {wordmark}"
 
 
 class Timing(StrictCamelModel):
@@ -158,6 +182,76 @@ class AudioRules(StrictCamelModel):
     sfx: SfxRules = Field(default_factory=SfxRules)
 
 
+
+# ---------------------------------------------------------------------------- content and motion rules
+# Both sections are DATA the format editor can patch; the agents' prompts are compiled from them.
+
+DEFAULT_HOOK_KINDS: list[dict[str, str]] = [
+    {"key": "question", "instruction": 'Mở bằng CÂU HỎI hoặc tình huống quen thuộc kiểu "bạn có bao giờ...". Giọng gần gũi, đời thường.'},
+    {"key": "number", "instruction": "Mở bằng MỘT CON SỐ gây bất ngờ lấy từ dữ liệu tham khảo; nêu con số ngay câu đầu, giải thích ở các chương sau.", "needsFigure": True},
+    {"key": "contrast", "instruction": 'Mở bằng SO SÁNH trước–sau hoặc cấu trúc "không phải X mà là Y"; tạo khoảng trống thông tin để người xem ở lại.'},
+    {"key": "story", "instruction": "Mở bằng MỘT TÌNH HUỐNG hoặc câu chuyện ngắn có nhân vật/sự kiện cụ thể, rồi mới nói ra bài học."},
+    {"key": "myth", "instruction": "Mở bằng MỘT HIỂU LẦM phổ biến rồi lật lại nó bằng điều thực sự đúng."},
+    {"key": "stakes", "instruction": "Mở bằng ĐIỀU CÓ THỂ XẢY RA hoặc cái giá của việc không hiểu chủ đề này, kể từ góc người xem."},
+]  # fmt: skip
+
+DEFAULT_STORY_SHAPES: list[dict[str, str]] = [
+    {"key": "explain", "label": "Giải thích từ gốc", "outline": "tình huống quen → nó là gì → nó vận hành thế nào → ví dụ → giới hạn → kết", "when": "chủ đề là một khái niệm mới, cần giải thích"},
+    {"key": "myth", "label": "Hiểu lầm → sự thật", "outline": "hiểu lầm phổ biến → vì sao nhiều người tin → sự thật → bằng chứng → điều nên làm", "when": "có niềm tin sai phổ biến để lật lại"},
+    {"key": "news", "label": "Tin nóng", "outline": "điều vừa xảy ra → vì sao quan trọng → ai liên quan → điều tiếp theo", "when": "chủ đề là tin mới, cần ngắn gọn"},
+    {"key": "list", "label": "Vài điều cần biết", "outline": "mở bằng vấn đề → 3–4 điều cần biết, mỗi điều một chương → chốt lại", "when": "chủ đề có nhiều ý ngang hàng"},
+]  # fmt: skip
+
+
+class HookKind(StrictCamelModel):
+    key: bounded(24, 2)
+    instruction: bounded(300, 10)
+    needs_figure: bool = False  # only offered when the research holds a reliable figure
+
+
+class StoryShape(StrictCamelModel):
+    """A way to shape the whole video. The angle step picks one per variant, so the three variants differ
+    in structure, not only in their first line."""
+
+    key: bounded(24, 2)
+    label: bounded(40, 2)
+    outline: bounded(240, 5)
+    when: bounded(160, 3)
+
+
+class ContentRules(StrictCamelModel):
+    """What the video is ABOUT and who it is for: guidance for the planner, never a rigid template."""
+
+    channel_topic: bounded(120, 2) = "công nghệ và AI"
+    audience: bounded(300, 10) = "người Việt quan tâm công nghệ nhưng không nhất thiết là dân kỹ thuật"
+    hook_kinds: list[HookKind] = Field(
+        default_factory=lambda: [HookKind(**h) for h in DEFAULT_HOOK_KINDS], min_length=1, max_length=10
+    )
+    story_shapes: list[StoryShape] = Field(
+        default_factory=lambda: [StoryShape(**h) for h in DEFAULT_STORY_SHAPES], min_length=1, max_length=8
+    )
+    # Figures a whole video may state (every one must come from the research); None = no cap.
+    max_figures: int | None = Field(default=3, ge=0, le=12)
+    # Optional sample of a well-sized chapter, shown to the writer as a length reference.
+    example_narration: bounded(400) | None = None
+
+
+class MotionRules(StrictCamelModel):
+    """How alive the picture must be. Measured on the sample videos; checked on every spec by the director."""
+
+    # No stretch longer than this may pass without something happening (a new shot, an element entering,
+    # an emphasis cue). Camera drift is ambient and does not count.
+    max_static_sec: float = Field(default=4.0, ge=1.5, le=15)
+    shot_every_sec: float = Field(default=3.5, ge=1.5, le=12)  # a visual change at least this often
+    on_screen_words_max: int = Field(default=16, ge=4, le=60)  # words in one shot, subtitles excluded
+    kinetic_text: bool = True  # big words that pop in with the voice
+    canvas: bool = True  # the director may compose a free canvas (elements on a grid)
+    enter: list[EnterName] = Field(default_factory=lambda: list(ENTER_NAMES), min_length=1)
+    emphasis: list[EmphasisName] = Field(default_factory=lambda: list(EMPHASIS_NAMES), min_length=1)
+    camera: list[CameraName] = Field(default_factory=lambda: list(CAMERA_NAMES), min_length=1)
+    transitions: list[TransitionName] = Field(default_factory=lambda: list(TRANSITION_NAMES), min_length=1)
+
+
 # Editable sections shared by a stored profile and an agent proposal.
 class _EditableSections(StrictCamelModel):
     label: bounded(80, 1)
@@ -165,33 +259,60 @@ class _EditableSections(StrictCamelModel):
     palette: Palette
     timing: Timing
     limits: FormatLimits
-    structure: list[FormatStructureBeat] = Field(min_length=4, max_length=12)
+    structure: list[FormatStructureBeat] = Field(min_length=2, max_length=16)
     language: Language
     visual: Visual
     source_policy: SourcePolicy
     voice_style: VoiceStyle
     audio: AudioRules = Field(default_factory=AudioRules)
+    content: ContentRules = Field(default_factory=ContentRules)
+    motion: MotionRules = Field(default_factory=MotionRules)
 
 
-PROFILE_SCHEMA_VERSION = 2
+PROFILE_SCHEMA_VERSION = 3
 
 
 def upgrade_profile(data: Any) -> Any:
-    """Profiles stored as v1 keep loading: new sections are filled with their defaults."""
+    """Profiles stored by an older version keep loading: removed fields are mapped, new sections get
+    their defaults. Each step runs once (it checks the stored version), so later edits are never undone."""
     if not isinstance(data, dict):
         return data
     out = dict(data)
-    if out.get("schemaVersion", out.get("schema_version", 1)) < 2:
-        out["schemaVersion"] = 2
-        out.pop("schema_version", None)
+    version = out.get("schemaVersion", out.get("schema_version", 1))
+    out.pop("schema_version", None)
     policy = out.get("sourcePolicy")
     if isinstance(policy, dict):  # v1/v2 policy: a per-chapter cap that no longer exists
         out["sourcePolicy"] = {k: v for k, v in policy.items() if k not in ("maxCreditedChapters", "creditFormat")}
+    if version < 3:
+        out["schemaVersion"] = 3
+        limits = out.get("limits")
+        if isinstance(limits, dict) and "chapters" in limits:  # exactly N chapters → a range around it
+            n = int(limits["chapters"])
+            limits = {k: v for k, v in limits.items() if k != "chapters"}
+            limits["chaptersMin"] = min(4, n)
+            limits["chaptersMax"] = max(10, n)
+            out["limits"] = limits
+        structure = out.get("structure")
+        if isinstance(structure, list) and structure and all(isinstance(b, dict) for b in structure):
+            beats = [dict(b) for b in structure]
+            beats[0].setdefault("position", "open")
+            beats[-1].setdefault("position", "close")
+            out["structure"] = beats
+        visual = out.get("visual")
+        if isinstance(visual, dict):
+            layout = visual.get("layoutPolicy")
+            if isinstance(layout, dict) and isinstance(layout.get("allowed"), list):
+                missing = [n for n in SCENE_LAYOUTS if n not in layout["allowed"]]  # layouts added since
+                visual = {**visual, "layoutPolicy": {**layout, "allowed": [*layout["allowed"], *missing]}}
+            brief = visual.get("brief")
+            if isinstance(brief, str):  # the old brief forbade the very motion the video now needs
+                visual = {**visual, "brief": re.sub(r",?\s*không hiệu ứng hào nhoáng", "", brief)}
+            out["visual"] = visual
     return out
 
 
 class FormatProfile(_EditableSections):
-    schema_version: Literal[1, 2] = PROFILE_SCHEMA_VERSION
+    schema_version: Literal[1, 2, 3] = PROFILE_SCHEMA_VERSION
     id: VersionId
     status: Literal["draft", "active", "archived"]
     created_at: str = Field(min_length=10, max_length=40)
@@ -331,6 +452,20 @@ def soft_words_max(limits: FormatLimits) -> int:
     )
 
 
+def chapter_words_cap(words_max: int, sec_max: int, words_per_second: float) -> int:
+    """Hard ceiling for one chapter's words: what the voice can say in ``sec_max`` seconds."""
+    return max(words_max, round(sec_max * words_per_second))
+
+
+def chapter_chars_cap(words_cap: int) -> int:
+    return round(words_cap * 6)
+
+
+def profile_chapter_chars_cap(profile: FormatProfile) -> int:
+    lim = profile.limits
+    return chapter_chars_cap(chapter_words_cap(lim.narration_words_max, lim.chapter_sec_max, profile.timing.words_per_second))
+
+
 def format_profile_issues(profile: FormatProfile) -> list[str]:
     """All cross-field problems of a profile (empty list = valid)."""
     import math
@@ -344,29 +479,25 @@ def format_profile_issues(profile: FormatProfile) -> list[str]:
     if lim.narration_words_total_min > lim.narration_words_total_max:
         issues.append("Tổng từ tối thiểu không được lớn hơn tối đa.")
 
-    floor = (lim.chapters - 1) * lim.narration_words_min + lim.last_chapter_words_min
-    ceil = lim.chapters * lim.narration_words_max
-    if lim.narration_words_total_min < floor:
-        issues.append(f"Tổng từ tối thiểu phải ≥ {floor} với {lim.chapters} chương hiện tại.")
-    if lim.narration_words_total_max > ceil:
-        issues.append(f"Tổng từ tối đa phải ≤ {ceil} với {lim.chapters} chương hiện tại.")
+    if lim.chapters_min > lim.chapters_max:
+        issues.append("Số chương tối thiểu không được lớn hơn tối đa.")
     min_chars = math.ceil(lim.narration_words_max * 4.2)
     if lim.caption_chars_max < min_chars:
         issues.append(
             f"Giới hạn ký tự quá thấp cho {lim.narration_words_max} từ; cần ít nhất {min_chars} ký tự."
         )
+    if lim.sentence_chars_max < math.ceil(lim.sentence_words_max * 4.2):
+        issues.append(f"Giới hạn ký tự mỗi câu quá thấp cho {lim.sentence_words_max} từ.")
 
     speech = lim.narration_words_total_max / timing.words_per_second
-    overhead = lim.chapters * (timing.lead_sec + timing.tail_sec)
+    overhead = lim.chapters_max * (timing.lead_sec + timing.tail_sec)
     if lim.duration_sec_max < speech + overhead:
         issues.append(
             f"Thời lượng tối đa không đủ cho {lim.narration_words_total_max} từ "
             f"(cần ít nhất {math.ceil(speech + overhead)} giây)."
         )
-    if len(profile.structure) != lim.chapters:
-        issues.append(f"Cấu trúc phải có đúng {lim.chapters} nhịp (hiện {len(profile.structure)}).")
-    if policy.min_distinct > lim.chapters:
-        issues.append("Số layout tối thiểu vượt số chương.")
+    if policy.min_distinct > lim.chapters_max:
+        issues.append("Số layout tối thiểu vượt số chương tối đa.")
     if any(n not in policy.allowed for n in policy.first):
         issues.append("Layout mở bài không nằm trong danh sách cho phép.")
     if any(n not in policy.allowed for n in policy.last):

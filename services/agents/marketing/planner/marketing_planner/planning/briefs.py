@@ -1,8 +1,9 @@
 """The three editorial angles (A/B/C): one independent model call each.
 
-Angles differ in how the video opens. A cheap first call (``angles.py``) proposes three DIFFERENT
-angles that fit the real research; when it fails, the fixed fallback below is used. Angles are not tied
-to a platform: the video is shared by all of them.
+An angle is a hook kind plus a story shape, both taken from the format's ``content`` rules (nothing is
+typed here). A cheap first call (``angles.py``) proposes three DIFFERENT angles that fit the real
+research; when it fails, ``fallback_briefs`` picks three by rule. Angles are not tied to a platform: the
+video is shared by all of them.
 """
 
 from __future__ import annotations
@@ -10,16 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from stensor_contracts.marketing.format import FormatProfile, HookKind, StoryShape
 from stensor_contracts.marketing.research import ResearchBundle
-
-HOOK_KINDS = {
-    "question": 'Mở bằng CÂU HỎI hoặc tình huống quen thuộc kiểu "bạn có bao giờ...". Giọng gần gũi, đời thường.',
-    "number": "Mở bằng MỘT CON SỐ gây bất ngờ lấy từ dữ liệu tham khảo; nêu con số ngay câu đầu, giải thích ở các chương sau.",
-    "contrast": 'Mở bằng SO SÁNH trước–sau hoặc cấu trúc "không phải X mà là Y"; tạo khoảng trống thông tin để người xem ở lại.',
-    "story": "Mở bằng MỘT TÌNH HUỐNG hoặc câu chuyện ngắn có nhân vật/sự kiện cụ thể, rồi mới nói ra bài học.",
-    "myth": "Mở bằng MỘT HIỂU LẦM phổ biến rồi lật lại nó bằng điều thực sự đúng.",
-    "stakes": "Mở bằng ĐIỀU CÓ THỂ XẢY RA hoặc cái giá của việc không hiểu chủ đề này, kể từ góc người xem.",
-}  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -28,6 +21,8 @@ class PlannerBrief:
     hook_style: str
     hook_kind: str = ""
     angle: str = ""  # one line, shown to the other two writers so the plans do not overlap
+    shape_key: str = ""
+    shape_text: str = ""  # "label: outline", what the writer must follow
 
     @property
     def label(self) -> str:
@@ -41,22 +36,47 @@ class PlannerBrief:
 
     @property
     def summary(self) -> str:
-        return f"{self.key}: {self.angle or self.hook_style.splitlines()[0]}"
+        base = self.angle or self.hook_style.splitlines()[0]
+        return f"{self.key}: {base}" + (f" [dáng: {self.shape_key}]" if self.shape_key else "")
 
 
 def has_reliable_number(research: ResearchBundle | None) -> bool:
     return bool(research and any(n.confidence == "high" for n in research.numbers))
 
 
-def fallback_briefs(research: ResearchBundle | None = None) -> tuple[PlannerBrief, PlannerBrief, PlannerBrief]:
-    """Fixed angles. B only demands a number when the research actually holds a reliable one."""
-    number = has_reliable_number(research)
-    b_kind = "number" if number else "myth"
-    return (
-        PlannerBrief("A", HOOK_KINDS["question"], "question"),
-        PlannerBrief("B", HOOK_KINDS[b_kind], b_kind),
-        PlannerBrief("C", HOOK_KINDS["contrast"], "contrast"),
+def usable_hooks(profile: FormatProfile, research: ResearchBundle | None) -> list[HookKind]:
+    """Hook kinds the research can support (a kind that needs a figure is dropped when there is none)."""
+    figure = has_reliable_number(research)
+    return [h for h in profile.content.hook_kinds if figure or not h.needs_figure]
+
+
+def shape_text(shape: StoryShape) -> str:
+    return f"{shape.label}: {shape.outline}"
+
+
+def make_brief(
+    key: str, hook: HookKind, shape: StoryShape | None, angle: str = "", opening: str = ""
+) -> PlannerBrief:
+    style = hook.instruction
+    if angle:
+        style += f"\nHướng đi của video: {angle}"
+    if opening:
+        style += f"\nCâu mở nên: {opening}"
+    return PlannerBrief(
+        key,  # type: ignore[arg-type]
+        style,
+        hook.key,
+        angle,
+        shape.key if shape else "",
+        shape_text(shape) if shape else "",
     )
 
 
-PLANNER_BRIEFS = fallback_briefs()
+def fallback_briefs(
+    profile: FormatProfile, research: ResearchBundle | None = None
+) -> tuple[PlannerBrief, PlannerBrief, PlannerBrief]:
+    """Three angles by rule: the first usable hook kinds and the first story shapes, in the order the format lists them."""
+    hooks = usable_hooks(profile, research) or list(profile.content.hook_kinds)
+    shapes = list(profile.content.story_shapes)
+    made = [make_brief(k, hooks[i % len(hooks)], shapes[i % len(shapes)]) for i, k in enumerate("ABC")]
+    return made[0], made[1], made[2]

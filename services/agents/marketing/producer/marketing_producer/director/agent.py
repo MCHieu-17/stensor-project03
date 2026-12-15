@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 
 from stensor_agent_kit import AgentTaskError, TaskCancelled, TaskContext, ToolLoop
 from stensor_contracts.marketing import SceneAudio
-from stensor_contracts.marketing.format import FormatProfile
+from stensor_contracts.marketing.format import FormatProfile, profile_chapter_chars_cap
 from stensor_contracts.marketing.video import PlanVariant, VideoSpec
 
 from ..audio.library import Library
@@ -82,7 +82,7 @@ async def direct(
 
     spec = session.spec()
     policy = profile.visual.layout_policy
-    errors = lint_spec(spec, variant.outline, profile.limits.caption_chars_max, policy)
+    errors = lint_spec(spec, variant.outline, profile_chapter_chars_cap(profile), policy)
     rhythm = set(lint_layout_policy([c.scene.layout for c in spec.chapters], policy))
     broken = [e for e in errors if e not in rhythm]
     if errors and not broken:
@@ -92,7 +92,7 @@ async def direct(
         # a chapter itself is broken (or the director never got going): use the code-built draft
         log.warning("spec của đạo diễn còn lỗi, dùng bản tạm: %s", " ".join(errors))
         spec = fallback_spec(variant, profile)
-        hard = lint_spec(spec, variant.outline, profile.limits.caption_chars_max)
+        hard = lint_spec(spec, variant.outline, profile_chapter_chars_cap(profile))
         if hard:
             raise AgentTaskError("spec_invalid", f"Không dựng được spec: {' '.join(hard)}")
     return spec

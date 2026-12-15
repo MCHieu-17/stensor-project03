@@ -359,6 +359,18 @@
           "maxLength": 24,
           "minLength": 0,
           "type": "string"
+        },
+        "ctaTitle": {
+          "default": "Bình luận cho mình biết",
+          "maxLength": 30,
+          "minLength": 1,
+          "type": "string"
+        },
+        "ctaAction": {
+          "default": "Theo dõi {wordmark}",
+          "maxLength": 30,
+          "minLength": 1,
+          "type": "string"
         }
       },
       "required": [
@@ -610,6 +622,19 @@
             }
           ],
           "default": null
+        },
+        "beat": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -852,6 +877,68 @@
       ],
       "type": "object",
       "title": "ComparisonSplit"
+    },
+    "ContentRules": {
+      "additionalProperties": false,
+      "description": "What the video is ABOUT and who it is for: guidance for the planner, never a rigid template.",
+      "properties": {
+        "channelTopic": {
+          "default": "công nghệ và AI",
+          "maxLength": 120,
+          "minLength": 2,
+          "type": "string"
+        },
+        "audience": {
+          "default": "người Việt quan tâm công nghệ nhưng không nhất thiết là dân kỹ thuật",
+          "maxLength": 300,
+          "minLength": 10,
+          "type": "string"
+        },
+        "hookKinds": {
+          "items": {
+            "$ref": "#/$defs/HookKind"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "type": "array"
+        },
+        "storyShapes": {
+          "items": {
+            "$ref": "#/$defs/StoryShape"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "type": "array"
+        },
+        "maxFigures": {
+          "anyOf": [
+            {
+              "maximum": 12,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 3
+        },
+        "exampleNarration": {
+          "anyOf": [
+            {
+              "maxLength": 400,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "type": "object",
+      "title": "ContentRules"
     },
     "CountGrid": {
       "properties": {
@@ -1509,7 +1596,14 @@
           "minimum": 0,
           "type": "integer"
         },
-        "chapters": {
+        "chaptersMin": {
+          "default": 4,
+          "maximum": 12,
+          "minimum": 4,
+          "type": "integer"
+        },
+        "chaptersMax": {
+          "default": 10,
           "maximum": 12,
           "minimum": 4,
           "type": "integer"
@@ -1604,10 +1698,21 @@
           "maximum": 40,
           "minimum": 8,
           "type": "integer"
+        },
+        "sentenceCharsMax": {
+          "default": 170,
+          "maximum": 400,
+          "minimum": 60,
+          "type": "integer"
+        },
+        "chapterSecMax": {
+          "default": 26,
+          "maximum": 40,
+          "minimum": 10,
+          "type": "integer"
         }
       },
       "required": [
-        "chapters",
         "narrationWordsMin",
         "narrationWordsMax",
         "narrationWordsTotalMin",
@@ -1653,8 +1758,8 @@
           "items": {
             "$ref": "#/$defs/FormatStructureBeat"
           },
-          "maxItems": 12,
-          "minItems": 4,
+          "maxItems": 16,
+          "minItems": 2,
           "type": "array"
         },
         "language": {
@@ -1672,11 +1777,18 @@
         "audio": {
           "$ref": "#/$defs/AudioRules"
         },
+        "content": {
+          "$ref": "#/$defs/ContentRules"
+        },
+        "motion": {
+          "$ref": "#/$defs/MotionRules"
+        },
         "schemaVersion": {
-          "default": 2,
+          "default": 3,
           "enum": [
             1,
-            2
+            2,
+            3
           ],
           "type": "integer"
         },
@@ -1772,6 +1884,7 @@
     },
     "FormatStructureBeat": {
       "additionalProperties": false,
+      "description": "One beat of the LIBRARY the planner draws from. It may reorder, skip or add beats; only a beat\nmarked ``required`` must appear, and ``position`` says where it tends to go.",
       "properties": {
         "key": {
           "maxLength": 24,
@@ -1813,6 +1926,20 @@
           },
           "minItems": 1,
           "type": "array"
+        },
+        "position": {
+          "default": "any",
+          "enum": [
+            "open",
+            "middle",
+            "close",
+            "any"
+          ],
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "required": [
@@ -1996,6 +2123,31 @@
       ],
       "type": "object",
       "title": "HookAnalogy"
+    },
+    "HookKind": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "maxLength": 24,
+          "minLength": 2,
+          "type": "string"
+        },
+        "instruction": {
+          "maxLength": 300,
+          "minLength": 10,
+          "type": "string"
+        },
+        "needsFigure": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "instruction"
+      ],
+      "type": "object",
+      "title": "HookKind"
     },
     "InspectMediaInput": {
       "description": "Probe a video, sample frames and optionally extract mono 16 kHz audio for transcription.",
@@ -2272,6 +2424,108 @@
       "type": "object",
       "title": "MediaTech"
     },
+    "MotionRules": {
+      "additionalProperties": false,
+      "description": "How alive the picture must be. Measured on the sample videos; checked on every spec by the director.",
+      "properties": {
+        "maxStaticSec": {
+          "default": 4.0,
+          "maximum": 15,
+          "minimum": 1.5,
+          "type": "number"
+        },
+        "shotEverySec": {
+          "default": 3.5,
+          "maximum": 12,
+          "minimum": 1.5,
+          "type": "number"
+        },
+        "onScreenWordsMax": {
+          "default": 16,
+          "maximum": 60,
+          "minimum": 4,
+          "type": "integer"
+        },
+        "kineticText": {
+          "default": true,
+          "type": "boolean"
+        },
+        "canvas": {
+          "default": true,
+          "type": "boolean"
+        },
+        "enter": {
+          "items": {
+            "enum": [
+              "fade",
+              "pop",
+              "slideUp",
+              "slideDown",
+              "slideLeft",
+              "slideRight",
+              "scale",
+              "wipe",
+              "blur",
+              "typewriter",
+              "countUp",
+              "draw"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "emphasis": {
+          "items": {
+            "enum": [
+              "pulse",
+              "shake",
+              "glow",
+              "underline",
+              "circle",
+              "punch",
+              "flash"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "camera": {
+          "items": {
+            "enum": [
+              "none",
+              "push",
+              "pull",
+              "panLeft",
+              "panRight",
+              "drift"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "transitions": {
+          "items": {
+            "enum": [
+              "cut",
+              "fade",
+              "slide",
+              "wipe",
+              "flip",
+              "clock",
+              "zoom"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "title": "MotionRules"
+    },
     "OverflowItem": {
       "properties": {
         "text": {
@@ -2507,6 +2761,19 @@
           },
           "maxItems": 8,
           "type": "array"
+        },
+        "shape": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -4426,6 +4693,40 @@
       ],
       "type": "object",
       "title": "StatHero"
+    },
+    "StoryShape": {
+      "additionalProperties": false,
+      "description": "A way to shape the whole video. The angle step picks one per variant, so the three variants differ\nin structure, not only in their first line.",
+      "properties": {
+        "key": {
+          "maxLength": 24,
+          "minLength": 2,
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 40,
+          "minLength": 2,
+          "type": "string"
+        },
+        "outline": {
+          "maxLength": 240,
+          "minLength": 5,
+          "type": "string"
+        },
+        "when": {
+          "maxLength": 160,
+          "minLength": 3,
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "label",
+        "outline",
+        "when"
+      ],
+      "type": "object",
+      "title": "StoryShape"
     },
     "TaskEnvelope": {
       "description": "Sent by the orchestrator to ``POST /v1/tasks``.",

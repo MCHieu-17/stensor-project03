@@ -36,10 +36,9 @@ def lint_layout_policy(layouts: list[str], policy: LayoutPolicy) -> list[str]:
         count = layouts.count(name)
         if count > policy.max_repeat:
             errors.append(f"Layout {name} dùng {count} lần, tối đa {policy.max_repeat}.")
-    if len(set(layouts)) < policy.min_distinct:
-        errors.append(
-            f"Chỉ có {len(set(layouts))} layout khác nhau, cần ít nhất {policy.min_distinct}."
-        )
+    need = min(policy.min_distinct, len(layouts))  # a short video cannot show more layouts than it has chapters
+    if len(set(layouts)) < need:
+        errors.append(f"Chỉ có {len(set(layouts))} layout khác nhau, cần ít nhất {need}.")
     return errors
 
 

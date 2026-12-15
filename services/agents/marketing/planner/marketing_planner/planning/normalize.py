@@ -41,8 +41,8 @@ def ensure_hashtags(tags: list[str]) -> list[str]:
 
 def _fits(text: str, min_words: int, limits: PlanLimits) -> bool:
     return (
-        min_words <= count_words(text) <= limits.narration_words_soft_max
-        and len(text) <= limits.caption_chars_max
+        min_words <= count_words(text) <= limits.chapter_words_hard_max
+        and len(text) <= limits.chapter_chars_hard_max
     )
 
 
@@ -73,7 +73,7 @@ class TrimOutcome:
 
 def trim_chapter(chapter: ChapterOutline, is_last: bool, limits: PlanLimits) -> TrimOutcome | None:
     """Drop trailing sentences until the chapter fits. Never cuts inside a sentence."""
-    minimum = limits.last_chapter_words_min if is_last else limits.narration_words_min
+    minimum = limits.chapter_words_hard_min
     text = clean_ws(chapter.narration)
     complete = not has_ellipsis(text) and ends_complete_sentence(text)
 
@@ -85,7 +85,7 @@ def trim_chapter(chapter: ChapterOutline, is_last: bool, limits: PlanLimits) -> 
     parts = _sentences(text)
     while (
         not is_last
-        and (count_words(text) > limits.narration_words_soft_max or len(text) > limits.caption_chars_max)
+        and (count_words(text) > limits.chapter_words_hard_max or len(text) > limits.chapter_chars_hard_max)
         and len(parts) > 1
     ):
         candidate = " ".join(parts[:-1])
@@ -95,7 +95,7 @@ def trim_chapter(chapter: ChapterOutline, is_last: bool, limits: PlanLimits) -> 
         text = candidate
 
     still_over = (
-        count_words(text) > limits.narration_words_soft_max or len(text) > limits.caption_chars_max
+        count_words(text) > limits.chapter_words_hard_max or len(text) > limits.chapter_chars_hard_max
     )
     if still_over and not is_last:
         # Trailing sentences did not help: drop one whole sentence from anywhere. The closing
@@ -171,7 +171,7 @@ def fit_total(
                     for j in range(len(sentences) - 1, -1, -1)
                     if len(sentences) > 1
                     and count_words(" ".join(sentences[:j] + sentences[j + 1 :]))
-                    >= limits.narration_words_min
+                    >= limits.chapter_words_hard_min
                 ),
                 None,
             )
@@ -213,7 +213,7 @@ def normalize_plan_variant(
     why = shorten("whyItWorks", variant.why_it_works, limits.why_it_works_chars_max)
 
     chapters = [c.model_copy() for c in variant.outline]
-    while len(chapters) > limits.chapters:
+    while len(chapters) > limits.chapters_max:
         best, best_words = -1, float("inf")
         for i in range(len(chapters) - 1):
             words = count_words(chapters[i].narration) + count_words(chapters[i + 1].narration)
@@ -225,11 +225,11 @@ def normalize_plan_variant(
         if merged is None:
             break
         chapters[best : best + 2] = [merged]
-        notes.append(f"Gộp chương {best + 1}–{best + 2} để còn {limits.chapters} chương.")
-    if len(chapters) < limits.chapters:
+        notes.append(f"Gộp chương {best + 1}–{best + 2} để không quá {limits.chapters_max} chương.")
+    if len(chapters) < limits.chapters_min:
         notes.append(
-            f"Chỉ có {len(chapters)} chương (cần {limits.chapters}); không thể tách tất định "
-            f"mà vẫn đủ {limits.narration_words_min} từ mỗi chương."
+            f"Chỉ có {len(chapters)} chương (cần ít nhất {limits.chapters_min}); không thể tách tất định "
+            "mà vẫn giữ trọn ý từng chương."
         )
 
     result: list[ChapterOutline] = []
@@ -244,7 +244,7 @@ def normalize_plan_variant(
         if trimmed is None:
             overflow.append(n)
             notes.append(
-                f"Chương {n}: không thể bỏ câu cuối mà vẫn đủ {limits.last_chapter_words_min} từ — cần viết lại."
+                f"Chương {n}: không thể bỏ câu cuối mà vẫn đủ {limits.chapter_words_hard_min} từ — cần viết lại."
             )
             result.append(clean)
             continue

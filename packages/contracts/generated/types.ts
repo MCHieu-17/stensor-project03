@@ -214,6 +214,7 @@ export interface PlanVariant {
     | [string, string, string, string, string, string]
     | [string, string, string, string, string, string, string]
     | [string, string, string, string, string, string, string, string];
+  shape?: string | null;
 }
 export interface PlatformCaption {
   platform: "tiktok" | "reels" | "shorts";
@@ -265,6 +266,7 @@ export interface ChapterOutline {
         | "change"
       )
     | null;
+  beat?: string | null;
 }
 export interface VideoSpec {
   title: string;
@@ -1258,10 +1260,12 @@ export interface FormatProfile {
   timing: Timing;
   limits: FormatLimits;
   /**
-   * @minItems 4
-   * @maxItems 12
+   * @minItems 2
+   * @maxItems 16
    */
   structure:
+    | [FormatStructureBeat, FormatStructureBeat]
+    | [FormatStructureBeat, FormatStructureBeat, FormatStructureBeat]
     | [FormatStructureBeat, FormatStructureBeat, FormatStructureBeat, FormatStructureBeat]
     | [FormatStructureBeat, FormatStructureBeat, FormatStructureBeat, FormatStructureBeat, FormatStructureBeat]
     | [
@@ -1340,13 +1344,81 @@ export interface FormatProfile {
         FormatStructureBeat,
         FormatStructureBeat,
         FormatStructureBeat
+      ]
+    | [
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat
+      ]
+    | [
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat
+      ]
+    | [
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat
+      ]
+    | [
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat,
+        FormatStructureBeat
       ];
   language: Language;
   visual: Visual;
   sourcePolicy: SourcePolicy;
   voiceStyle: VoiceStyle;
   audio?: AudioRules;
-  schemaVersion?: 1 | 2;
+  content?: ContentRules;
+  motion?: MotionRules;
+  schemaVersion?: 1 | 2 | 3;
   id: string;
   status: "draft" | "active" | "archived";
   createdAt: string;
@@ -1364,6 +1436,8 @@ export interface FormatProfile {
 export interface Brand {
   wordmark: string;
   sourcePrefix: string;
+  ctaTitle?: string;
+  ctaAction?: string;
 }
 export interface Palette {
   cream: string;
@@ -1389,7 +1463,8 @@ export interface Timing {
 }
 export interface FormatLimits {
   wordsTolerancePct?: number;
-  chapters: number;
+  chaptersMin?: number;
+  chaptersMax?: number;
   narrationWordsMin: number;
   narrationWordsMax: number;
   narrationWordsTotalMin: number;
@@ -1408,7 +1483,13 @@ export interface FormatLimits {
   durationSecMin: number;
   durationSecMax: number;
   sentenceWordsMax?: number;
+  sentenceCharsMax?: number;
+  chapterSecMax?: number;
 }
+/**
+ * One beat of the LIBRARY the planner draws from. It may reorder, skip or add beats; only a beat
+ * marked ``required`` must appear, and ``position`` says where it tends to go.
+ */
 export interface FormatStructureBeat {
   key: string;
   label: string;
@@ -1456,6 +1537,8 @@ export interface FormatStructureBeat {
       | "beforeAfter"
     )[]
   ];
+  position?: "open" | "middle" | "close" | "any";
+  required?: boolean;
 }
 export interface Language {
   tone: string;
@@ -4633,6 +4716,122 @@ export interface SfxRules {
     | [string, string, string, string, string, string];
   maxPerVideo?: number;
   volume?: number;
+}
+/**
+ * What the video is ABOUT and who it is for: guidance for the planner, never a rigid template.
+ */
+export interface ContentRules {
+  channelTopic?: string;
+  audience?: string;
+  /**
+   * @minItems 1
+   * @maxItems 10
+   */
+  hookKinds?:
+    | [HookKind]
+    | [HookKind, HookKind]
+    | [HookKind, HookKind, HookKind]
+    | [HookKind, HookKind, HookKind, HookKind]
+    | [HookKind, HookKind, HookKind, HookKind, HookKind]
+    | [HookKind, HookKind, HookKind, HookKind, HookKind, HookKind]
+    | [HookKind, HookKind, HookKind, HookKind, HookKind, HookKind, HookKind]
+    | [HookKind, HookKind, HookKind, HookKind, HookKind, HookKind, HookKind, HookKind]
+    | [HookKind, HookKind, HookKind, HookKind, HookKind, HookKind, HookKind, HookKind, HookKind]
+    | [HookKind, HookKind, HookKind, HookKind, HookKind, HookKind, HookKind, HookKind, HookKind, HookKind];
+  /**
+   * @minItems 1
+   * @maxItems 8
+   */
+  storyShapes?:
+    | [StoryShape]
+    | [StoryShape, StoryShape]
+    | [StoryShape, StoryShape, StoryShape]
+    | [StoryShape, StoryShape, StoryShape, StoryShape]
+    | [StoryShape, StoryShape, StoryShape, StoryShape, StoryShape]
+    | [StoryShape, StoryShape, StoryShape, StoryShape, StoryShape, StoryShape]
+    | [StoryShape, StoryShape, StoryShape, StoryShape, StoryShape, StoryShape, StoryShape]
+    | [StoryShape, StoryShape, StoryShape, StoryShape, StoryShape, StoryShape, StoryShape, StoryShape];
+  maxFigures?: number | null;
+  exampleNarration?: string | null;
+}
+export interface HookKind {
+  key: string;
+  instruction: string;
+  needsFigure?: boolean;
+}
+/**
+ * A way to shape the whole video. The angle step picks one per variant, so the three variants differ
+ * in structure, not only in their first line.
+ */
+export interface StoryShape {
+  key: string;
+  label: string;
+  outline: string;
+  when: string;
+}
+/**
+ * How alive the picture must be. Measured on the sample videos; checked on every spec by the director.
+ */
+export interface MotionRules {
+  maxStaticSec?: number;
+  shotEverySec?: number;
+  onScreenWordsMax?: number;
+  kineticText?: boolean;
+  canvas?: boolean;
+  /**
+   * @minItems 1
+   */
+  enter?: [
+    (
+      | "fade"
+      | "pop"
+      | "slideUp"
+      | "slideDown"
+      | "slideLeft"
+      | "slideRight"
+      | "scale"
+      | "wipe"
+      | "blur"
+      | "typewriter"
+      | "countUp"
+      | "draw"
+    ),
+    ...(
+      | "fade"
+      | "pop"
+      | "slideUp"
+      | "slideDown"
+      | "slideLeft"
+      | "slideRight"
+      | "scale"
+      | "wipe"
+      | "blur"
+      | "typewriter"
+      | "countUp"
+      | "draw"
+    )[]
+  ];
+  /**
+   * @minItems 1
+   */
+  emphasis?: [
+    "pulse" | "shake" | "glow" | "underline" | "circle" | "punch" | "flash",
+    ...("pulse" | "shake" | "glow" | "underline" | "circle" | "punch" | "flash")[]
+  ];
+  /**
+   * @minItems 1
+   */
+  camera?: [
+    "none" | "push" | "pull" | "panLeft" | "panRight" | "drift",
+    ...("none" | "push" | "pull" | "panLeft" | "panRight" | "drift")[]
+  ];
+  /**
+   * @minItems 1
+   */
+  transitions?: [
+    "cut" | "fade" | "slide" | "wipe" | "flip" | "clock" | "zoom",
+    ...("cut" | "fade" | "slide" | "wipe" | "flip" | "clock" | "zoom")[]
+  ];
 }
 export interface ProfileMetadata {
   /**

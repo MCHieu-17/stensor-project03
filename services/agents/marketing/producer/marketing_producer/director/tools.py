@@ -7,6 +7,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from stensor_agent_kit import Tool, ToolResult
+from stensor_contracts.marketing.format import profile_chapter_chars_cap
 from stensor_contracts.marketing.video import ChapterSpec, Scene
 
 from ..spec.catalog import ILLUSTRATION_DOC, LAYOUT_CATALOG
@@ -59,7 +60,7 @@ def _chapter_errors(session: Session, i: int, chapter: ChapterSpec) -> list[str]
     chapters[i - 1] = chapter
     spec = session.spec().model_copy(update={"chapters": chapters})
     prefix = f"Chương {i}"
-    return [e for e in lint_spec(spec, session.variant.outline, session.profile.limits.caption_chars_max) if e.startswith(prefix)]
+    return [e for e in lint_spec(spec, session.variant.outline, profile_chapter_chars_cap(session.profile)) if e.startswith(prefix)]
 
 
 def build_tools(session: Session) -> list[Tool]:

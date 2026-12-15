@@ -83,6 +83,8 @@ class ChapterOutline(CamelModel):
     # from them, and every figure in the narration must come from the research.
     facts: list[bounded(8, 1)] = Field(default_factory=list, max_length=4)
     visual_kind: VisualKind | None = None
+    # Key of the format's beat this chapter plays (or a short key of the planner's own beat).
+    beat: bounded(24, 1) | None = None
 
 
 class PlatformCaption(CamelModel):
@@ -103,6 +105,8 @@ class PlanVariant(CamelModel):
     outline: list[ChapterOutline] = Field(min_length=4, max_length=12)
     # Publishers of every fact the plan cites (derived by code): the video-wide credit line.
     sources: list[bounded(64, 1)] = Field(default_factory=list, max_length=8)
+    # Key of the format's story shape this plan follows (the three plans of a request differ in it).
+    shape: bounded(24, 1) | None = None
 
 
 class PlanBundle(CamelModel):

@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from stensor_contracts.marketing.format import FormatProfile
+from stensor_contracts.marketing.format import FormatProfile, chapter_chars_cap, chapter_words_cap
 
 
 @dataclass(frozen=True)
 class PlanLimits:
-    chapters: int
+    chapters_min: int
+    chapters_max: int
     words_per_second: float
     narration_words_min: int
     narration_words_max: int
@@ -30,6 +31,8 @@ class PlanLimits:
     duration_sec_max: int
     words_tolerance_pct: int = 15
     sentence_words_max: int = 24
+    sentence_chars_max: int = 170
+    chapter_sec_max: int = 26
 
     @property
     def sentence_words_soft_max(self) -> int:
@@ -43,6 +46,20 @@ class PlanLimits:
         return self.narration_words_max + max(
             3, round(self.narration_words_max * self.words_tolerance_pct / 100)
         )
+
+    # The per-chapter word counts in the profile are TARGETS. What a chapter must satisfy is derived from
+    # real constraints: how long it may run on screen, and that it is a thought worth a chapter.
+    @property
+    def chapter_words_hard_max(self) -> int:
+        return chapter_words_cap(self.narration_words_max, self.chapter_sec_max, self.words_per_second)
+
+    @property
+    def chapter_chars_hard_max(self) -> int:
+        return chapter_chars_cap(self.chapter_words_hard_max)
+
+    @property
+    def chapter_words_hard_min(self) -> int:
+        return max(6, min(self.last_chapter_words_min, self.narration_words_min // 2))
 
     @classmethod
     def from_profile(cls, profile: FormatProfile) -> PlanLimits:

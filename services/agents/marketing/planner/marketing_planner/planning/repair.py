@@ -44,14 +44,14 @@ class RewriteResult(CamelModel):
 
 def _repair_system(profile: FormatProfile) -> str:
     L = profile.limits
-    return f"""Bạn là biên tập viên sửa lỗi cho Agent 01 của kênh công nghệ "{profile.brand.wordmark}".
+    limits = PlanLimits.from_profile(profile)
+    return f"""Bạn là biên tập viên sửa lỗi cho Agent 01 của kênh {profile.content.channel_topic} "{profile.brand.wordmark}".
 Bạn nhận một phương án đã viết và danh sách lỗi kỹ thuật. Nhiệm vụ: sửa ĐÚNG các lỗi đó.
 
 NGUYÊN TẮC
 - Không đổi góc tiếp cận, hook hay title.
 - Giữ nguyên thứ tự và ý chính của từng chương. Chỉ rút gọn hoặc mở rộng câu.
-- Mỗi chương {L.narration_words_min}–{L.narration_words_max} từ (chương cuối ≥{L.last_chapter_words_min}), tối đa {L.caption_chars_max} ký tự.
-  Đích an toàn: 30 từ và 180 ký tự.
+- Chỉ các lỗi trong danh sách là bắt buộc. Độ dài chương quanh {L.narration_words_min}–{L.narration_words_max} từ chỉ là gợi ý; giới hạn cứng: mỗi câu ≤{L.sentence_words_max} từ, mỗi chương ≤{limits.chapter_words_hard_max} từ.
 - Mỗi chương phải là câu hoàn chỉnh, kết thúc bằng dấu chấm, chấm hỏi hoặc chấm than.
   Tuyệt đối không dùng dấu ba chấm (...) hoặc (…), không bỏ lửng câu, không cắt giữa ý.
   Nếu chương quá dài, viết lại toàn bộ câu ngắn hơn nhưng giữ đủ ý.
@@ -68,7 +68,7 @@ NGUYÊN TẮC
   "chapters": [
     {{
       "index": 3,
-      "narration": "lời thoại mới, {L.narration_words_min}–{L.narration_words_max} từ, ≤{L.caption_chars_max} ký tự, câu hoàn chỉnh, không dấu ba chấm",
+      "narration": "lời thoại mới, câu hoàn chỉnh, không dấu ba chấm, mỗi câu ≤{L.sentence_words_max} từ",
       "visualIdea": "giữ hoặc sửa ngắn (tuỳ chọn)",
       "source": "giữ hoặc sửa (tuỳ chọn)"
     }}
@@ -244,10 +244,10 @@ async def rewrite_chapter(
     L = profile.limits
     limits = PlanLimits.from_profile(profile)
     is_last = index == total - 1
-    minimum = L.last_chapter_words_min if is_last else L.narration_words_min
+    minimum = limits.chapter_words_hard_min
     ask_max = max_words or L.narration_words_max
-    accept_max = max_words or limits.narration_words_soft_max
-    max_chars = L.caption_chars_max
+    accept_max = max_words or limits.chapter_words_hard_max
+    max_chars = limits.chapter_chars_hard_max
     previous: str | None = None
     feedback = ""
 

@@ -8,6 +8,7 @@ from marketing_producer.spec.lint import lint_figures, lint_spec
 from marketing_producer.voice.script import build_script
 from stensor_agent_kit import LLMClient
 from stensor_contracts.marketing import ProduceInput, SceneAudio
+from stensor_contracts.marketing.format import profile_chapter_chars_cap
 from stensor_contracts.marketing.video import StatHero
 
 from .conftest import Ctx, make_variant
@@ -79,7 +80,7 @@ def test_default_highlights_stay_inside_one_sentence():
 def test_fallback_spec_always_satisfies_the_format_rules(profile):
     variant = make_variant()
     spec = fallback_spec(variant, profile)
-    assert lint_spec(spec, variant.outline, profile.limits.caption_chars_max, profile.visual.layout_policy) == []
+    assert lint_spec(spec, variant.outline, profile_chapter_chars_cap(profile), profile.visual.layout_policy) == []
     assert spec.chapters[0].scene.layout in profile.visual.layout_policy.first
     assert spec.chapters[-1].scene.layout in profile.visual.layout_policy.last
     assert all(c.narration == o.narration.strip() for c, o in zip(spec.chapters, variant.outline, strict=True))
@@ -178,7 +179,7 @@ async def test_text_that_overflows_blocks_finish_until_the_scene_changes(make_de
 async def test_without_a_working_model_the_video_still_gets_a_valid_spec(make_deps, profile):
     chat = Chat(*["không phải JSON"] * 6)
     spec, variant = await run_director(make_deps, profile, chat)
-    assert lint_spec(spec, variant.outline, profile.limits.caption_chars_max, profile.visual.layout_policy) == []
+    assert lint_spec(spec, variant.outline, profile_chapter_chars_cap(profile), profile.visual.layout_policy) == []
 
 
 async def test_previews_are_capped(make_deps, profile):

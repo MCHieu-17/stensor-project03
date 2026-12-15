@@ -30,7 +30,7 @@ NGUYÊN TẮC
 
 def _chapter_block(i: int, variant: PlanVariant, profile: FormatProfile, script: ChapterScript, seconds: list[float]) -> str:
     outline = variant.outline[i]
-    beat = profile.structure[i] if i < len(profile.structure) else None
+    beat = next((b for b in profile.structure if b.key == outline.beat), None)
     lines = [f"### Chương {i + 1}: {outline.label}"]
     if beat:
         lines.append(f"Nhịp: {beat.label} — {beat.goal}")

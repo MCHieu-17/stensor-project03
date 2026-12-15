@@ -12,7 +12,7 @@ from typing import Any
 
 from stensor_agent_kit import AgentTaskError, TaskContext
 from stensor_contracts.marketing import SceneAudio
-from stensor_contracts.marketing.format import FormatProfile
+from stensor_contracts.marketing.format import FormatProfile, profile_chapter_chars_cap
 from stensor_contracts.marketing.video import AudioPlan, ChapterSpec, PlanVariant, VideoSpec
 
 from ..audio.library import Library
@@ -93,7 +93,7 @@ class Session:
 
     def lint(self) -> list[str]:
         return lint_spec(
-            self.spec(), self.variant.outline, self.profile.limits.caption_chars_max, self.profile.visual.layout_policy
+            self.spec(), self.variant.outline, profile_chapter_chars_cap(self.profile), self.profile.visual.layout_policy
         )
 
     # ---- compact state shown to the model every step -------------------------------------

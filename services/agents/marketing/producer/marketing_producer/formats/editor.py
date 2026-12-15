@@ -8,21 +8,21 @@ from datetime import UTC, datetime
 from pydantic import ValidationError
 from stensor_agent_kit import AgentTaskError, LLMClient
 from stensor_contracts.marketing import FormatDraftInput, FormatDraftOutput
-from stensor_contracts.marketing.format import FormatProfile, SampleAnalysis
+from stensor_contracts.marketing.format import FormatProfile, SampleAnalysis, _EditableSections
 from stensor_contracts.marketing.format_patch import (
     EDITABLE_SECTIONS,
     FormatPatch,
     PatchOp,
     apply_patch,
     limits_help,
+    motion_help,
 )
+from stensor_contracts.marketing.motion import vocabulary_text
+from stensor_contracts.marketing.video import SCENE_LAYOUTS
 
 from .report import build_report
 
-EDITABLE = (
-    "label", "brand", "palette", "timing", "limits", "structure", "language", "visual",
-    "source_policy", "voice_style",
-)  # fmt: skip
+EDITABLE = tuple(_EditableSections.model_fields)  # every editable section, whatever the profile grows into
 
 
 def build_editor_system() -> str:
@@ -35,6 +35,7 @@ Bạn KHÔNG viết lại toàn bộ luật; bạn chỉ trả danh sách thao t
 NGUYÊN TẮC BẤT KHẢ XÂM PHẠM
 - Luật là hợp đồng cho Agent 01 (kịch bản), Agent 02 (hình ảnh), lint và renderer.
 - Chỉ sửa các phần: {", ".join(EDITABLE_SECTIONS)}. Không bịa trường mới.
+- Phần NHẬN DIỆN (màu, thương hiệu, giọng) là cố định của kênh: chỉ đổi khi người duyệt yêu cầu rõ. Nội dung và chuyển động thì cập nhật theo mẫu.
 - Không đổi canvas 1080×1920/30fps, codec, typography hay component Remotion.
 - Không thêm vào language.rules những điều hệ thống đã bắt buộc (câu hoàn chỉnh, không dấu ba chấm, không markdown/emoji).
 - Không bịa số liệu, nguồn hoặc sự kiện không có trong báo cáo mẫu.
@@ -51,13 +52,19 @@ THAO TÁC (mỗi op là MỘT thay đổi, kèm lý do ≤240 ký tự)
 path dùng tên trường đúng như JSON luật hiện tại (camelCase), chỉ số danh sách bắt đầu từ 0.
 
 TÍNH NHẤT QUÁN (hệ thống kiểm tra sau khi áp dụng; sai sẽ bị trả lại)
-- structure phải có đúng limits.chapters nhịp. Đổi số chương thì thêm/xoá nhịp và chỉnh narrationWordsTotalMin/Max.
-- narrationWordsMin ≤ narrationWordsMax; tổng từ phải khớp số chương.
-- captionCharsMax ≥ narrationWordsMax × 4.2 ký tự.
-- durationSecMax đủ cho tổng từ ở tốc độ wordsPerSecond, cộng lead/tail mỗi chương.
-- layoutPolicy chỉ dùng layout có sẵn: hookAnalogy, definitionCard, flowDiagram, promptWorld, statHero, countGrid, capabilityMeter, timeline, comparisonSplit, quizCards, ctaCard, bulletIcons, heroCard.
+- limits.chaptersMin ≤ chaptersMax; structure là THƯ VIỆN nhịp (gợi ý), không cần đúng bằng số chương.
+- narrationWordsMin ≤ narrationWordsMax (đích mềm cho từng chương); narrationWordsTotalMin/Max là giới hạn cứng của cả video.
+- captionCharsMax ≥ narrationWordsMax × 4.2 ký tự; sentenceCharsMax ≥ sentenceWordsMax × 4.2.
+- durationSecMax đủ cho tổng từ ở tốc độ wordsPerSecond, cộng lead/tail mỗi chương (tính theo chaptersMax).
+- layoutPolicy chỉ dùng layout có sẵn: {", ".join(SCENE_LAYOUTS)}.
+- motion chỉ dùng tên có trong TỪ VỰNG CHUYỂN ĐỘNG bên dưới. Mẫu động nhiều thì giảm maxStaticSec/shotEverySec; mẫu nhiều chữ thì tăng onScreenWordsMax cho khớp số đo.
+- content.hookKinds và content.storyShapes là từ vựng của planner: thêm/sửa theo mẫu, mỗi mục có key riêng.
 - Palette là hex hợp lệ; navy/cream và navy/paper tương phản ≥4.5:1.
-- Giới hạn từng số: {limits_help()}.
+- Giới hạn từng số của limits: {limits_help()}.
+- Giới hạn của motion: {motion_help()}.
+
+TỪ VỰNG CHUYỂN ĐỘNG (renderer vẽ được đúng những tên này)
+{vocabulary_text()}
 
 ĐẦU RA
 Chỉ MỘT JSON object, không markdown:

@@ -2,30 +2,30 @@
 
 Writing A/B/C blind and in parallel gave overlapping plans, and B was forced to open with a number even
 when the research held none (pressure to invent one). Here a cheap call sees the idea, the research
-headlines and what was already proposed, and returns three angles whose hooks fit the real data. Any
-failure falls back to the fixed angles, so this step can only help.
+headlines and what was already proposed, and returns three angles: a hook kind AND a story shape each,
+so the plans differ in structure, not only in their first line. Both vocabularies come from the format's
+``content`` rules. Any failure falls back to the rule-based angles, so this step can only help.
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field
 from stensor_agent_kit import LLMClient
 from stensor_contracts.base import CamelModel, bounded
+from stensor_contracts.marketing.format import FormatProfile
 from stensor_contracts.marketing.research import ResearchBundle
 from stensor_contracts.marketing.video import PlanVariant
 
-from .briefs import HOOK_KINDS, PlannerBrief, fallback_briefs, has_reliable_number
+from .briefs import PlannerBrief, fallback_briefs, make_brief, usable_hooks
 
 log = logging.getLogger("planner.angles")
 
-HookKind = Literal["question", "number", "contrast", "story", "myth", "stakes"]
-
 
 class AngleChoice(CamelModel):
-    hook_kind: HookKind
+    hook_kind: bounded(24, 2)
+    shape: bounded(24, 2)
     angle: bounded(160, 8)
     opening: bounded(220, 8)
 
@@ -33,37 +33,35 @@ class AngleChoice(CamelModel):
 class AnglePlan(CamelModel):
     angles: list[AngleChoice] = Field(min_length=3, max_length=3)
 
-    @model_validator(mode="after")
-    def _distinct(self) -> AnglePlan:
-        kinds = [a.hook_kind for a in self.angles]
-        if len(set(kinds)) != 3:
-            raise ValueError("Ba góc phải có ba kiểu mở bài khác nhau (hookKind).")
-        return self
 
-
-def _system() -> str:
-    kinds = "\n".join(f"- {k}: {v}" for k, v in HOOK_KINDS.items())
-    return f"""Bạn là trưởng biên tập của kênh video ngắn công nghệ. Từ một ý tưởng, hãy chọn BA góc tiếp cận KHÁC HẲN nhau cho ba phương án video.
+def _system(profile: FormatProfile, research: ResearchBundle | None) -> str:
+    c = profile.content
+    hooks = "\n".join(f"- {h.key}: {h.instruction}" for h in usable_hooks(profile, research))
+    shapes = "\n".join(f"- {s.key} ({s.label}): {s.outline}. Hợp khi: {s.when}" for s in c.story_shapes)
+    return f"""Bạn là trưởng biên tập của kênh video ngắn {c.channel_topic}. Người xem: {c.audience}. Từ một ý tưởng, hãy chọn BA góc tiếp cận KHÁC HẲN nhau cho ba phương án video.
 
 Mỗi góc gồm:
-- hookKind: một trong các kiểu mở bài dưới đây, ba góc phải dùng ba kiểu khác nhau.
+- hookKind: một kiểu mở bài trong danh sách dưới đây; ba góc dùng ba kiểu KHÁC nhau.
+- shape: một dáng câu chuyện trong danh sách dưới đây; nên chọn các dáng khác nhau (chỉ lặp khi chủ đề chỉ hợp một dáng).
 - angle: hướng đi của cả video, 1 câu.
 - opening: câu mở đầu nên nghe như thế nào, 1–2 câu mô tả (chưa phải lời thoại).
 
 KIỂU MỞ BÀI
-{kinds}
+{hooks}
+
+DÁNG CÂU CHUYỆN
+{shapes}
 
 NGUYÊN TẮC
-- Chỉ chọn "number" khi danh sách số liệu bên dưới có số đáng tin cậy (high). Không có thì chọn kiểu khác.
 - Mỗi góc phải khai thác một dữ kiện hoặc khía cạnh khác nhau của chủ đề, không chỉ khác cách nói.
 - Tránh những góc đã có trong "CÁC PHƯƠNG ÁN ĐÃ CÓ" và làm đúng feedback nếu có.
 
-Chỉ trả về JSON: {{"angles": [{{"hookKind": "...", "angle": "...", "opening": "..."}}, ... đúng 3 phần tử]}}"""
+Chỉ trả về JSON: {{"angles": [{{"hookKind": "...", "shape": "...", "angle": "...", "opening": "..."}}, ... đúng 3 phần tử]}}"""
 
 
 def _research_headlines(research: ResearchBundle | None) -> str:
     if research is None or not (research.facts or research.numbers):
-        return "KHÔNG có dữ liệu tham khảo: chỉ dùng hiểu biết chung, không chọn kiểu 'number'."
+        return "KHÔNG có dữ liệu tham khảo: chỉ dùng hiểu biết chung, không nêu số liệu."
     lines = [f"Tóm tắt: {research.summary}"] if research.summary else []
     lines += [f"- Dữ kiện: {f.claim} ({f.confidence})" for f in research.facts[:8]]
     lines += [
@@ -77,30 +75,34 @@ def _user(idea: str, research: ResearchBundle | None, feedback: str, previous: l
     parts = [f"Ý TƯỞNG: {idea}", f"DỮ LIỆU THAM KHẢO\n{_research_headlines(research)}"]
     if previous:
         parts.append(
-            "CÁC PHƯƠNG ÁN ĐÃ CÓ (không lặp lại):\n" + "\n".join(f"- {v.angle}" for v in previous[-6:])
+            "CÁC PHƯƠNG ÁN ĐÃ CÓ (không lặp lại):\n"
+            + "\n".join(f"- {v.angle}" + (f" [dáng: {v.shape}]" if v.shape else "") for v in previous[-6:])
         )
     if feedback.strip():
         parts.append(f"FEEDBACK CỦA NGƯỜI DUYỆT (bắt buộc đáp ứng):\n{feedback.strip()}")
     return "\n\n".join(parts)
 
 
-def _briefs(plan: AnglePlan) -> tuple[PlannerBrief, PlannerBrief, PlannerBrief]:
-    keys = ("A", "B", "C")
-    made = [
-        PlannerBrief(
-            key,  # type: ignore[arg-type]
-            f"{HOOK_KINDS[a.hook_kind]}\nHướng đi của video: {a.angle}\nCâu mở nên: {a.opening}",
-            a.hook_kind,
-            a.angle,
-        )
-        for key, a in zip(keys, plan.angles, strict=True)
-    ]
-    return made[0], made[1], made[2]
+def _briefs(plan: AnglePlan, profile: FormatProfile, research: ResearchBundle | None) -> tuple[PlannerBrief, PlannerBrief, PlannerBrief] | str:
+    """The briefs, or the reason the model's choice cannot be used."""
+    hooks = {h.key: h for h in usable_hooks(profile, research)}
+    shapes = {s.key: s for s in profile.content.story_shapes}
+    chosen = []
+    for key, a in zip("ABC", plan.angles, strict=True):
+        if a.hook_kind not in hooks:
+            return f"kiểu mở bài '{a.hook_kind}' không có hoặc chưa đủ dữ liệu để dùng"
+        if a.shape not in shapes:
+            return f"dáng câu chuyện '{a.shape}' không có trong luật"
+        chosen.append(make_brief(key, hooks[a.hook_kind], shapes[a.shape], a.angle, a.opening))
+    if len({a.hook_kind for a in plan.angles}) != 3:
+        return "ba góc phải có ba kiểu mở bài khác nhau"
+    return chosen[0], chosen[1], chosen[2]
 
 
 async def choose_angles(
     llm: LLMClient,
     *,
+    profile: FormatProfile,
     idea: str,
     research: ResearchBundle | None,
     feedback: str = "",
@@ -110,15 +112,16 @@ async def choose_angles(
     try:
         plan = await llm.complete_json(
             label="agent01-angles",
-            system=_system(),
+            system=_system(profile, research),
             user=_user(idea, research, feedback, previous or []),
             schema=AnglePlan,
             temperature=0.7,
             max_tokens=900,
         )
-        if any(a.hook_kind == "number" for a in plan.angles) and not has_reliable_number(research):
-            return fallback_briefs(research), "chọn góc: model đòi mở bằng số khi không có số đáng tin, dùng góc mặc định."
-        return _briefs(plan), None
+        result = _briefs(plan, profile, research)
+        if isinstance(result, str):
+            return fallback_briefs(profile, research), f"chọn góc: {result}; dùng góc theo luật."
+        return result, None
     except Exception as exc:  # noqa: BLE001
-        log.warning("không chọn được góc, dùng góc mặc định: %s", str(exc)[:200])
-        return fallback_briefs(research), f"chọn góc: dùng góc mặc định ({str(exc)[:120]})."
+        log.warning("không chọn được góc, dùng góc theo luật: %s", str(exc)[:200])
+        return fallback_briefs(profile, research), f"chọn góc: dùng góc theo luật ({str(exc)[:120]})."

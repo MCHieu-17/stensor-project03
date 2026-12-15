@@ -1,20 +1,10 @@
 {
-  "schemaVersion": 1,
-  "id": "v1",
-  "status": "active",
   "label": "stensor explainer v1",
-  "createdAt": "2026-12-14T00:00:00.000Z",
-  "publishedAt": "2026-12-14T00:00:00.000Z",
-  "basedOn": null,
-  "renderSpecVersion": 1,
-  "instruction": "Khởi tạo từ format hiện tại của kênh và video mẫu template_video.mp4.",
-  "summary": "8 chương, mỗi chương 28–45 từ, câu hoàn chỉnh; giải thích công nghệ bằng ví dụ đời thường, kết bằng CTA nhẹ.",
-  "sampleHashes": [
-    "b27269e9c2d800f44a001e345dd26f4bbdfac0dd2737be36b9dcdb19bb9cc4f4"
-  ],
   "brand": {
     "wordmark": "stensor",
-    "sourcePrefix": "NGUỒN:"
+    "sourcePrefix": "NGUỒN:",
+    "ctaTitle": "Bình luận cho mình biết",
+    "ctaAction": "Theo dõi {wordmark}"
   },
   "palette": {
     "cream": "#F2EDE1",
@@ -39,7 +29,9 @@
     "tailSec": 0.6
   },
   "limits": {
-    "chapters": 8,
+    "wordsTolerancePct": 15,
+    "chaptersMin": 4,
+    "chaptersMax": 10,
     "narrationWordsMin": 28,
     "narrationWordsMax": 45,
     "narrationWordsTotalMin": 224,
@@ -56,7 +48,10 @@
     "chapterLabelMax": 24,
     "sourceCharsMax": 64,
     "durationSecMin": 85,
-    "durationSecMax": 160
+    "durationSecMax": 160,
+    "sentenceWordsMax": 24,
+    "sentenceCharsMax": 170,
+    "chapterSecMax": 26
   },
   "structure": [
     {
@@ -67,7 +62,9 @@
         "hookAnalogy",
         "heroCard",
         "promptWorld"
-      ]
+      ],
+      "position": "open",
+      "required": false
     },
     {
       "key": "definition",
@@ -77,7 +74,9 @@
         "definitionCard",
         "flowDiagram",
         "heroCard"
-      ]
+      ],
+      "position": "any",
+      "required": false
     },
     {
       "key": "origin",
@@ -87,7 +86,9 @@
         "timeline",
         "statHero",
         "definitionCard"
-      ]
+      ],
+      "position": "any",
+      "required": false
     },
     {
       "key": "product",
@@ -97,7 +98,9 @@
         "promptWorld",
         "flowDiagram",
         "bulletIcons"
-      ]
+      ],
+      "position": "any",
+      "required": false
     },
     {
       "key": "evidence",
@@ -108,7 +111,9 @@
         "countGrid",
         "capabilityMeter",
         "comparisonSplit"
-      ]
+      ],
+      "position": "any",
+      "required": false
     },
     {
       "key": "players",
@@ -118,7 +123,9 @@
         "bulletIcons",
         "comparisonSplit",
         "heroCard"
-      ]
+      ],
+      "position": "any",
+      "required": false
     },
     {
       "key": "limits",
@@ -128,7 +135,9 @@
         "comparisonSplit",
         "bulletIcons",
         "definitionCard"
-      ]
+      ],
+      "position": "any",
+      "required": false
     },
     {
       "key": "cta",
@@ -137,7 +146,9 @@
       "preferredLayouts": [
         "ctaCard",
         "quizCards"
-      ]
+      ],
+      "position": "close",
+      "required": false
     }
   ],
   "language": {
@@ -158,7 +169,7 @@
     "numbersAsWords": true
   },
   "visual": {
-    "brief": "Nền kem, card trắng viền navy, minh hoạ vector phẳng, điểm nhấn coral và vàng; không ảnh chụp, không hiệu ứng hào nhoáng.",
+    "brief": "Nền kem, card trắng viền navy, minh hoạ vector phẳng, điểm nhấn coral và vàng; không ảnh chụp; chuyển động rõ nhịp, mượt, không loè loẹt.",
     "layoutPolicy": {
       "allowed": [
         "hookAnalogy",
@@ -202,6 +213,175 @@
     "delivery": "giải thích rõ ràng, xuống giọng cuối câu, không lên giọng kiểu quảng cáo",
     "englishTerms": "giữ nguyên tiếng Anh, đọc tự nhiên"
   },
+  "audio": {
+    "lexicon": {
+      "AI": "ây ai",
+      "GPU": "gi pi iu",
+      "CPU": "xi pi iu",
+      "TPU": "ti pi iu",
+      "LLM": "eo eo em",
+      "API": "ây pi ai",
+      "GPT": "gi pi ti",
+      "AGI": "ây gi ai",
+      "NLP": "en eo pi",
+      "CEO": "xi i âu",
+      "IT": "ai ti",
+      "UI": "diu ai",
+      "UX": "diu ếch",
+      "IoT": "ai âu ti",
+      "USB": "diu ét bi",
+      "OpenAI": "âu pần ây ai",
+      "ChatGPT": "chát gi pi ti",
+      "NVIDIA": "en vi đi a",
+      "GitHub": "gít hấp",
+      "Google": "gu gồ",
+      "YouTube": "diu túp",
+      "TikTok": "tích tóc"
+    },
+    "sentencePauseMs": 200,
+    "questionPauseMs": 350,
+    "bgm": {
+      "enabled": true,
+      "moods": [
+        "calm",
+        "tech"
+      ],
+      "volume": 0.12,
+      "duckTo": 0.45,
+      "fadeSec": 1.0
+    },
+    "sfx": {
+      "enabled": true,
+      "kinds": [
+        "whoosh"
+      ],
+      "maxPerVideo": 6,
+      "volume": 0.5
+    }
+  },
+  "content": {
+    "channelTopic": "công nghệ và AI",
+    "audience": "người Việt quan tâm công nghệ nhưng không nhất thiết là dân kỹ thuật",
+    "hookKinds": [
+      {
+        "key": "question",
+        "instruction": "Mở bằng CÂU HỎI hoặc tình huống quen thuộc kiểu \"bạn có bao giờ...\". Giọng gần gũi, đời thường.",
+        "needsFigure": false
+      },
+      {
+        "key": "number",
+        "instruction": "Mở bằng MỘT CON SỐ gây bất ngờ lấy từ dữ liệu tham khảo; nêu con số ngay câu đầu, giải thích ở các chương sau.",
+        "needsFigure": true
+      },
+      {
+        "key": "contrast",
+        "instruction": "Mở bằng SO SÁNH trước–sau hoặc cấu trúc \"không phải X mà là Y\"; tạo khoảng trống thông tin để người xem ở lại.",
+        "needsFigure": false
+      },
+      {
+        "key": "story",
+        "instruction": "Mở bằng MỘT TÌNH HUỐNG hoặc câu chuyện ngắn có nhân vật/sự kiện cụ thể, rồi mới nói ra bài học.",
+        "needsFigure": false
+      },
+      {
+        "key": "myth",
+        "instruction": "Mở bằng MỘT HIỂU LẦM phổ biến rồi lật lại nó bằng điều thực sự đúng.",
+        "needsFigure": false
+      },
+      {
+        "key": "stakes",
+        "instruction": "Mở bằng ĐIỀU CÓ THỂ XẢY RA hoặc cái giá của việc không hiểu chủ đề này, kể từ góc người xem.",
+        "needsFigure": false
+      }
+    ],
+    "storyShapes": [
+      {
+        "key": "explain",
+        "label": "Giải thích từ gốc",
+        "outline": "tình huống quen → nó là gì → nó vận hành thế nào → ví dụ → giới hạn → kết",
+        "when": "chủ đề là một khái niệm mới, cần giải thích"
+      },
+      {
+        "key": "myth",
+        "label": "Hiểu lầm → sự thật",
+        "outline": "hiểu lầm phổ biến → vì sao nhiều người tin → sự thật → bằng chứng → điều nên làm",
+        "when": "có niềm tin sai phổ biến để lật lại"
+      },
+      {
+        "key": "news",
+        "label": "Tin nóng",
+        "outline": "điều vừa xảy ra → vì sao quan trọng → ai liên quan → điều tiếp theo",
+        "when": "chủ đề là tin mới, cần ngắn gọn"
+      },
+      {
+        "key": "list",
+        "label": "Vài điều cần biết",
+        "outline": "mở bằng vấn đề → 3–4 điều cần biết, mỗi điều một chương → chốt lại",
+        "when": "chủ đề có nhiều ý ngang hàng"
+      }
+    ],
+    "maxFigures": 3,
+    "exampleNarration": null
+  },
+  "motion": {
+    "maxStaticSec": 4.0,
+    "shotEverySec": 3.5,
+    "onScreenWordsMax": 16,
+    "kineticText": true,
+    "canvas": true,
+    "enter": [
+      "fade",
+      "pop",
+      "slideUp",
+      "slideDown",
+      "slideLeft",
+      "slideRight",
+      "scale",
+      "wipe",
+      "blur",
+      "typewriter",
+      "countUp",
+      "draw"
+    ],
+    "emphasis": [
+      "pulse",
+      "shake",
+      "glow",
+      "underline",
+      "circle",
+      "punch",
+      "flash"
+    ],
+    "camera": [
+      "none",
+      "push",
+      "pull",
+      "panLeft",
+      "panRight",
+      "drift"
+    ],
+    "transitions": [
+      "cut",
+      "fade",
+      "slide",
+      "wipe",
+      "flip",
+      "clock",
+      "zoom"
+    ]
+  },
+  "schemaVersion": 3,
+  "id": "v1",
+  "status": "active",
+  "createdAt": "2026-12-14T00:00:00.000Z",
+  "publishedAt": "2026-12-14T00:00:00.000Z",
+  "basedOn": null,
+  "renderSpecVersion": 1,
+  "instruction": "Khởi tạo từ format hiện tại của kênh và video mẫu template_video.mp4.",
+  "summary": "8 chương, mỗi chương 28–45 từ, câu hoàn chỉnh; giải thích công nghệ bằng ví dụ đời thường, kết bằng CTA nhẹ.",
+  "sampleHashes": [
+    "b27269e9c2d800f44a001e345dd26f4bbdfac0dd2737be36b9dcdb19bb9cc4f4"
+  ],
   "metadata": {
     "changeNotes": [
       "Khởi tạo từ format hiện tại và video mẫu template_video.mp4."

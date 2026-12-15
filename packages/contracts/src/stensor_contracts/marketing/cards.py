@@ -10,7 +10,7 @@ here and cannot be switched off by a profile.
 
 from __future__ import annotations
 
-from .format import FormatProfile, soft_words_max
+from .format import FormatProfile
 
 # Profile rules that merely restate an invariant are not printed a second time.
 _INVARIANT_MARKERS = ("câu hoàn chỉnh", "ba chấm", "markdown", "emoji", "bullet", "bằng chữ")
@@ -28,10 +28,19 @@ def _own_rules(profile: FormatProfile) -> list[str]:
     ]
 
 
+def _beat_tag(b) -> str:
+    where = {"open": "hay ở đầu", "middle": "hay ở giữa", "close": "hay ở cuối"}.get(b.position, "")
+    return ", ".join(x for x in (where, "BẮT BUỘC có" if b.required else "") if x)
+
+
 def planner_card(profile: FormatProfile) -> str:
-    """Everything Agent 01 (the writer) must obey, in one block."""
+    """Everything Agent 01 (the writer) must obey, in one block. Built only from the profile."""
     L = profile.limits
-    beats = "\n".join(f"{i}. {b.label} — {b.goal}" for i, b in enumerate(profile.structure, 1))
+    content = profile.content
+    beats = "\n".join(
+        f"- {b.key}: {b.label} — {b.goal}" + (f" ({_beat_tag(b)})" if _beat_tag(b) else "")
+        for b in profile.structure
+    )
     rules = "".join(f"\n- {r}" for r in _own_rules(profile))
     own_banned = [b for b in profile.language.banned if not any(m in b.lower() for m in _INVARIANT_MARKERS)]
     banned = f"\n- Không dùng: {', '.join(own_banned)}." if own_banned else ""
@@ -41,52 +50,72 @@ def planner_card(profile: FormatProfile) -> str:
         if profile.language.numbers_as_words
         else "\n- Số liệu viết bằng chữ số; giọng đọc đọc đúng chữ số."
     )
+    figures = (
+        f"\n- Cả video nêu tối đa {content.max_figures} con số, mỗi số phải có trong dữ liệu tham khảo."
+        if content.max_figures is not None
+        else ""
+    )
     target = round((L.narration_words_min + L.narration_words_max) / 2 + 1e-9)
+    example = (
+        f'\n\nVÍ DỤ MỘT CHƯƠNG ĐÚNG ĐỘ DÀI\n"{content.example_narration}"' if content.example_narration else ""
+    )
     return f"""KÊNH & ĐỊNH DẠNG
-- Kênh công nghệ "{profile.brand.wordmark}", video dọc 9:16 (1080x1920, 30fps), ĐÚNG {L.chapters} chương, dưới {L.duration_sec_max} giây.
-- Người xem là người Việt quan tâm AI/công nghệ nhưng không nhất thiết là dân kỹ thuật.
+- Kênh "{profile.brand.wordmark}" về {content.channel_topic}; video dọc 9:16, dài {L.duration_sec_min}–{L.duration_sec_max} giây.
+- Người xem: {content.audience}.
 - Giọng đọc tiếng Việt, tốc độ ~{profile.timing.target_wpm} từ/phút ({profile.voice_style.pace}). Mỗi chương là MỘT câu chuyện nhỏ.
 - Cách đọc: {profile.voice_style.delivery} Thuật ngữ tiếng Anh: {profile.voice_style.english_terms}
 
-NGÂN SÁCH NỘI DUNG (bắt buộc, đếm trước khi trả lời)
-- Mỗi chương {L.narration_words_min}–{L.narration_words_max} từ, đích {target} từ. Chương cuối tối thiểu {L.last_chapter_words_min} từ.
-  (Hệ thống chấp nhận tới {soft_words_max(L)} từ nếu vẫn vừa khung chữ, nhưng hãy nhắm đúng đích.)
-- Đếm từ theo khoảng trắng: mỗi cụm cách nhau bởi dấu cách là 1 từ, kể cả thuật ngữ tiếng Anh.
-- Mỗi chương tối đa {L.caption_chars_max} ký tự, đích 170–215 ký tự.
-  {L.narration_words_max} từ tiếng Việt thường rơi vào khoảng {round(L.narration_words_max * 5.6)} ký tự, nên đừng viết quá 2–3 câu ngắn.
-- Tổng {L.chapters} chương: {L.narration_words_total_min}–{L.narration_words_total_max} từ (giới hạn cứng, vì quyết định độ dài video).
-  Nếu một chương bị ngắn, hãy thêm một mệnh đề giải thích ngắn; đừng kéo dài chương khác quá {L.narration_words_max} từ.
-- Mỗi câu tối đa {L.sentence_words_max} từ: phụ đề hiện từng câu (tối đa 2 dòng), nên câu dài hãy tách đôi.
-- Hook: ≤{L.hook_chars_max} ký tự. Angle: ≤{L.angle_chars_max} ký tự. Title: ≤{L.title_chars_max} ký tự.
-- whyItWorks: 1–2 câu, ≤{L.why_it_works_chars_max} ký tự.
-- estDurationSec: đặt khoảng 100; hệ thống sẽ tính lại từ tổng số từ.
+GIỚI HẠN CỨNG (hệ thống kiểm tra; vi phạm thì phương án bị trả về)
+- Số chương do BẠN chọn theo ý tưởng, từ {L.chapters_min} đến {L.chapters_max}. Ý ít thì ít chương; đừng kéo dài cho đủ.
+- Tổng toàn video {L.narration_words_total_min}–{L.narration_words_total_max} từ (quyết định độ dài video).
+- Mỗi câu tối đa {L.sentence_words_max} từ và {L.sentence_chars_max} ký tự: phụ đề hiện từng câu (tối đa 2 dòng), câu dài hãy tách đôi.
+- Một chương đọc không quá ~{L.chapter_sec_max} giây (~{round(L.chapter_sec_max * profile.timing.words_per_second)} từ).
+- Hook ≤{L.hook_chars_max} ký tự, angle ≤{L.angle_chars_max}, title ≤{L.title_chars_max}, whyItWorks ≤{L.why_it_works_chars_max} (1–2 câu).
+- estDurationSec: đặt khoảng giữa {L.duration_sec_min} và {L.duration_sec_max}; hệ thống tính lại từ tổng số từ.
 
-CẤU TRÚC {L.chapters} NHỊP (mỗi nhịp là một chương)
+GỢI Ý ĐỘ DÀI CHƯƠNG (mềm, lệch vẫn được)
+- Mỗi chương thường {L.narration_words_min}–{L.narration_words_max} từ (đích {target}, khoảng {round(target * 5.6)} ký tự); chương cuối ≥{L.last_chapter_words_min} từ.
+- Đếm từ theo khoảng trắng: mỗi cụm cách nhau bởi dấu cách là 1 từ, kể cả thuật ngữ tiếng Anh.
+- Chương ngắn mà ý đã trọn thì để ngắn; đừng độn chữ.
+
+CẤU TRÚC: THƯ VIỆN NHỊP (gợi ý, không phải khuôn)
+Bạn được chọn nhịp nào hợp, sắp xếp lại, bỏ qua hoặc thêm nhịp riêng. Ghi khoá nhịp vào "beat" của chương (nhịp riêng thì đặt khoá ngắn).
 {beats}
 
 NGÔN NGỮ
 - {profile.language.tone}
-- Giữ nguyên thuật ngữ tiếng Anh phổ biến (world model, robot, GPU, open source, prompt...). Không dịch máy móc, không phiên âm.{numbers}
-- Không bịa số liệu. Nếu không chắc, dùng phát biểu định tính.
+- Giữ nguyên thuật ngữ tiếng Anh phổ biến, không dịch máy móc, không phiên âm.{numbers}
+- Không bịa số liệu. Nếu không chắc, dùng phát biểu định tính.{figures}
 - Dòng nguồn nhỏ ở góc dưới luôn hiện; hệ thống tự suy ra từ dữ kiện đã dẫn (facts), bạn không viết nguồn.{rules}{banned}
 
-{INVARIANTS}
-
-VÍ DỤ ĐỘ DÀI ĐÚNG (30 từ, ~145 ký tự)
-"World model là bản đồ thu nhỏ của thế giới. Nó học từ video để đoán điều gì xảy ra tiếp theo, như bạn đoán quả bóng rơi ở đâu."
+{INVARIANTS}{example}
 
 PHONG CÁCH HÌNH ẢNH (để bạn hình dung khi viết)
 {profile.visual.brief}
 """
 
 
+def motion_card(profile: FormatProfile) -> str:
+    """The motion rules as text for the director (and the format editor)."""
+    m = profile.motion
+    return f"""CHUYỂN ĐỘNG (luật cứng, hệ thống sẽ kiểm tra)
+- Không để quá {m.max_static_sec:g} giây liền không có gì xảy ra (cảnh mới, phần tử xuất hiện, nhấn mạnh). Camera trôi không tính.
+- Đổi cảnh (shot) ít nhất mỗi {m.shot_every_sec:g} giây.
+- Chữ trên màn hình mỗi cảnh tối đa {m.on_screen_words_max} từ (phụ đề không tính). Ưu tiên hình, số lớn, chữ động hơn câu dài.
+- Hiệu ứng xuất hiện được dùng: {", ".join(m.enter)}.
+- Nhấn mạnh được dùng: {", ".join(m.emphasis)}.
+- Camera được dùng: {", ".join(m.camera)}.
+- Chuyển cảnh được dùng: {", ".join(m.transitions)}.
+- Chữ động (kineticText): {"được dùng" if m.kinetic_text else "KHÔNG dùng"}. Canvas tự do: {"được dùng" if m.canvas else "KHÔNG dùng"}.
+"""
+
+
 def director_card(profile: FormatProfile) -> str:
-    """Everything Agent 02 (the motion designer) needs: visual rhythm, brief, beat goals."""
+    """Everything Agent 02 (the motion designer) needs: visual rhythm, brief, motion rules, beat goals."""
     policy = profile.visual.layout_policy
     adjacent = "- Không dùng cùng một layout hai chương liền nhau.\n" if policy.no_adjacent_repeat else ""
     beats = "\n".join(
-        f"{i}. {b.label} — {b.goal} (layout hợp: {', '.join(b.preferred_layouts)})"
-        for i, b in enumerate(profile.structure, 1)
+        f"- {b.key}: {b.label} — {b.goal} (layout hợp: {', '.join(b.preferred_layouts)})" for b in profile.structure
     )
     palette = ", ".join(
         f"{k}={v}" for k, v in profile.palette.model_dump(by_alias=True).items() if v.startswith("#")
@@ -95,13 +124,15 @@ def director_card(profile: FormatProfile) -> str:
 {profile.visual.brief}
 Bảng màu có sẵn (renderer tự áp, chỉ để bạn hình dung): {palette}.
 
-NHỊP HÌNH ẢNH (luật cứng, hệ thống sẽ kiểm tra)
+NHỊP LAYOUT (luật cứng, hệ thống sẽ kiểm tra)
 - Chương 1 phải dùng một trong: {", ".join(policy.first)}.
 - Chương cuối phải dùng một trong: {", ".join(policy.last)}.
 - Chỉ dùng các layout trong danh sách cho phép: {", ".join(policy.allowed)}.
 {adjacent}- Mỗi layout tối đa {policy.max_repeat} lần trong video.
-- Ít nhất {policy.min_distinct} layout khác nhau trong một video.
+- Ít nhất {min(policy.min_distinct, 99)} layout khác nhau (hoặc bằng số chương nếu video ngắn hơn).
+Với cảnh nhiều shot, luật này áp dụng cho shot ĐẦU của mỗi chương.
 
-MỤC TIÊU TỪNG NHỊP (chương i ứng với nhịp i)
+{motion_card(profile)}
+THƯ VIỆN NHỊP (mỗi chương có thể ghi nhịp nó dùng; chỉ để hiểu ý đồ)
 {beats}
 """

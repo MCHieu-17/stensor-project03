@@ -14,7 +14,7 @@ from pydantic import Field
 from pydantic.alias_generators import to_camel
 
 from ..base import CamelModel, bounded
-from .format import FormatLimits, _EditableSections
+from .format import FormatLimits, MotionRules, _EditableSections
 
 EDITABLE_SECTIONS: tuple[str, ...] = tuple(to_camel(name) for name in _EditableSections.model_fields)
 MAX_OPS = 40
@@ -94,6 +94,16 @@ def limits_help() -> str:
     """One line per numeric limit with its allowed range, so the model stays inside the schema."""
     lines = []
     for name, info in FormatLimits.model_fields.items():
+        bounds = {type(m).__name__: getattr(m, type(m).__name__.lower(), None) for m in info.metadata}
+        lo, hi = bounds.get("Ge"), bounds.get("Le")
+        if lo is not None or hi is not None:
+            lines.append(f"{to_camel(name)}: {lo}–{hi}")
+    return "; ".join(lines)
+
+
+def motion_help() -> str:
+    lines = []
+    for name, info in MotionRules.model_fields.items():
         bounds = {type(m).__name__: getattr(m, type(m).__name__.lower(), None) for m in info.metadata}
         lo, hi = bounds.get("Ge"), bounds.get("Le")
         if lo is not None or hi is not None:

@@ -122,9 +122,9 @@ async def test_editor_applies_ops_and_only_those_fields_change(profile):
     assert p.limits.narration_words_min == 30 and p.language.rules[-1] == "Ưu tiên ví dụ đời thường."
     # everything else is untouched
     assert p.structure == profile.structure and p.palette == profile.palette and p.timing == profile.timing
-    assert p.limits.chapters == profile.limits.chapters
+    assert p.limits.chapters_max == profile.limits.chapters_max
     assert out.change_notes == ["Mẫu nói đều hơn.", "Mẫu hay dùng."]
-    assert p.metadata.change_notes == out.change_notes and p.schema_version == 2
+    assert p.metadata.change_notes == out.change_notes and p.schema_version == 3
 
 
 async def test_editor_prompt_is_static_and_small_but_complete(profile):
@@ -149,34 +149,36 @@ async def test_editor_reports_bad_ops_and_retries(profile):
 
 
 async def test_editor_retries_when_cross_field_rules_fail(profile):
-    # 5 chapters but the structure still has 8 beats → the server rejects it and says why
-    bad = {"summary": "Sai.", "rationale": "Giảm số chương nhưng quên cấu trúc.", "ops": [
-        {"op": "set", "path": "limits.chapters", "value": 5, "reason": "Giảm số chương."}
+    # a minimum above the maximum → the server rejects it and says why
+    bad = {"summary": "Sai.", "rationale": "Nâng số chương tối thiểu quá cao.", "ops": [
+        {"op": "set", "path": "limits.chaptersMin", "value": 11, "reason": "Nâng số chương tối thiểu."}
     ]}  # fmt: skip
     good = {"summary": "Giữ.", "rationale": "Không cần thay đổi vì mẫu khớp luật.", "ops": []}
     chat = Script([bad, good])
     out = await draft_format(LLMClient(chat=chat), draft_input(profile), mock=False)
-    assert out.proposed.limits.chapters == profile.limits.chapters
-    assert len(chat.prompts) == 2 and "LẦN TRƯỚC SAI" in chat.prompts[1] and "nhịp" in chat.prompts[1]
+    assert out.proposed.limits.chapters_min == profile.limits.chapters_min
+    assert len(chat.prompts) == 2 and "LẦN TRƯỚC SAI" in chat.prompts[1] and "tối thiểu" in chat.prompts[1]
 
 
 async def test_editor_fails_after_two_inconsistent_answers(profile):
-    bad = {"summary": "Sai.", "rationale": "Giảm số chương nhưng quên cấu trúc.", "ops": [
-        {"op": "set", "path": "limits.chapters", "value": 5, "reason": "Giảm số chương."}
+    bad = {"summary": "Sai.", "rationale": "Nâng số chương tối thiểu quá cao.", "ops": [
+        {"op": "set", "path": "limits.chaptersMin", "value": 11, "reason": "Nâng số chương tối thiểu."}
     ]}  # fmt: skip
     with pytest.raises(AgentTaskError) as err:
         await draft_format(LLMClient(chat=Script([bad, bad])), draft_input(profile), mock=False)
     assert err.value.code == "format_invalid"
 
 
-async def test_editor_can_change_the_chapter_count_with_a_consistent_patch(profile):
-    ops = [{"op": "set", "path": "limits.chapters", "value": 7, "reason": "Mẫu có 7 nhịp."},
-           {"op": "remove", "path": "structure.5", "reason": "Bỏ nhịp 'người chơi lớn'."},
-           {"op": "set", "path": "limits.narrationWordsTotalMax", "value": 315, "reason": "7 × 45."},
-           {"op": "set", "path": "limits.narrationWordsTotalMin", "value": 196, "reason": "7 × 28."}]  # fmt: skip
-    chat = Script([{"summary": "7 chương.", "rationale": "Mẫu có bảy nhịp rõ ràng.", "ops": ops}])
+async def test_editor_can_change_the_chapter_range_and_the_motion_rules_with_a_consistent_patch(profile):
+    ops = [{"op": "set", "path": "limits.chaptersMin", "value": 5, "reason": "Mẫu không bao giờ dưới 5 nhịp."},
+           {"op": "set", "path": "limits.chaptersMax", "value": 7, "reason": "Mẫu không quá 7 nhịp."},
+           {"op": "set", "path": "motion.maxStaticSec", "value": 3, "reason": "Mẫu đổi hình mỗi 3 giây."},
+           {"op": "remove", "path": "motion.camera", "value": "pull", "reason": "Mẫu không zoom ra."}]  # fmt: skip
+    chat = Script([{"summary": "5–7 chương, động hơn.", "rationale": "Mẫu có 5 đến 7 nhịp và đổi hình nhanh.", "ops": ops}])
     out = await draft_format(LLMClient(chat=chat), draft_input(profile), mock=False)
-    assert out.proposed.limits.chapters == 7 and len(out.proposed.structure) == 7
+    p = out.proposed
+    assert (p.limits.chapters_min, p.limits.chapters_max) == (5, 7) and p.motion.max_static_sec == 3
+    assert "pull" not in p.motion.camera and "push" in p.motion.camera
 
 
 def test_apply_patch_never_invents_fields_or_touches_server_owned_ones(profile):
@@ -185,7 +187,7 @@ def test_apply_patch_never_invents_fields_or_touches_server_owned_ones(profile):
 
     editable = _editable(profile)
     ops = [PatchOp(op="set", path="id", value="v9", reason="không được"),
-           PatchOp(op="add", path="limits.chapters", value=1, reason="không phải danh sách"),
+           PatchOp(op="add", path="limits.chaptersMin", value=1, reason="không phải danh sách"),
            PatchOp(op="remove", path="structure.99", reason="ngoài phạm vi")]  # fmt: skip
     out, errors = apply_patch(editable, ops)
     assert out == editable and len(errors) == 3 and "id" not in out

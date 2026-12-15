@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from stensor_agent_kit import AgentTaskError, LLMClient
-from stensor_contracts.marketing.format import FormatProfile
+from stensor_contracts.marketing.format import FormatProfile, profile_chapter_chars_cap
 from stensor_contracts.marketing.video import Agent02Output, ChapterSpec, PlanVariant, VideoSpec
 
 from ..text import clean_narration
@@ -72,7 +72,7 @@ async def write_spec(
     for _ in range(2):
         spec = _assemble(variant, await _ask_model(llm, variant, profile, feedback))
         last_errors = lint_spec(
-            spec, variant.outline, profile.limits.caption_chars_max, profile.visual.layout_policy
+            spec, variant.outline, profile_chapter_chars_cap(profile), profile.visual.layout_policy
         )
         if not last_errors:
             return spec

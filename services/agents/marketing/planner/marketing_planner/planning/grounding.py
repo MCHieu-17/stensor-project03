@@ -78,13 +78,12 @@ async def ground_variant(
     if added:
         adjustments.append(f"{label}: tự gắn {added} mã dữ kiện cho chương có số liệu.")
 
-    last = len(current.outline) - 1
     for i in range(len(current.outline)):
         bad = unsupported(current.outline[i].narration, allowed)
         if not bad:
             continue
         chapter = current.outline[i]
-        minimum = limits.last_chapter_words_min if i == last else limits.narration_words_min
+        minimum = limits.chapter_words_hard_min
         narration: str | None = None
         if llm is not None:
             hint = f"Số {', '.join(bad)} KHÔNG có trong dữ liệu. Hãy bỏ số đó hoặc diễn đạt định tính."
