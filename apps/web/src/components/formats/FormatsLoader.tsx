@@ -5,6 +5,7 @@ import type { FormatDraft, FormatProfile } from "@contracts/types";
 import { Notice } from "@/components/app/Notice";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormatsView, type SampleView, type VersionEntry } from "@/components/formats/FormatsView";
+import type { RuleHealth, SignalView } from "@/components/formats/shared";
 import { api, MARKETING } from "@/lib/api";
 
 type Overview = {
@@ -12,6 +13,8 @@ type Overview = {
   versions: VersionEntry[];
   samples: SampleView[];
   drafts: FormatDraft[];
+  signals?: SignalView[];
+  health?: RuleHealth;
 };
 
 export function FormatsLoader() {
@@ -40,6 +43,8 @@ export function FormatsLoader() {
       initialVersions={data.versions}
       initialSamples={data.samples}
       initialDrafts={data.drafts}
+      initialSignals={data.signals}
+      initialHealth={data.health}
     />
   );
 }

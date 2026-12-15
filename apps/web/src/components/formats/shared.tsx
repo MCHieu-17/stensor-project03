@@ -9,6 +9,9 @@ export type VersionEntry = {
   sampleHashes: string[];
   summary: string;
 };
+export type SignalView = { id: number; source: string; label: string; text: string; projectId: string | null; at: string };
+export type RuleHealth = { days: number; attempts: number; failed: number; incomplete: number; signalsOpen: number; signalsTotal: number };
+
 export type SampleView = SampleRecord & { frameCount?: number; videoUrl?: string | null };
 
 export const SAMPLE_STATUS_LABEL: Record<SampleRecord["status"], string> = {
@@ -22,6 +25,7 @@ export const LIMIT_LABELS: Array<[keyof FormatProfile["limits"], string]> = [
   ["chapters", "Số chương"],
   ["narrationWordsMin", "Từ tối thiểu mỗi chương"],
   ["narrationWordsMax", "Từ tối đa mỗi chương"],
+  ["wordsTolerancePct", "Cho phép vượt (%)"],
   ["narrationWordsTotalMin", "Tổng từ tối thiểu"],
   ["narrationWordsTotalMax", "Tổng từ tối đa"],
   ["captionCharsMax", "Ký tự caption tối đa"],

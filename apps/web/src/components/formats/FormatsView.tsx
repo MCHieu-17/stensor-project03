@@ -14,7 +14,7 @@ import { ActiveRules } from "./ActiveRules";
 import { DraftTab } from "./DraftTab";
 import { HistoryTab } from "./HistoryTab";
 import { SamplesTab } from "./SamplesTab";
-import type { SampleView, VersionEntry } from "./shared";
+import type { RuleHealth, SampleView, SignalView, VersionEntry } from "./shared";
 
 export type { SampleView, VersionEntry } from "./shared";
 
@@ -23,15 +23,26 @@ type Props = {
   initialVersions: VersionEntry[];
   initialSamples: SampleView[];
   initialDrafts: FormatDraft[];
+  initialSignals?: SignalView[];
+  initialHealth?: RuleHealth | null;
 };
 
 type TabKey = "rules" | "samples" | "draft" | "history";
 
-export function FormatsView({ initialActive, initialVersions, initialSamples, initialDrafts }: Props) {
+export function FormatsView({
+  initialActive,
+  initialVersions,
+  initialSamples,
+  initialDrafts,
+  initialSignals = [],
+  initialHealth = null,
+}: Props) {
   const [active, setActive] = useState(initialActive);
   const [versions, setVersions] = useState(initialVersions);
   const [samples, setSamples] = useState(initialSamples);
   const [drafts, setDrafts] = useState(initialDrafts);
+  const [signals, setSignals] = useState(initialSignals);
+  const [health, setHealth] = useState(initialHealth);
   const [selected, setSelected] = useState<string[]>(
     initialSamples.filter((sample) => sample.status === "ready").map((sample) => sample.hash),
   );
@@ -55,7 +66,11 @@ export function FormatsView({ initialActive, initialVersions, initialSamples, in
       versions: VersionEntry[];
       samples: SampleView[];
       drafts: FormatDraft[];
+      signals?: SignalView[];
+      health?: RuleHealth;
     }>(`${MARKETING}/formats`);
+    setSignals(data.signals ?? []);
+    setHealth(data.health ?? null);
     setActive(data.active);
     setVersions(data.versions);
     setSamples(data.samples);
@@ -141,6 +156,14 @@ export function FormatsView({ initialActive, initialVersions, initialSamples, in
     await run("draft", async () => {
       await api(`${MARKETING}/formats/drafts`, { body: { instruction, sampleHashes: selected } });
       toast.success("Hệ thống đang đọc mẫu và soạn luật mới.");
+      await refresh();
+    });
+  }
+
+  async function suggestFromFeedback() {
+    await run("suggest", async () => {
+      await api(`${MARKETING}/formats/drafts/from-feedback`, { method: "POST" });
+      toast.success("Hệ thống đang đọc góp ý của bạn và soạn luật mới.");
       await refresh();
     });
   }
@@ -250,6 +273,9 @@ export function FormatsView({ initialActive, initialVersions, initialSamples, in
             onPublish={publish}
             onDiscard={discard}
             goToSamples={() => setTab("samples")}
+            signals={signals}
+            health={health}
+            onSuggest={() => void suggestFromFeedback()}
           />
         </TabsContent>
         <TabsContent value="history">

@@ -10,7 +10,8 @@ import { Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Diff } from "./Diff";
-import { when, type SampleView } from "./shared";
+import { FeedbackSignals } from "./FeedbackSignals";
+import { when, type RuleHealth, type SampleView, type SignalView } from "./shared";
 
 const DRAFT_STATUS: Record<FormatDraft["status"], { label: string; tone: "warn" | "info" | "danger" }> = {
   queued: { label: "Đang chờ hệ thống", tone: "info" },
@@ -32,6 +33,9 @@ export function DraftTab({
   onPublish,
   onDiscard,
   goToSamples,
+  signals,
+  health,
+  onSuggest,
 }: {
   active: FormatProfile;
   draft: FormatDraft | null;
@@ -45,6 +49,9 @@ export function DraftTab({
   onPublish: (id: string) => void;
   onDiscard: (id: string) => void;
   goToSamples: () => void;
+  signals: SignalView[];
+  health: RuleHealth | null;
+  onSuggest: () => void;
 }) {
   if (!draft) {
     return (
@@ -106,6 +113,7 @@ export function DraftTab({
             Soạn luật mới
           </Button>
         </div>
+        <FeedbackSignals signals={signals} health={health} busy={busy} onSuggest={onSuggest} />
       </div>
     );
   }
