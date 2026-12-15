@@ -49,7 +49,7 @@ async def analyze_sample(ctx: TaskContext, data: SampleAnalyzeInput, deps: Deps)
     await ctx.progress(0.05, "Đang đọc video mẫu")
     info = await deps.renderer.run(
         "tools.media.inspect",
-        {"file": data.file, "frames_dir": data.frames_dir, "audio_file": audio_rel, "frame_count": 6},
+        {"file": data.file, "frames_dir": data.frames_dir, "audio_file": audio_rel, "frame_count": 8},
         ctx,
         on_progress=lambda p, m: ctx.progress(0.05 + p * 0.45, m or "Đang trích frame"),
     )
@@ -82,18 +82,26 @@ async def analyze_sample(ctx: TaskContext, data: SampleAnalyzeInput, deps: Deps)
 
     words = (transcript or {}).get("words") or []
     stats = speech_stats(words)
-    estimated = stats.get("estimated_chapters")
-    estimated = estimated if estimated and estimated >= 4 else None
-    if words and not estimated:
+    cuts = [float(c) for c in info.get("scene_cuts") or []]
+    from_pauses = stats.get("estimated_chapters")
+    from_pauses = from_pauses if from_pauses and from_pauses >= 4 else None
+    # measured hard cuts beat a guess from pauses in the voice
+    estimated = len(cuts) + 1 if 3 <= len(cuts) <= 11 else from_pauses
+    if not estimated:
         warnings.append(
-            "Không ước lượng được số nhịp từ khoảng lặng (video cắt cứng, nói liên tục); "
+            "Không ước lượng được số nhịp (không thấy cắt cảnh rõ, giọng đọc liên tục); "
             "giữ cấu trúc hiện tại."
+        )
+    elif from_pauses and abs(estimated - from_pauses) > 1:
+        warnings.append(
+            f"Đo được {len(cuts)} điểm cắt cảnh (~{estimated} nhịp) nhưng khoảng lặng gợi ý "
+            f"{from_pauses}; ưu tiên số đo cắt cảnh."
         )
     excerpt = " ".join(((transcript or {}).get("text") or "").split())[:1800]
 
     await ctx.progress(0.7, "Đang phân tích hình ảnh")
     try:
-        notes, vision_warnings = await analyze_frames(
+        vision, vision_warnings = await analyze_frames(
             deps.llm,
             deps.storage,
             frames=frames,
@@ -101,6 +109,7 @@ async def analyze_sample(ctx: TaskContext, data: SampleAnalyzeInput, deps: Deps)
             transcript_excerpt=excerpt,
             mode=deps.settings.format_vision,
             mock=deps.settings.mock_agents,
+            cuts=cuts,
         )
     except Exception as exc:  # noqa: BLE001
         raise AgentTaskError("vision_failed", f"Phân tích hình ảnh lỗi: {exc}", retryable=True) from exc
@@ -118,8 +127,10 @@ async def analyze_sample(ctx: TaskContext, data: SampleAnalyzeInput, deps: Deps)
         speech_rate_wpm=stats.get("speech_rate_wpm"),
         pause_count=stats.get("pause_count"),
         estimated_chapters=estimated,
+        scene_cuts=cuts[:200],
+        visual=vision.visual() if vision else None,
         palette=(info.get("palette") or [])[:8],
-        visual_notes=notes,
+        visual_notes=vision.notes[:3000] if vision else None,
         transcript_excerpt=excerpt or None,
         warnings=warnings[:12],
     )

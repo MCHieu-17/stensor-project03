@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { getVideoMetadata } from "@remotion/renderer";
@@ -49,6 +50,66 @@ function run(args: string[], signal: AbortSignal, timeoutMs = 120_000): Promise<
       else reject(new Error(`ffmpeg mã ${code}: ${Buffer.concat(errors).toString("utf8").slice(-400)}`));
     });
   });
+}
+
+/** Mean absolute luma difference between two same-size frames, 0..1. */
+export function frameDiff(a: Uint8Array, b: Uint8Array): number {
+  const n = Math.min(a.length, b.length);
+  if (!n) return 0;
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += Math.abs(a[i] - b[i]);
+  return sum / n / 255;
+}
+
+/** Seconds of hard cuts: where consecutive sampled frames differ by more than ``threshold``. */
+export function cutsFromDiffs(
+  diffs: number[],
+  fps: number,
+  threshold = 0.16,
+  limit = 200,
+  mergeWithinSec = 0.7,
+): number[] {
+  const out: number[] = [];
+  diffs.forEach((diff, i) => {
+    if (diff <= threshold || out.length >= limit) return;
+    const at = Math.round(((i + 1) / fps) * 100) / 100;
+    // a transition animation spans several frames: keep only its first
+    if (out.length === 0 || at - out[out.length - 1] > mergeWithinSec) out.push(at);
+  });
+  return out;
+}
+
+function lumaOf(file: Uint8Array): Uint8Array {
+  const image = decodeJpeg(file, { useTArray: true });
+  const gray = new Uint8Array(image.width * image.height);
+  for (let i = 0; i < gray.length; i++) {
+    const o = i * 4;
+    gray[i] = (image.data[o] * 299 + image.data[o + 1] * 587 + image.data[o + 2] * 114) / 1000;
+  }
+  return gray;
+}
+
+/**
+ * Rhythm of a sample (hard cuts), measured instead of guessed by a model. Remotion's bundled ffmpeg
+ * has no ``select``/``rawvideo``, so tiny JPEGs are written and compared here.
+ */
+export async function sceneCuts(source: string, durationSec: number, signal: AbortSignal): Promise<number[]> {
+  const fps = durationSec > 300 ? 3 : 6;
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "cuts-"));
+  try {
+    await run(["-i", source, "-an", "-r", String(fps), "-vf", "scale=48:80", "-q:v", "6", "-y", path.join(dir, "%05d.jpg")], signal, 180_000);
+    const files = (await fs.readdir(dir)).filter((f) => f.endsWith(".jpg")).sort();
+    const diffs: number[] = [];
+    let previous: Uint8Array | null = null;
+    for (const name of files) {
+      const luma = lumaOf(await fs.readFile(path.join(dir, name)));
+      if (previous) diffs.push(frameDiff(previous, luma));
+      previous = luma;
+    }
+    return cutsFromDiffs(diffs, fps);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
 }
 
 export function frameTimes(durationSec: number, count: number): number[] {
@@ -111,6 +172,13 @@ export async function inspectMedia(
     ctx.progress((index + 1) / (times.length + 1), "Đang trích frame");
   }
 
+  let cuts: number[] = [];
+  try {
+    cuts = await sceneCuts(source, durationSec, ctx.signal);
+  } catch (error) {
+    warnings.push(`Không đo được nhịp cắt cảnh: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
   let audioFile: string | null = null;
   if (input.audio_file) {
     const target = await ctx.storage.output(input.audio_file);
@@ -135,6 +203,7 @@ export async function inspectMedia(
     },
     frames,
     palette: [...palette.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([color]) => color),
+    scene_cuts: cuts,
     audio_file: audioFile,
     warnings,
   };

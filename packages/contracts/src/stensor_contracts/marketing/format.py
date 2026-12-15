@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, StringConstraints, model_validator
 
@@ -47,6 +47,9 @@ class LayoutPolicy(StrictCamelModel):
 
 
 class FormatLimits(StrictCamelModel):
+    # Soft: how far a chapter may run past ``narrationWordsMax`` before it must be rewritten. Models
+    # cannot count words exactly; the TOTAL and the caption characters stay hard limits.
+    words_tolerance_pct: int = Field(default=15, ge=0, le=40)
     chapters: int = Field(ge=4, le=12)
     narration_words_min: int = Field(ge=12, le=60)
     narration_words_max: int = Field(ge=16, le=70)
@@ -128,8 +131,22 @@ class _EditableSections(StrictCamelModel):
     voice_style: VoiceStyle
 
 
+PROFILE_SCHEMA_VERSION = 2
+
+
+def upgrade_profile(data: Any) -> Any:
+    """Profiles stored as v1 keep loading: new sections are filled with their defaults."""
+    if not isinstance(data, dict):
+        return data
+    out = dict(data)
+    if out.get("schemaVersion", out.get("schema_version", 1)) < 2:
+        out["schemaVersion"] = 2
+        out.pop("schema_version", None)
+    return out
+
+
 class FormatProfile(_EditableSections):
-    schema_version: Literal[1] = 1
+    schema_version: Literal[1, 2] = PROFILE_SCHEMA_VERSION
     id: VersionId
     status: Literal["draft", "active", "archived"]
     created_at: str = Field(min_length=10, max_length=40)
@@ -140,6 +157,11 @@ class FormatProfile(_EditableSections):
     summary: bounded(800, 3)
     sample_hashes: list[Sha256] = Field(max_length=50)
     metadata: ProfileMetadata
+
+    @model_validator(mode="before")
+    @classmethod
+    def _upgrade(cls, data: Any) -> Any:
+        return upgrade_profile(data)
 
     @model_validator(mode="after")
     def _cross_checks(self) -> FormatProfile:
@@ -191,6 +213,18 @@ class FormatDraft(StrictCamelModel):
     change_notes: list[str] = Field(default_factory=list, max_length=20)
 
 
+class SampleVisual(StrictCamelModel):
+    """What the vision pass SAW, as fields (not prose), so several samples can be compared by code."""
+
+    caption_position: Literal["top", "middle", "bottom", "none", "unknown"] = "unknown"
+    caption_lines: int | None = Field(default=None, ge=0, le=8)
+    caption_style: bounded(240) | None = None
+    hook_kind: bounded(160) | None = None  # e.g. "câu hỏi", "con số", "so sánh trước-sau"
+    beats: list[bounded(100)] = Field(default_factory=list, max_length=12)  # in order of appearance
+    motifs: list[bounded(100)] = Field(default_factory=list, max_length=8)
+    brand_note: bounded(200) | None = None
+
+
 class SampleAnalysis(StrictCamelModel):
     duration_sec: float = Field(ge=0)
     width: int = Field(gt=0)
@@ -203,6 +237,8 @@ class SampleAnalysis(StrictCamelModel):
     speech_rate_wpm: float | None = Field(default=None, ge=0)
     pause_count: int | None = Field(default=None, ge=0)
     estimated_chapters: int | None = Field(default=None, gt=0)
+    scene_cuts: list[float] = Field(default_factory=list, max_length=200)  # measured, in seconds
+    visual: SampleVisual | None = None
     palette: list[str] = Field(default_factory=list, max_length=8)
     visual_notes: str | None = Field(default=None, max_length=3000)
     transcript_excerpt: str | None = Field(default=None, max_length=4000)
@@ -241,6 +277,13 @@ def contrast_ratio(a: str, b: str) -> float | None:
         return None
     light, dark = (la, lb) if la > lb else (lb, la)
     return (light + 0.05) / (dark + 0.05)
+
+
+def soft_words_max(limits: FormatLimits) -> int:
+    """Per-chapter acceptance ceiling: the target maximum plus the format's tolerance."""
+    return limits.narration_words_max + max(
+        3, round(limits.narration_words_max * limits.words_tolerance_pct / 100)
+    )
 
 
 def format_profile_issues(profile: FormatProfile) -> list[str]:

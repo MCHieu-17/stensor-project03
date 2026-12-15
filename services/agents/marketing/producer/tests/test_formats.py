@@ -2,10 +2,9 @@ import json
 
 import pytest
 from marketing_producer.formats.analyze import analyze_sample, speech_stats
-from marketing_producer.formats.editor import draft_format, merge_profile, mock_proposal
+from marketing_producer.formats.editor import build_editor_system, draft_format
 from stensor_agent_kit import AgentTaskError, LLMClient
 from stensor_contracts.marketing import FormatDraftInput, SampleAnalyzeInput
-from stensor_contracts.marketing.format import FormatProposal
 
 from .conftest import Ctx
 
@@ -109,25 +108,104 @@ class Script:
         return json.dumps(reply), None
 
 
+async def test_editor_applies_ops_and_only_those_fields_change(profile):
+    chat = Script([{
+        "summary": "Siết nhẹ.", "rationale": "Mẫu nói đều hơn luật hiện tại, nên nâng mức tối thiểu.",
+        "warnings": [],
+        "ops": [
+            {"op": "set", "path": "limits.narrationWordsMin", "value": 30, "reason": "Mẫu nói đều hơn."},
+            {"op": "add", "path": "language.rules", "value": "Ưu tiên ví dụ đời thường.", "reason": "Mẫu hay dùng."},
+        ],
+    }])  # fmt: skip
+    out = await draft_format(LLMClient(chat=chat), draft_input(profile), mock=False)
+    p = out.proposed
+    assert p.limits.narration_words_min == 30 and p.language.rules[-1] == "Ưu tiên ví dụ đời thường."
+    # everything else is untouched
+    assert p.structure == profile.structure and p.palette == profile.palette and p.timing == profile.timing
+    assert p.limits.chapters == profile.limits.chapters
+    assert out.change_notes == ["Mẫu nói đều hơn.", "Mẫu hay dùng."]
+    assert p.metadata.change_notes == out.change_notes and p.schema_version == 2
+
+
+async def test_editor_prompt_is_static_and_small_but_complete(profile):
+    chat = Script([{"summary": "Không đổi.", "rationale": "Luật hiện tại đã đúng với mẫu.", "ops": []}])
+    out = await draft_format(LLMClient(chat=chat), draft_input(profile), mock=False)
+    assert out.change_notes == ["Không đổi luật."] and out.proposed.limits == profile.limits
+    system = build_editor_system()
+    assert profile.id not in system and "narrationWordsMax: 16–70" in system  # ranges, no profile data
+    assert system == build_editor_system()  # deterministic → cacheable
+
+
+async def test_editor_reports_bad_ops_and_retries(profile):
+    bad = {"summary": "Sai.", "rationale": "Thử sửa trường không có trong luật.", "ops": [
+        {"op": "set", "path": "limits.noSuchField", "value": 1, "reason": "Thử."},
+        {"op": "set", "path": "canvas.width", "value": 1, "reason": "Không được sửa."},
+    ]}  # fmt: skip
+    good = {"summary": "Giữ.", "rationale": "Không cần thay đổi vì mẫu khớp luật.", "ops": []}
+    chat = Script([bad, good])
+    out = await draft_format(LLMClient(chat=chat), draft_input(profile), mock=False)
+    assert out.proposed.limits == profile.limits and len(chat.prompts) == 2
+    assert "LẦN TRƯỚC SAI" in chat.prompts[1] and "noSuchField" in chat.prompts[1]
+
+
 async def test_editor_retries_when_cross_field_rules_fail(profile):
-    good = mock_proposal(profile).model_dump(mode="json", by_alias=True)
-    bad = json.loads(json.dumps(good))
-    bad["profile"]["limits"]["chapters"] = 5  # structure still has 8 beats → cross-field error
+    # 5 chapters but the structure still has 8 beats → the server rejects it and says why
+    bad = {"summary": "Sai.", "rationale": "Giảm số chương nhưng quên cấu trúc.", "ops": [
+        {"op": "set", "path": "limits.chapters", "value": 5, "reason": "Giảm số chương."}
+    ]}  # fmt: skip
+    good = {"summary": "Giữ.", "rationale": "Không cần thay đổi vì mẫu khớp luật.", "ops": []}
     chat = Script([bad, good])
     out = await draft_format(LLMClient(chat=chat), draft_input(profile), mock=False)
     assert out.proposed.limits.chapters == profile.limits.chapters
-    assert len(chat.prompts) == 2 and "LẦN TRƯỚC SAI RÀNG BUỘC" in chat.prompts[1]
+    assert len(chat.prompts) == 2 and "LẦN TRƯỚC SAI" in chat.prompts[1] and "nhịp" in chat.prompts[1]
 
 
 async def test_editor_fails_after_two_inconsistent_answers(profile):
-    bad = mock_proposal(profile).model_dump(mode="json", by_alias=True)
-    bad["profile"]["limits"]["chapters"] = 5
+    bad = {"summary": "Sai.", "rationale": "Giảm số chương nhưng quên cấu trúc.", "ops": [
+        {"op": "set", "path": "limits.chapters", "value": 5, "reason": "Giảm số chương."}
+    ]}  # fmt: skip
     with pytest.raises(AgentTaskError) as err:
         await draft_format(LLMClient(chat=Script([bad, bad])), draft_input(profile), mock=False)
     assert err.value.code == "format_invalid"
 
 
-def test_merge_takes_server_owned_fields_from_the_request(profile):
-    proposal = FormatProposal.model_validate(mock_proposal(profile).model_dump(mode="json", by_alias=True))
-    merged = merge_profile(profile, draft_input(profile), proposal)
-    assert merged.instruction == "Rút ngắn mỗi chương một chút" and merged.published_at is None
+async def test_editor_can_change_the_chapter_count_with_a_consistent_patch(profile):
+    ops = [{"op": "set", "path": "limits.chapters", "value": 7, "reason": "Mẫu có 7 nhịp."},
+           {"op": "remove", "path": "structure.5", "reason": "Bỏ nhịp 'người chơi lớn'."},
+           {"op": "set", "path": "limits.narrationWordsTotalMax", "value": 315, "reason": "7 × 45."},
+           {"op": "set", "path": "limits.narrationWordsTotalMin", "value": 196, "reason": "7 × 28."}]  # fmt: skip
+    chat = Script([{"summary": "7 chương.", "rationale": "Mẫu có bảy nhịp rõ ràng.", "ops": ops}])
+    out = await draft_format(LLMClient(chat=chat), draft_input(profile), mock=False)
+    assert out.proposed.limits.chapters == 7 and len(out.proposed.structure) == 7
+
+
+def test_apply_patch_never_invents_fields_or_touches_server_owned_ones(profile):
+    from marketing_producer.formats.editor import _editable
+    from stensor_contracts.marketing.format_patch import PatchOp, apply_patch
+
+    editable = _editable(profile)
+    ops = [PatchOp(op="set", path="id", value="v9", reason="không được"),
+           PatchOp(op="add", path="limits.chapters", value=1, reason="không phải danh sách"),
+           PatchOp(op="remove", path="structure.99", reason="ngoài phạm vi")]  # fmt: skip
+    out, errors = apply_patch(editable, ops)
+    assert out == editable and len(errors) == 3 and "id" not in out
+
+
+def test_report_aggregates_several_samples_and_flags_disagreement():
+    from marketing_producer.formats.report import build_report
+    from stensor_contracts.marketing.format import SampleAnalysis
+
+    def sample(duration, wpm, cuts, hook):
+        return SampleAnalysis.model_validate({
+            "durationSec": duration, "width": 1080, "height": 1920, "fps": 30, "videoCodec": "h264",
+            "bitrate": 1, "speechRateWpm": wpm, "estimatedChapters": len(cuts) + 1, "sceneCuts": cuts,
+            "palette": ["#10203a", "#f55b2d"],
+            "visual": {"captionPosition": "bottom", "captionLines": 2, "hookKind": hook,
+                       "beats": ["giới thiệu", "định nghĩa"], "motifs": ["card trắng", "số lớn"]},
+        })  # fmt: skip
+
+    report = build_report([sample(90, 150, [10, 20, 30, 40], "câu hỏi"), sample(140, 150, [20, 40, 60, 80, 100], "con số")])
+    assert "Số video mẫu: 2" in report and "trung vị 115 giây" in report
+    assert "CÁC MẪU KHÁC NHAU" in report and "thời lượng lệch nhiều" in report and "số nhịp khác nhau" in report
+    assert "bottom" in report and "card trắng (×2)" in report and "#10203a (×2)" in report
+    assert build_report([]) == "(chưa có mẫu nào)"

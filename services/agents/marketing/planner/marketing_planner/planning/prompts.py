@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from stensor_contracts.marketing.cards import planner_card
 from stensor_contracts.marketing.format import FormatProfile
 from stensor_contracts.marketing.research import ResearchBundle
 from stensor_contracts.marketing.video import PlanVariant
@@ -13,55 +14,8 @@ from .briefs import PlannerBrief
 
 
 def build_format_brief(profile: FormatProfile) -> str:
-    L = profile.limits
-    beats = "\n".join(f"{i}. {b.label} — {b.goal}" for i, b in enumerate(profile.structure, 1))
-    rules = "\n".join(f"- {r}" for r in profile.language.rules)
-    banned = (
-        f"\n- Không dùng: {', '.join(profile.language.banned)}." if profile.language.banned else ""
-    )
-    target = round((L.narration_words_min + L.narration_words_max) / 2 + 1e-9)
-    return f"""
-KÊNH & ĐỊNH DẠNG
-- Kênh công nghệ "{profile.brand.wordmark}", video dọc 9:16 (1080x1920, 30fps), ĐÚNG {L.chapters} chương, dưới {L.duration_sec_max} giây.
-- Người xem là người Việt quan tâm AI/công nghệ nhưng không nhất thiết là dân kỹ thuật.
-- Giọng đọc tiếng Việt, tốc độ ~{profile.timing.target_wpm} từ/phút. Mỗi chương là MỘT câu chuyện nhỏ.
-
-NGÂN SÁCH NỘI DUNG (bắt buộc, đếm trước khi trả lời)
-- Mỗi chương {L.narration_words_min}–{L.narration_words_max} từ, đích {target} từ. Chương cuối tối thiểu {L.last_chapter_words_min} từ.
-- Đếm từ theo khoảng trắng: mỗi cụm cách nhau bởi dấu cách là 1 từ, kể cả thuật ngữ tiếng Anh.
-- Mỗi chương tối đa {L.caption_chars_max} ký tự, đích 170–215 ký tự.
-  {L.narration_words_max} từ tiếng Việt thường rơi vào khoảng {round(L.narration_words_max * 5.6)} ký tự, nên đừng viết quá 2–3 câu ngắn.
-- Tổng {L.chapters} chương: {L.narration_words_total_min}–{L.narration_words_total_max} từ.
-  Nếu một chương bị ngắn, hãy thêm một mệnh đề giải thích ngắn; đừng kéo dài chương khác quá {L.narration_words_max} từ.
-- Caption đăng bài: MỖI nền tảng một caption 25–40 từ (tối đa {L.post_caption_words_max}), 1–2 câu, không chứa hashtag trong caption.
-- Hook: ≤{L.hook_chars_max} ký tự. Angle: ≤{L.angle_chars_max} ký tự. Title: ≤{L.title_chars_max} ký tự.
-- Hashtags: mỗi nền tảng 3–6 cái, mỗi cái ≤30 ký tự, không dấu cách.
-- whyItWorks: 1–2 câu, ≤{L.why_it_works_chars_max} ký tự.
-- estDurationSec: đặt khoảng 100; hệ thống sẽ tính lại từ tổng số từ.
-
-CẤU TRÚC {L.chapters} NHỊP (mỗi nhịp là một chương)
-{beats}
-
-NGÔN NGỮ
-- {profile.language.tone}
-- Giữ nguyên thuật ngữ tiếng Anh phổ biến (world model, robot, GPU, open source, prompt...).
-  Không dịch máy móc, không phiên âm.
-- Không markdown, không emoji, không ký hiệu bullet trong lời thoại.
-- Mỗi chương phải là câu hoàn chỉnh, kết thúc bằng dấu chấm, chấm hỏi hoặc chấm than.
-  Tuyệt đối không dùng dấu ba chấm (...) hoặc (…), không bỏ lửng câu, không viết dở ý.
-  Nếu một ý quá dài, chuyển phần còn lại sang chương sau thay vì cắt câu.
-- Viết số bằng chữ tiếng Việt khi nằm trong lời thoại (ví dụ: "năm mươi ba giờ", "năm 2018"),
-  vì phần lời thoại được đọc bằng TTS và hiển thị nguyên văn.
-- Không bịa số liệu. Nếu không chắc, dùng phát biểu định tính hoặc nêu nguồn ở trường "source".
-- Nếu có nguồn, ghi tên ngắn gọn ≤{L.source_chars_max} ký tự (ví dụ "The Verge", "NVIDIA blog"), không dán URL dài.
-{rules}{banned}
-
-VÍ DỤ ĐỘ DÀI ĐÚNG (30 từ, ~145 ký tự)
-"World model là bản đồ thu nhỏ của thế giới. Nó học từ video để đoán điều gì xảy ra tiếp theo, như bạn đoán quả bóng rơi ở đâu."
-
-PHONG CÁCH HÌNH ẢNH (để bạn hình dung khi viết)
-{profile.visual.brief}
-"""
+    """The format's rules, compiled by the contracts package (single source of truth)."""
+    return "\n" + planner_card(profile)
 
 
 def _plan_shape(profile: FormatProfile) -> str:

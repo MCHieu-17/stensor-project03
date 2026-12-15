@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+from stensor_contracts.marketing.cards import director_card
 from stensor_contracts.marketing.format import FormatProfile
 from stensor_contracts.marketing.video import PlanVariant
 
@@ -21,8 +22,6 @@ def _illustration_text() -> str:
 
 
 def build_spec_system(profile: FormatProfile) -> str:
-    policy = profile.visual.layout_policy
-    adjacent = "Không dùng cùng một layout hai chương liền nhau; " if policy.no_adjacent_repeat else ""
     return f"""Bạn là Agent 02 — motion designer của hệ thống video "{profile.brand.wordmark}".
 Bạn nhận một dàn ý ĐÃ ĐƯỢC DUYỆT và chọn cách dựng hình cho từng chương.
 
@@ -39,12 +38,8 @@ DANH MỤC LAYOUT (chọn 1 cho mỗi chương)
 MINH HOẠ CÓ SẴN (dùng đúng tên)
 {_illustration_text()}
 
-NHỊP ĐIỆU HÌNH ẢNH
-- Chương 1 nên dùng: {" / ".join(policy.first)}.
-- Chương cuối nên dùng: {" / ".join(policy.last)}.
-- Chỉ dùng các layout trong danh sách cho phép: {", ".join(policy.allowed)}.
-- {adjacent}mỗi layout tối đa {policy.max_repeat} lần trong video.
-- Ưu tiên đa dạng: ít nhất {policy.min_distinct} layout khác nhau trong một video.
+{director_card(profile)}
+CÁCH CHỌN
 - Chữ trên hình phải NGẮN và dễ đọc trong 1–2 giây. Không nhồi 2 ý vào một card.
 - Nếu chương có số liệu, ưu tiên statHero / countGrid / capabilityMeter.
 - Nếu chương nói về cơ chế, ưu tiên flowDiagram / definitionCard / bulletIcons.

@@ -1115,6 +1115,12 @@
     "FormatLimits": {
       "additionalProperties": false,
       "properties": {
+        "wordsTolerancePct": {
+          "default": 15,
+          "maximum": 40,
+          "minimum": 0,
+          "type": "integer"
+        },
         "chapters": {
           "maximum": 12,
           "minimum": 4,
@@ -1270,8 +1276,11 @@
           "$ref": "#/$defs/VoiceStyle"
         },
         "schemaVersion": {
-          "const": 1,
-          "default": 1,
+          "default": 2,
+          "enum": [
+            1,
+            2
+          ],
           "type": "integer"
         },
         "id": {
@@ -1608,7 +1617,7 @@
           "default": null
         },
         "frame_count": {
-          "default": 6,
+          "default": 8,
           "maximum": 12,
           "minimum": 1,
           "type": "integer"
@@ -1635,6 +1644,12 @@
         "palette": {
           "items": {
             "type": "string"
+          },
+          "type": "array"
+        },
+        "scene_cuts": {
+          "items": {
+            "type": "number"
           },
           "type": "array"
         },
@@ -3311,6 +3326,24 @@
           ],
           "default": null
         },
+        "sceneCuts": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 200,
+          "type": "array"
+        },
+        "visual": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SampleVisual"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "palette": {
           "items": {
             "type": "string"
@@ -3480,6 +3513,95 @@
       ],
       "type": "object",
       "title": "SampleRecord"
+    },
+    "SampleVisual": {
+      "additionalProperties": false,
+      "description": "What the vision pass SAW, as fields (not prose), so several samples can be compared by code.",
+      "properties": {
+        "captionPosition": {
+          "default": "unknown",
+          "enum": [
+            "top",
+            "middle",
+            "bottom",
+            "none",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "captionLines": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "captionStyle": {
+          "anyOf": [
+            {
+              "maxLength": 240,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "hookKind": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "beats": {
+          "items": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "type": "array"
+        },
+        "motifs": {
+          "items": {
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "type": "array"
+        },
+        "brandNote": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 0,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "type": "object",
+      "title": "SampleVisual"
     },
     "SceneAudio": {
       "properties": {

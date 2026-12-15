@@ -41,7 +41,7 @@ class InspectMediaInput(Model):
     file: str
     frames_dir: str
     audio_file: str | None = None
-    frame_count: int = Field(default=6, ge=1, le=12)
+    frame_count: int = Field(default=8, ge=1, le=12)
 
 
 class MediaTech(Model):
@@ -64,6 +64,7 @@ class InspectMediaOutput(Model):
     tech: MediaTech
     frames: list[ExtractedFrame]
     palette: list[str] = Field(default_factory=list)
+    scene_cuts: list[float] = Field(default_factory=list)  # seconds of hard cuts / big changes
     audio_file: str | None = None
     warnings: list[str] = Field(default_factory=list)
 

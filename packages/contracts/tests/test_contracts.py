@@ -3,7 +3,12 @@ from pathlib import Path
 
 import pytest
 from pydantic import TypeAdapter, ValidationError
-from stensor_contracts.marketing.format import FormatIndex, FormatProfile, format_profile_issues
+from stensor_contracts.marketing.format import (
+    FormatIndex,
+    FormatProfile,
+    default_format_profile,
+    format_profile_issues,
+)
 from stensor_contracts.marketing.research import ResearchDecision, ResearchDecisionWire
 from stensor_contracts.marketing.video import (
     ILLUSTRATION_NAMES,
@@ -95,7 +100,9 @@ def test_legacy_format_profile_is_valid_and_roundtrips():
     profile = FormatProfile.model_validate(raw)
     assert format_profile_issues(profile) == []
     # lossless against the stored legacy JSON (wire() drops nulls, basedOn is nullable)
-    assert {**profile.wire(), "basedOn": None} == raw
+    # v1 files are upgraded on load: the version number and the new soft-tolerance default appear
+    upgraded = {**raw, "schemaVersion": 2, "limits": {"wordsTolerancePct": 15, **raw["limits"]}}
+    assert {**profile.wire(), "basedOn": None} == upgraded
 
 
 def test_legacy_format_index_is_valid():
@@ -135,3 +142,54 @@ def test_generated_schemas_are_up_to_date():
     spec.loader.exec_module(module)
     committed = json.loads((root / "packages/contracts/generated/schemas.json").read_text("utf-8"))
     assert module.build_schema() == committed
+
+
+# ------------------------------------------------------------------ rule cards
+
+
+def test_cards_are_deterministic_and_carry_every_rule():
+    from stensor_contracts.marketing.cards import INVARIANTS, director_card, planner_card
+
+    profile = default_format_profile()
+    assert planner_card(profile) == planner_card(default_format_profile())  # cacheable prefix
+    card, director = planner_card(profile), director_card(profile)
+    L = profile.limits
+    for needle in (str(L.narration_words_max), str(L.narration_words_total_max), str(L.caption_chars_max),
+                   profile.language.tone, profile.visual.brief, profile.structure[0].label,
+                   profile.brand.wordmark, "52"):  # 52 = soft maximum (45 + 15 %)
+        assert needle in card
+    for layout in profile.visual.layout_policy.first + profile.visual.layout_policy.last:
+        assert layout in director
+    assert all(b.goal in director for b in profile.structure)  # the director knows each beat's goal
+    assert INVARIANTS in card
+
+
+def test_cards_do_not_repeat_what_the_system_already_forces():
+    from stensor_contracts.marketing.cards import planner_card
+
+    profile = default_format_profile()
+    card = planner_card(profile)
+    # the default profile restates these as rules; the card prints each invariant only once
+    assert card.count("dấu ba chấm") == 1 and card.count("markdown") == 1
+    assert "Viết số bằng chữ trong lời thoại." not in card  # replaced by the numbersAsWords line
+    assert "Tiếng Việt tự nhiên" in card  # a real format rule survives
+
+
+def test_cards_follow_the_profile_not_hardcoded_text():
+    from stensor_contracts.marketing.cards import planner_card
+
+    base = default_format_profile()
+    raw = base.model_dump(mode="json", by_alias=True)
+    raw["language"]["numbersAsWords"] = False
+    raw["language"]["rules"] = [*raw["language"]["rules"], "Luôn gọi người xem là bạn."]
+    card = planner_card(FormatProfile.model_validate(raw))
+    assert "Luôn gọi người xem là bạn." in card and "chuẩn hoá khi đọc" in card
+    assert "năm hai nghìn" not in card
+
+
+def test_v1_profiles_upgrade_on_load():
+    raw = default_format_profile().model_dump(mode="json", by_alias=True)
+    raw["schemaVersion"] = 1
+    del raw["limits"]["wordsTolerancePct"]
+    profile = FormatProfile.model_validate(raw)
+    assert profile.schema_version == 2 and profile.limits.words_tolerance_pct == 15

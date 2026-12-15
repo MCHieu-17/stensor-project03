@@ -1179,7 +1179,7 @@ export interface FormatProfile {
   visual: Visual;
   sourcePolicy: SourcePolicy;
   voiceStyle: VoiceStyle;
-  schemaVersion?: 1;
+  schemaVersion?: 1 | 2;
   id: string;
   status: "draft" | "active" | "archived";
   createdAt: string;
@@ -1221,6 +1221,7 @@ export interface Timing {
   tailSec: number;
 }
 export interface FormatLimits {
+  wordsTolerancePct?: number;
   chapters: number;
   narrationWordsMin: number;
   narrationWordsMax: number;
@@ -3109,6 +3110,11 @@ export interface SampleAnalysis {
   pauseCount?: number | null;
   estimatedChapters?: number | null;
   /**
+   * @maxItems 200
+   */
+  sceneCuts?: number[];
+  visual?: SampleVisual | null;
+  /**
    * @maxItems 8
    */
   palette?:
@@ -3140,6 +3146,46 @@ export interface SampleAnalysis {
     | [string, string, string, string, string, string, string, string, string, string]
     | [string, string, string, string, string, string, string, string, string, string, string]
     | [string, string, string, string, string, string, string, string, string, string, string, string];
+}
+/**
+ * What the vision pass SAW, as fields (not prose), so several samples can be compared by code.
+ */
+export interface SampleVisual {
+  captionPosition?: "top" | "middle" | "bottom" | "none" | "unknown";
+  captionLines?: number | null;
+  captionStyle?: string | null;
+  hookKind?: string | null;
+  /**
+   * @maxItems 12
+   */
+  beats?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string, string, string];
+  /**
+   * @maxItems 8
+   */
+  motifs?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string];
+  brandNote?: string | null;
 }
 /**
  * Stored on a post so retries/quick-fixes keep the same voice.
@@ -3261,6 +3307,7 @@ export interface InspectMediaOutput {
   tech: MediaTech;
   frames: ExtractedFrame[];
   palette?: string[];
+  scene_cuts?: number[];
   audio_file?: string | null;
   warnings?: string[];
 }
