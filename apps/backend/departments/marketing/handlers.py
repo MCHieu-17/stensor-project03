@@ -110,23 +110,28 @@ def on_plan(task: TaskRun, event: TaskEvent) -> None:
     variants, failures = output.get("variants") or [], output.get("failures") or []
     if not variants:
         task.error = {
-            "message": "Không tạo được phương án nào đạt yêu cầu.\n" + "\n".join(failures)
+            "message": "Không tạo được kế hoạch đạt yêu cầu.\n" + "\n".join(failures)
         }
         _fail_attempt(project, attempt, task)
         return
     attempt.status, attempt.variants = PlanAttempt.Status.DONE, variants
     attempt.error = (
-        f"Chỉ tạo được {len(variants)} phương án:\n" + "\n".join(failures) if failures else ""
+        "Có lỗi khi tạo kế hoạch:\n" + "\n".join(failures) if failures else ""
     )
     attempt.save()
     project.active_attempt_id = attempt.id
-    projects.add_event(project, f"Đã xong {len(variants)} phương án — chờ bạn chọn.")
+    projects.add_event(
+        project,
+        "Đã có kế hoạch — chờ bạn duyệt."
+        if len(variants) == 1
+        else f"Đã xong {len(variants)} phương án — chờ bạn chọn.",
+    )
     if project.workflow_id:
         gates.open_gate(
             project.workflow,
             "plan_review",
             attempt.id,
-            title=f"Chọn phương án: {project.idea[:80]}",
+            title=f"Duyệt kế hoạch: {project.idea[:80]}",
             payload={"projectId": project.id, "attemptId": attempt.id},
         )
     projects.refresh_stage(project)

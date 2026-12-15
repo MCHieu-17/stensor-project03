@@ -1,5 +1,7 @@
 """End-to-end marketing workflow with simulated agents (no network)."""
 
+import json
+
 import pytest
 from departments.marketing.models import PlanAttempt, Post, Project
 from workflows.models import ReviewGate, TaskRun
@@ -111,6 +113,31 @@ def test_idea_to_approved_video(api, agents, storage_root):
         p.name for p in accepted.iterdir()
     }
     assert "#ai #tech" in (accepted / "description.txt").read_text()
+    metadata = json.loads((accepted / "metadata.json").read_text())
+    assert "platform" not in metadata and "platform" not in metadata["variant"]
+    assert "Nền tảng" not in (accepted / "caption.md").read_text()
+
+
+def test_single_plan_flow_and_legacy_platform_field(api, agents, storage_root):
+    """One plan is the new normal; a plan stored with the old ``platform`` key still produces."""
+    pid = create_planned_project(api, variants=1)
+    attempt = PlanAttempt.objects.get(project_id=pid)
+    assert len(attempt.variants) == 1
+    events = api.get(f"/api/v1/marketing/projects/{pid}").json()["project"]["events"]
+    assert any("Đã có kế hoạch" in e["message"] for e in events)
+    attempt.variants = [{**attempt.variants[0], "platform": "tiktok"}]
+    attempt.save()
+    chosen = api.post(
+        f"/api/v1/marketing/projects/{pid}/select",
+        {"attemptId": attempt.id, "indexes": [0]}, format="json",
+    ).json()  # fmt: skip
+    assert len(chosen["postIds"]) == 1
+    post = Post.objects.get(project_id=pid)
+    finish_post(post, storage_root)
+    approved = api.post(
+        f"/api/v1/marketing/projects/{pid}/posts/{post.id}/review", {"decision": "approved"}, format="json"
+    )  # fmt: skip
+    assert approved.status_code == 200
 
 
 def test_select_none_requires_feedback_and_replans(api, agents):

@@ -10,8 +10,6 @@ from django.utils import timezone
 from ..models import Post, Project
 from . import formats
 
-PLATFORM_LABEL = {"tiktok": "TikTok", "reels": "Instagram Reels", "shorts": "YouTube Shorts"}
-
 
 def normalize_hashtags(tags: list[str]) -> list[str]:
     out: list[str] = []
@@ -60,10 +58,9 @@ def publish_post(project: Project, post: Post) -> str:
     )
     (target / "caption.md").write_text(
         f"# {variant['title']}\n\n"
-        f"**Nền tảng:** {PLATFORM_LABEL.get(variant['platform'], variant['platform'])}\n"
         f"**Hook:** {variant['hook']}\n**Góc tiếp cận:** {variant['angle']}\n"
         f"**Thời lượng:** {round(post.duration_sec or 0)} giây\n\n"
-        f"## Caption\n\n{variant['caption']}\n\n{' '.join(hashtags)}\n\n## Dàn ý\n\n{outline}\n\n---\n"
+        f"## Mô tả\n\n{variant['caption']}\n\n{' '.join(hashtags)}\n\n## Dàn ý\n\n{outline}\n\n---\n"
         f"Được duyệt lúc {now.isoformat()} · project: {project.id} · post: {post.id}\n",
         encoding="utf-8",
     )
@@ -73,7 +70,6 @@ def publish_post(project: Project, post: Post) -> str:
         "projectId": project.id,
         "postId": post.id,
         "idea": project.idea,
-        "platform": variant["platform"],
         "title": variant["title"],
         "hook": variant["hook"],
         "caption": variant["caption"],
