@@ -1,16 +1,28 @@
 "use client";
 
+import { ArrowRight, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ResearchInput } from "@contracts/types";
+import { Notice } from "@/components/app/Notice";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api, MARKETING } from "@/lib/api";
 
 type ResearchPolicy = NonNullable<ResearchInput["policy"]>;
 
 const SUGGESTIONS = [
-  "Giải thích Reverse anything cho người mới",
-  "World model là gì và vì sao ai cũng nói về nó",
-  "OpenClaw hoạt động như thế nào",
+  { label: "Reverse anything", idea: "Giải thích Reverse anything cho người mới" },
+  { label: "World model", idea: "World model là gì và vì sao ai cũng nói về nó" },
+  { label: "OpenClaw", idea: "OpenClaw hoạt động như thế nào" },
+];
+
+const POLICIES: Array<{ value: ResearchPolicy; label: string; hint: string }> = [
+  { value: "auto", label: "Tự động", hint: "Chỉ tìm khi chủ đề cần dữ liệu mới." },
+  { value: "always", label: "Luôn tìm", hint: "Luôn tìm thông tin trên web trước khi viết." },
+  { value: "off", label: "Không tìm", hint: "Viết từ kiến thức sẵn có, không tìm trên web." },
 ];
 
 export function IdeaForm({ researchAvailable = true }: { researchAvailable?: boolean }) {
@@ -39,67 +51,75 @@ export function IdeaForm({ researchAvailable = true }: { researchAvailable?: boo
     }
   }
 
+  const policy = POLICIES.find((item) => item.value === researchPolicy);
+
   return (
-    <form className="idea-form" onSubmit={submit}>
-      <div className="field-label">
-        <span>Ý tưởng video</span>
-        <span>{idea.trim().length}/600</span>
+    <form className="grid gap-4" onSubmit={submit}>
+      <div className="grid gap-1.5">
+        <div className="flex items-baseline justify-between">
+          <Label htmlFor="idea">Ý tưởng video</Label>
+          <span className="text-xs text-muted-foreground">{idea.trim().length}/600</span>
+        </div>
+        <Textarea
+          id="idea"
+          placeholder="Ví dụ: Giải thích world model cho người không làm kỹ thuật, tập trung vào ví dụ đời thường…"
+          value={idea}
+          maxLength={600}
+          onChange={(event) => setIdea(event.target.value)}
+          disabled={busy}
+        />
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="text-[13px] text-muted-foreground">Gợi ý:</span>
+          {SUGGESTIONS.map((suggestion) => (
+            <button
+              type="button"
+              key={suggestion.label}
+              onClick={() => setIdea(suggestion.idea)}
+              disabled={busy}
+              className="rounded-full border border-input bg-surface px-3 py-1 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+            >
+              {suggestion.label}
+            </button>
+          ))}
+        </div>
       </div>
-      <textarea
-        className="input"
-        placeholder="Ví dụ: Giải thích world model cho người không làm kỹ thuật, tập trung vào ví dụ đời thường…"
-        value={idea}
-        maxLength={600}
-        onChange={(event) => setIdea(event.target.value)}
-        disabled={busy}
-      />
-      <div className="chip-row">
-        {SUGGESTIONS.map((suggestion) => (
-          <button
-            type="button"
-            key={suggestion}
-            className="chip"
-            onClick={() => setIdea(suggestion)}
-            disabled={busy}
-          >
-            {suggestion.split(" cho ")[0].split(" là gì")[0].split(" hoạt động")[0]}
-          </button>
-        ))}
-      </div>
+
       {researchAvailable ? (
-        <div className="research-choice">
-          <div className="field-label">
-            <span>Tìm thông tin web</span>
-          </div>
-          <select
-            className="input"
+        <div className="grid gap-1.5">
+          <Label id="research-label">Tìm thông tin trên web</Label>
+          <ToggleGroup
+            type="single"
+            aria-labelledby="research-label"
             value={researchPolicy}
-            onChange={(event) => setResearchPolicy(event.target.value as ResearchPolicy)}
+            onValueChange={(value) => {
+              if (value) setResearchPolicy(value as ResearchPolicy);
+            }}
             disabled={busy}
+            className="flex flex-wrap gap-2"
           >
-            <option value="auto">Tự động — chỉ tìm khi chủ đề cần dữ liệu mới</option>
-            <option value="always">Luôn tìm trước khi viết</option>
-            <option value="off">Không tìm</option>
-          </select>
-          <span className="small muted">
-            Hệ thống tự quyết định; bạn vẫn có thể ép tìm hoặc tắt hoàn toàn.
-          </span>
+            {POLICIES.map((item) => (
+              <ToggleGroupItem key={item.value} value={item.value}>
+                {item.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <p className="text-[13px] text-muted-foreground">{policy?.hint}</p>
         </div>
       ) : null}
+
       {error ? (
-        <div className="alert" role="alert">
-          <div>
-            <strong>Chưa tạo được dự án</strong>
-            {error}
-          </div>
-        </div>
+        <Notice tone="danger" title="Chưa tạo được dự án">
+          {error}
+        </Notice>
       ) : null}
-      <div className="row-between">
-        <span className="small muted">Hệ thống sẽ đề xuất 3 hướng khác nhau</span>
-        <button className="btn btn-primary" type="submit" disabled={busy}>
-          {busy ? <span className="spinner" /> : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-[13px] text-muted-foreground">Hệ thống sẽ đề xuất 3 hướng khác nhau.</span>
+        <Button variant="primary" size="lg" type="submit" disabled={busy}>
+          {busy ? <Loader2 className="animate-spin" /> : null}
           {busy ? "Đang tạo dự án…" : "Tạo kế hoạch"}
-        </button>
+          {busy ? null : <ArrowRight />}
+        </Button>
       </div>
     </form>
   );
