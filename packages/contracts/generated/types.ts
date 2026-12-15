@@ -234,7 +234,23 @@ export interface ChapterOutline {
    */
   facts?: [] | [string] | [string, string] | [string, string, string] | [string, string, string, string];
   visualKind?:
-    | ("analogy" | "define" | "flow" | "demo" | "stat" | "timeline" | "compare" | "list" | "quiz" | "cta" | "hero")
+    | (
+        | "analogy"
+        | "define"
+        | "flow"
+        | "demo"
+        | "stat"
+        | "timeline"
+        | "compare"
+        | "list"
+        | "quiz"
+        | "cta"
+        | "hero"
+        | "quote"
+        | "entities"
+        | "code"
+        | "change"
+      )
     | null;
 }
 export interface VideoSpec {
@@ -324,7 +340,11 @@ export interface ChapterSpec {
     | QuizCards
     | CtaCard
     | BulletIcons
-    | HeroCard;
+    | HeroCard
+    | QuoteCard
+    | EntityGrid
+    | CodeSnippet
+    | BeforeAfter;
 }
 export interface HookAnalogy {
   layout: "hookAnalogy";
@@ -687,6 +707,83 @@ export interface HeroCard {
     | "cross";
   footnote?: string | null;
 }
+export interface QuoteCard {
+  layout: "quoteCard";
+  quote: string;
+  author: string;
+  role?: string | null;
+}
+export interface EntityGrid {
+  layout: "entityGrid";
+  title?: string | null;
+  /**
+   * @minItems 2
+   * @maxItems 6
+   */
+  items:
+    | [EntityItem, EntityItem]
+    | [EntityItem, EntityItem, EntityItem]
+    | [EntityItem, EntityItem, EntityItem, EntityItem]
+    | [EntityItem, EntityItem, EntityItem, EntityItem, EntityItem]
+    | [EntityItem, EntityItem, EntityItem, EntityItem, EntityItem, EntityItem];
+}
+export interface EntityItem {
+  name: string;
+  note?: string | null;
+  icon?:
+    | (
+        | "person"
+        | "person-thinking"
+        | "robot-arm"
+        | "car"
+        | "gamepad"
+        | "phone"
+        | "globe"
+        | "chip"
+        | "lock"
+        | "chat"
+        | "comment"
+        | "cloud"
+        | "clock"
+        | "mountain"
+        | "sun"
+        | "tree"
+        | "ball-fall"
+        | "database"
+        | "document"
+        | "play"
+        | "spark"
+        | "world-grid"
+        | "cube"
+        | "graph"
+        | "check"
+        | "cross"
+      )
+    | null;
+}
+export interface CodeSnippet {
+  layout: "codeSnippet";
+  title?: string | null;
+  /**
+   * @minItems 2
+   * @maxItems 6
+   */
+  lines:
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string];
+  caption?: string | null;
+}
+export interface BeforeAfter {
+  layout: "beforeAfter";
+  beforeLabel: string;
+  afterLabel: string;
+  beforeText: string;
+  afterText: string;
+  arrowLabel?: string | null;
+}
 /**
  * The director's choices for the sound bed; whatever it leaves empty follows the format's rules.
  */
@@ -793,7 +890,11 @@ export interface SceneChoice {
     | QuizCards
     | CtaCard
     | BulletIcons
-    | HeroCard;
+    | HeroCard
+    | QuoteCard
+    | EntityGrid
+    | CodeSnippet
+    | BeforeAfter;
 }
 export interface ExplainerProps {
   title: string;
@@ -827,7 +928,11 @@ export interface RenderChapter {
     | QuizCards
     | CtaCard
     | BulletIcons
-    | HeroCard;
+    | HeroCard
+    | QuoteCard
+    | EntityGrid
+    | CodeSnippet
+    | BeforeAfter;
   audioSrc: string;
   audioDurationSec: number;
   startFrame: number;
@@ -1313,6 +1418,10 @@ export interface FormatStructureBeat {
       | "ctaCard"
       | "bulletIcons"
       | "heroCard"
+      | "quoteCard"
+      | "entityGrid"
+      | "codeSnippet"
+      | "beforeAfter"
     ),
     ...(
       | "hookAnalogy"
@@ -1328,6 +1437,10 @@ export interface FormatStructureBeat {
       | "ctaCard"
       | "bulletIcons"
       | "heroCard"
+      | "quoteCard"
+      | "entityGrid"
+      | "codeSnippet"
+      | "beforeAfter"
     )[]
   ];
 }
@@ -1614,7 +1727,7 @@ export interface Visual {
 export interface LayoutPolicy {
   /**
    * @minItems 5
-   * @maxItems 13
+   * @maxItems 17
    */
   allowed:
     | [
@@ -1632,6 +1745,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1647,6 +1764,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1662,6 +1783,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1677,6 +1802,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1692,6 +1821,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         )
       ]
     | [
@@ -1709,6 +1842,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1724,6 +1861,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1739,6 +1880,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1754,6 +1899,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1769,6 +1918,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1784,6 +1937,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         )
       ]
     | [
@@ -1801,6 +1958,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1816,6 +1977,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1831,6 +1996,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1846,6 +2015,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1861,6 +2034,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1876,6 +2053,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1891,6 +2072,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         )
       ]
     | [
@@ -1908,6 +2093,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1923,6 +2112,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1938,6 +2131,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1953,6 +2150,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1968,6 +2169,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1983,6 +2188,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -1998,6 +2207,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2013,6 +2226,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         )
       ]
     | [
@@ -2030,6 +2247,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2045,6 +2266,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2060,6 +2285,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2075,6 +2304,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2090,6 +2323,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2105,6 +2342,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2120,6 +2361,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2135,6 +2380,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2150,6 +2399,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         )
       ]
     | [
@@ -2167,6 +2420,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2182,6 +2439,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2197,6 +2458,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2212,6 +2477,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2227,6 +2496,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2242,6 +2515,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2257,6 +2534,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2272,6 +2553,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2287,6 +2572,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2302,6 +2591,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         )
       ]
     | [
@@ -2319,6 +2612,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2334,6 +2631,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2349,6 +2650,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2364,6 +2669,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2379,6 +2688,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2394,6 +2707,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2409,6 +2726,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2424,6 +2745,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2439,6 +2764,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2454,6 +2783,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2469,6 +2802,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         )
       ]
     | [
@@ -2486,6 +2823,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2501,6 +2842,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2516,6 +2861,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2531,6 +2880,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2546,6 +2899,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2561,6 +2918,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2576,6 +2937,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2591,6 +2956,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2606,6 +2975,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2621,6 +2994,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2636,6 +3013,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2651,6 +3032,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         )
       ]
     | [
@@ -2668,6 +3053,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2683,6 +3072,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2698,6 +3091,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2713,6 +3110,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2728,6 +3129,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2743,6 +3148,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2758,6 +3167,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2773,6 +3186,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2788,6 +3205,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2803,6 +3224,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2818,6 +3243,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2833,6 +3262,10 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         ),
         (
           | "hookAnalogy"
@@ -2848,6 +3281,1196 @@ export interface LayoutPolicy {
           | "ctaCard"
           | "bulletIcons"
           | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        )
+      ]
+    | [
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        )
+      ]
+    | [
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        )
+      ]
+    | [
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        )
+      ]
+    | [
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
+        ),
+        (
+          | "hookAnalogy"
+          | "definitionCard"
+          | "flowDiagram"
+          | "promptWorld"
+          | "statHero"
+          | "countGrid"
+          | "capabilityMeter"
+          | "timeline"
+          | "comparisonSplit"
+          | "quizCards"
+          | "ctaCard"
+          | "bulletIcons"
+          | "heroCard"
+          | "quoteCard"
+          | "entityGrid"
+          | "codeSnippet"
+          | "beforeAfter"
         )
       ];
   /**
@@ -2868,6 +4491,10 @@ export interface LayoutPolicy {
       | "ctaCard"
       | "bulletIcons"
       | "heroCard"
+      | "quoteCard"
+      | "entityGrid"
+      | "codeSnippet"
+      | "beforeAfter"
     ),
     ...(
       | "hookAnalogy"
@@ -2883,6 +4510,10 @@ export interface LayoutPolicy {
       | "ctaCard"
       | "bulletIcons"
       | "heroCard"
+      | "quoteCard"
+      | "entityGrid"
+      | "codeSnippet"
+      | "beforeAfter"
     )[]
   ];
   /**
@@ -2903,6 +4534,10 @@ export interface LayoutPolicy {
       | "ctaCard"
       | "bulletIcons"
       | "heroCard"
+      | "quoteCard"
+      | "entityGrid"
+      | "codeSnippet"
+      | "beforeAfter"
     ),
     ...(
       | "hookAnalogy"
@@ -2918,6 +4553,10 @@ export interface LayoutPolicy {
       | "ctaCard"
       | "bulletIcons"
       | "heroCard"
+      | "quoteCard"
+      | "entityGrid"
+      | "codeSnippet"
+      | "beforeAfter"
     )[]
   ];
   maxRepeat: number;

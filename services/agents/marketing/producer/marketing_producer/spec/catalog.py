@@ -76,6 +76,25 @@ LAYOUT_CATALOG: tuple[LayoutDoc, ...] = (
         {"layout": "heroCard", "badge": "2026", "title": "MỘT THẾ GIỚI TRONG MÁY",
          "subtitle": "AI tự dựng thế giới để thử nghiệm trước khi làm thật",
          "illustration": "cube", "footnote": "nguồn: deepmind"}),
+    LayoutDoc("quoteCard", "Trích NGUYÊN VĂN một câu nói có nguồn (người hoặc tổ chức).",
+        "quote≤120, author≤40, role?≤40",
+        {"layout": "quoteCard", "quote": "Chúng tôi muốn AI hiểu được thế giới vật lý.",
+         "author": "Demis Hassabis", "role": "CEO Google DeepMind"}),
+    LayoutDoc("entityGrid", "Điểm danh 2–6 tên: công ty, sản phẩm, nhân vật trong chương.",
+        "title?≤44, items 2–6 × { name≤16, note?≤24, icon? }",
+        {"layout": "entityGrid", "title": "Ai đang làm", "items": [
+            {"name": "DeepMind", "note": "Genie", "icon": "globe"},
+            {"name": "OpenAI", "note": "Sora", "icon": "play"},
+            {"name": "NVIDIA", "note": "Cosmos", "icon": "chip"}]}),
+    LayoutDoc("codeSnippet", "Cho xem đoạn lệnh / mã ngắn (2–6 dòng) khi chương nói về cách dùng.",
+        "title?≤36, lines 2–6 × ≤44, caption?≤60",
+        {"layout": "codeSnippet", "title": "terminal", "lines": ["pip install stensor", "stensor run video.json"],
+         "caption": "hai lệnh là đủ"}),
+    LayoutDoc("beforeAfter", "Trước → sau của một thay đổi (cách cũ so với cách mới).",
+        "beforeLabel≤22, afterLabel≤22, beforeText≤56, afterText≤56, arrowLabel?≤18",
+        {"layout": "beforeAfter", "beforeLabel": "TRƯỚC", "afterLabel": "SAU",
+         "beforeText": "viết từng cảnh bằng tay", "afterText": "mô tả một câu, máy dựng cả cảnh",
+         "arrowLabel": "nhờ AI"}),
 )  # fmt: skip
 
 ILLUSTRATION_DOC: dict[str, str] = {

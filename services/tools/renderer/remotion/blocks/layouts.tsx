@@ -672,6 +672,214 @@ const HeroCardScene: React.FC<{ scene: HeroCard }> = ({ scene }) => (
 
 /* ------------------------------------------------------------------ */
 
+type QuoteCard = Extract<Scene, { layout: "quoteCard" }>;
+const QuoteCardScene: React.FC<{ scene: QuoteCard }> = ({ scene }) => {
+  const author = useSpringIn(16, 18);
+  return (
+    <Card delay={2} style={{ height: 560, padding: "44px 54px", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <div
+        data-st-ignore=""
+        style={{
+          fontFamily: `${FONT_BODY}, sans-serif`,
+          fontWeight: 800,
+          fontSize: 190,
+          lineHeight: 0.8,
+          color: C.coral,
+          height: 92,
+        }}
+      >
+        “
+      </div>
+      <BodyText size={scene.quote.length > 80 ? 40 : 48} weight={700} style={{ marginTop: 8, lineHeight: 1.22, letterSpacing: "-0.01em" }}>
+        {scene.quote}
+      </BodyText>
+      <div style={{ marginTop: "auto", display: "flex", alignItems: "center", gap: 18, ...author }}>
+        <div style={{ width: 8, alignSelf: "stretch", background: C.coral, borderRadius: 4 }} />
+        <div>
+          <BodyText size={32} weight={800}>
+            {scene.author}
+          </BodyText>
+          {scene.role ? (
+            <BodyText size={25} weight={600} style={{ opacity: 0.65 }}>
+              {scene.role}
+            </BodyText>
+          ) : null}
+        </div>
+      </div>
+    </Card>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+
+type EntityGrid = Extract<Scene, { layout: "entityGrid" }>;
+const EntityTile: React.FC<{ item: EntityGrid["items"][number]; index: number; columns: number }> = ({ item, index, columns }) => {
+  const anim = useSpringIn(6 + index * 4, 18);
+  const tones = [C.blue, C.yellow, C.teal, C.coral];
+  return (
+    <div
+      style={{
+        width: `calc(${100 / columns}% - ${(14 * (columns - 1)) / columns}px)`,
+        border: `2.5px solid ${C.navy}`,
+        borderRadius: 18,
+        background: C.cream,
+        padding: "18px 16px 16px",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        gap: 8,
+        boxSizing: "border-box",
+        ...anim,
+      }}
+    >
+      {item.icon ? (
+        <Illustration name={item.icon} size={104} />
+      ) : (
+        <div
+          style={{
+            width: 84,
+            height: 84,
+            borderRadius: 84,
+            background: tones[index % tones.length],
+            border: `2.5px solid ${C.navy}`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontFamily: `${FONT_BODY}, sans-serif`,
+            fontWeight: 800,
+            fontSize: 40,
+            color: C.navy,
+          }}
+        >
+          {item.name.charAt(0).toUpperCase()}
+        </div>
+      )}
+      <BodyText size={29} weight={800} style={{ textAlign: "center" }}>
+        {item.name}
+      </BodyText>
+      {item.note ? (
+        <BodyText size={22} weight={600} style={{ textAlign: "center", opacity: 0.65 }}>
+          {item.note}
+        </BodyText>
+      ) : null}
+    </div>
+  );
+};
+
+const EntityGridScene: React.FC<{ scene: EntityGrid }> = ({ scene }) => {
+  const columns = scene.items.length <= 4 ? 2 : 3;
+  return (
+    <Card delay={2} style={{ height: 600, padding: "34px 36px", display: "flex", flexDirection: "column", gap: 22 }}>
+      {scene.title ? (
+        <BodyText size={38} weight={800} style={{ letterSpacing: "-0.01em" }}>
+          {scene.title}
+        </BodyText>
+      ) : null}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 14, justifyContent: "center", alignContent: "center", flex: 1 }}>
+        {scene.items.map((item, i) => (
+          <EntityTile key={i} item={item} index={i} columns={columns} />
+        ))}
+      </div>
+    </Card>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+
+type CodeSnippet = Extract<Scene, { layout: "codeSnippet" }>;
+const CodeSnippetScene: React.FC<{ scene: CodeSnippet }> = ({ scene }) => {
+  const frame = useCurrentFrame();
+  const caption = useSpringIn(8 + scene.lines.length * 6, 14);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      <Card delay={2} style={{ background: C.navy, padding: 0, overflow: "hidden" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 22px", borderBottom: `2px solid color-mix(in srgb, ${C.paper} 22%, transparent)` }}>
+          <Dot color={C.coral} size={16} />
+          <Dot color={C.yellow} size={16} />
+          <Dot color={C.teal} size={16} />
+          {scene.title ? (
+            <MonoLabel size={20} color={C.paper} style={{ marginLeft: 12, opacity: 0.7, textTransform: "none" }}>
+              {scene.title}
+            </MonoLabel>
+          ) : null}
+        </div>
+        <div style={{ padding: "26px 30px 32px", display: "flex", flexDirection: "column", gap: 14 }}>
+          {scene.lines.map((line, i) => {
+            const shown = Math.max(0, Math.min(line.length, Math.round((frame - (6 + i * 6)) * 2.2)));
+            return (
+              <div
+                key={i}
+                style={{
+                  fontFamily: `${FONT_MONO}, monospace`,
+                  fontWeight: 500,
+                  fontSize: line.length > 34 ? 28 : 32,
+                  color: C.paper,
+                  lineHeight: 1.3,
+                  whiteSpace: "pre-wrap",
+                  wordBreak: "break-word",
+                  minHeight: 42,
+                }}
+              >
+                {line.startsWith("#") ? null : <span style={{ color: C.coral }}>$ </span>}
+                <span style={{ opacity: line.startsWith("#") ? 0.6 : 1 }}>{line.slice(0, shown)}</span>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+      {scene.caption ? (
+        <div style={caption}>
+          <Pill tone="yellow" size={26}>
+            {scene.caption}
+          </Pill>
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+
+type BeforeAfter = Extract<Scene, { layout: "beforeAfter" }>;
+const BeforeAfterScene: React.FC<{ scene: BeforeAfter }> = ({ scene }) => {
+  const after = useSpringIn(14, 24);
+  const panel = (label: string, text: string, tone: "paper" | "teal", muted: boolean) => (
+    <div
+      style={{
+        border: `${stroke}px solid ${C.navy}`,
+        borderRadius: 22,
+        background: muted ? C.cream : C.paper,
+        padding: "26px 32px 30px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 14,
+        boxShadow: muted ? "none" : shadow,
+      }}
+    >
+      <div>
+        <Pill tone={tone} size={22}>
+          {label}
+        </Pill>
+      </div>
+      <BodyText size={37} weight={muted ? 600 : 800} style={{ opacity: muted ? 0.7 : 1, lineHeight: 1.2 }}>
+        {text}
+      </BodyText>
+    </div>
+  );
+  return (
+    <Card delay={2} style={{ padding: "36px 38px", display: "flex", flexDirection: "column", gap: 16, background: C.paper }}>
+      {panel(scene.beforeLabel, scene.beforeText, "paper", true)}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14 }}>
+        <div style={{ fontFamily: `${FONT_BODY}, sans-serif`, fontWeight: 800, fontSize: 56, color: C.coral, lineHeight: 1 }}>↓</div>
+        {scene.arrowLabel ? <MonoLabel size={22}>{scene.arrowLabel}</MonoLabel> : null}
+      </div>
+      <div style={after}>{panel(scene.afterLabel, scene.afterText, "teal", false)}</div>
+    </Card>
+  );
+};
+
+/* ------------------------------------------------------------------ */
+
 export const SceneRenderer: React.FC<{ scene: Scene }> = ({ scene }) => {
   const wrapper: React.CSSProperties = {
     width: "100%",
@@ -708,6 +916,14 @@ export const SceneRenderer: React.FC<{ scene: Scene }> = ({ scene }) => {
       return <div style={wrapper}><BulletIconsScene scene={scene} /></div>;
     case "heroCard":
       return <div style={wrapper}><HeroCardScene scene={scene} /></div>;
+    case "quoteCard":
+      return <div style={wrapper}><QuoteCardScene scene={scene} /></div>;
+    case "entityGrid":
+      return <div style={wrapper}><EntityGridScene scene={scene} /></div>;
+    case "codeSnippet":
+      return <div style={wrapper}><CodeSnippetScene scene={scene} /></div>;
+    case "beforeAfter":
+      return <div style={wrapper}><BeforeAfterScene scene={scene} /></div>;
     default:
       return null;
   }

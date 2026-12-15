@@ -82,7 +82,7 @@ def test_scene_union_discriminates_and_enforces_limits():
 
 
 def test_all_scene_layouts_and_illustrations_registered():
-    assert len(SCENE_LAYOUTS) == 13
+    assert len(SCENE_LAYOUTS) == 17
     assert len(ILLUSTRATION_NAMES) == 26
 
 

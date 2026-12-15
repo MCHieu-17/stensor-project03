@@ -259,6 +259,56 @@
       "type": "object",
       "title": "AudioRules"
     },
+    "BeforeAfter": {
+      "properties": {
+        "layout": {
+          "const": "beforeAfter",
+          "type": "string"
+        },
+        "beforeLabel": {
+          "maxLength": 22,
+          "minLength": 1,
+          "type": "string"
+        },
+        "afterLabel": {
+          "maxLength": 22,
+          "minLength": 1,
+          "type": "string"
+        },
+        "beforeText": {
+          "maxLength": 56,
+          "minLength": 1,
+          "type": "string"
+        },
+        "afterText": {
+          "maxLength": 56,
+          "minLength": 1,
+          "type": "string"
+        },
+        "arrowLabel": {
+          "anyOf": [
+            {
+              "maxLength": 18,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "beforeLabel",
+        "afterLabel",
+        "beforeText",
+        "afterText"
+      ],
+      "type": "object",
+      "title": "BeforeAfter"
+    },
     "BgmRules": {
       "additionalProperties": false,
       "properties": {
@@ -547,7 +597,11 @@
                 "list",
                 "quiz",
                 "cta",
-                "hero"
+                "hero",
+                "quote",
+                "entities",
+                "code",
+                "change"
               ],
               "type": "string"
             },
@@ -609,17 +663,21 @@
         "scene": {
           "discriminator": {
             "mapping": {
+              "beforeAfter": "#/$defs/BeforeAfter",
               "bulletIcons": "#/$defs/BulletIcons",
               "capabilityMeter": "#/$defs/CapabilityMeter",
+              "codeSnippet": "#/$defs/CodeSnippet",
               "comparisonSplit": "#/$defs/ComparisonSplit",
               "countGrid": "#/$defs/CountGrid",
               "ctaCard": "#/$defs/CtaCard",
               "definitionCard": "#/$defs/DefinitionCard",
+              "entityGrid": "#/$defs/EntityGrid",
               "flowDiagram": "#/$defs/FlowDiagram",
               "heroCard": "#/$defs/HeroCard",
               "hookAnalogy": "#/$defs/HookAnalogy",
               "promptWorld": "#/$defs/PromptWorld",
               "quizCards": "#/$defs/QuizCards",
+              "quoteCard": "#/$defs/QuoteCard",
               "statHero": "#/$defs/StatHero",
               "timeline": "#/$defs/Timeline"
             },
@@ -664,6 +722,18 @@
             },
             {
               "$ref": "#/$defs/HeroCard"
+            },
+            {
+              "$ref": "#/$defs/QuoteCard"
+            },
+            {
+              "$ref": "#/$defs/EntityGrid"
+            },
+            {
+              "$ref": "#/$defs/CodeSnippet"
+            },
+            {
+              "$ref": "#/$defs/BeforeAfter"
             }
           ]
         }
@@ -677,6 +747,56 @@
       ],
       "type": "object",
       "title": "ChapterSpec"
+    },
+    "CodeSnippet": {
+      "properties": {
+        "layout": {
+          "const": "codeSnippet",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 36,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lines": {
+          "items": {
+            "maxLength": 44,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 6,
+          "minItems": 2,
+          "type": "array"
+        },
+        "caption": {
+          "anyOf": [
+            {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "lines"
+      ],
+      "type": "object",
+      "title": "CodeSnippet"
     },
     "ComparisonSplit": {
       "properties": {
@@ -906,6 +1026,107 @@
       ],
       "type": "object",
       "title": "DefinitionCard"
+    },
+    "EntityGrid": {
+      "properties": {
+        "layout": {
+          "const": "entityGrid",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 44,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "items": {
+          "items": {
+            "$ref": "#/$defs/EntityItem"
+          },
+          "maxItems": 6,
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "layout",
+        "items"
+      ],
+      "type": "object",
+      "title": "EntityGrid"
+    },
+    "EntityItem": {
+      "properties": {
+        "name": {
+          "maxLength": 16,
+          "minLength": 1,
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "maxLength": 24,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "enum": [
+                "person",
+                "person-thinking",
+                "robot-arm",
+                "car",
+                "gamepad",
+                "phone",
+                "globe",
+                "chip",
+                "lock",
+                "chat",
+                "comment",
+                "cloud",
+                "clock",
+                "mountain",
+                "sun",
+                "tree",
+                "ball-fall",
+                "database",
+                "document",
+                "play",
+                "spark",
+                "world-grid",
+                "cube",
+                "graph",
+                "check",
+                "cross"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object",
+      "title": "EntityItem"
     },
     "ExplainerProps": {
       "properties": {
@@ -1582,7 +1803,11 @@
               "quizCards",
               "ctaCard",
               "bulletIcons",
-              "heroCard"
+              "heroCard",
+              "quoteCard",
+              "entityGrid",
+              "codeSnippet",
+              "beforeAfter"
             ],
             "type": "string"
           },
@@ -1911,11 +2136,15 @@
               "quizCards",
               "ctaCard",
               "bulletIcons",
-              "heroCard"
+              "heroCard",
+              "quoteCard",
+              "entityGrid",
+              "codeSnippet",
+              "beforeAfter"
             ],
             "type": "string"
           },
-          "maxItems": 13,
+          "maxItems": 17,
           "minItems": 5,
           "type": "array"
         },
@@ -1934,7 +2163,11 @@
               "quizCards",
               "ctaCard",
               "bulletIcons",
-              "heroCard"
+              "heroCard",
+              "quoteCard",
+              "entityGrid",
+              "codeSnippet",
+              "beforeAfter"
             ],
             "type": "string"
           },
@@ -1956,7 +2189,11 @@
               "quizCards",
               "ctaCard",
               "bulletIcons",
-              "heroCard"
+              "heroCard",
+              "quoteCard",
+              "entityGrid",
+              "codeSnippet",
+              "beforeAfter"
             ],
             "type": "string"
           },
@@ -1969,7 +2206,7 @@
           "type": "integer"
         },
         "minDistinct": {
-          "maximum": 13,
+          "maximum": 17,
           "minimum": 3,
           "type": "integer"
         },
@@ -2603,6 +2840,44 @@
       "type": "object",
       "title": "QuizOption"
     },
+    "QuoteCard": {
+      "properties": {
+        "layout": {
+          "const": "quoteCard",
+          "type": "string"
+        },
+        "quote": {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        "author": {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        "role": {
+          "anyOf": [
+            {
+              "maxLength": 40,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "layout",
+        "quote",
+        "author"
+      ],
+      "type": "object",
+      "title": "QuoteCard"
+    },
     "RenderBrand": {
       "properties": {
         "wordmark": {
@@ -2650,17 +2925,21 @@
         "scene": {
           "discriminator": {
             "mapping": {
+              "beforeAfter": "#/$defs/BeforeAfter",
               "bulletIcons": "#/$defs/BulletIcons",
               "capabilityMeter": "#/$defs/CapabilityMeter",
+              "codeSnippet": "#/$defs/CodeSnippet",
               "comparisonSplit": "#/$defs/ComparisonSplit",
               "countGrid": "#/$defs/CountGrid",
               "ctaCard": "#/$defs/CtaCard",
               "definitionCard": "#/$defs/DefinitionCard",
+              "entityGrid": "#/$defs/EntityGrid",
               "flowDiagram": "#/$defs/FlowDiagram",
               "heroCard": "#/$defs/HeroCard",
               "hookAnalogy": "#/$defs/HookAnalogy",
               "promptWorld": "#/$defs/PromptWorld",
               "quizCards": "#/$defs/QuizCards",
+              "quoteCard": "#/$defs/QuoteCard",
               "statHero": "#/$defs/StatHero",
               "timeline": "#/$defs/Timeline"
             },
@@ -2705,6 +2984,18 @@
             },
             {
               "$ref": "#/$defs/HeroCard"
+            },
+            {
+              "$ref": "#/$defs/QuoteCard"
+            },
+            {
+              "$ref": "#/$defs/EntityGrid"
+            },
+            {
+              "$ref": "#/$defs/CodeSnippet"
+            },
+            {
+              "$ref": "#/$defs/BeforeAfter"
             }
           ]
         },
@@ -3949,17 +4240,21 @@
         "scene": {
           "discriminator": {
             "mapping": {
+              "beforeAfter": "#/$defs/BeforeAfter",
               "bulletIcons": "#/$defs/BulletIcons",
               "capabilityMeter": "#/$defs/CapabilityMeter",
+              "codeSnippet": "#/$defs/CodeSnippet",
               "comparisonSplit": "#/$defs/ComparisonSplit",
               "countGrid": "#/$defs/CountGrid",
               "ctaCard": "#/$defs/CtaCard",
               "definitionCard": "#/$defs/DefinitionCard",
+              "entityGrid": "#/$defs/EntityGrid",
               "flowDiagram": "#/$defs/FlowDiagram",
               "heroCard": "#/$defs/HeroCard",
               "hookAnalogy": "#/$defs/HookAnalogy",
               "promptWorld": "#/$defs/PromptWorld",
               "quizCards": "#/$defs/QuizCards",
+              "quoteCard": "#/$defs/QuoteCard",
               "statHero": "#/$defs/StatHero",
               "timeline": "#/$defs/Timeline"
             },
@@ -4004,6 +4299,18 @@
             },
             {
               "$ref": "#/$defs/HeroCard"
+            },
+            {
+              "$ref": "#/$defs/QuoteCard"
+            },
+            {
+              "$ref": "#/$defs/EntityGrid"
+            },
+            {
+              "$ref": "#/$defs/CodeSnippet"
+            },
+            {
+              "$ref": "#/$defs/BeforeAfter"
             }
           ]
         }

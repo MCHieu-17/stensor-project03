@@ -19,6 +19,7 @@ export function scanOverflow(root: ParentNode, width = 1080, height = 1920): Ove
     }
   };
   for (const el of Array.from(root.querySelectorAll<HTMLElement>("*"))) {
+    if (el.closest("[data-st-ignore]")) continue; // decorative glyphs (a big quote mark) are not content
     const own = Array.from(el.childNodes)
       .filter((n) => n.nodeType === Node.TEXT_NODE)
       .map((n) => n.textContent ?? "")

@@ -173,7 +173,11 @@
         "quizCards",
         "ctaCard",
         "bulletIcons",
-        "heroCard"
+        "heroCard",
+        "quoteCard",
+        "entityGrid",
+        "codeSnippet",
+        "beforeAfter"
       ],
       "first": [
         "hookAnalogy",

@@ -32,8 +32,9 @@ PLATFORM_LABEL: dict[str, str] = {
 # What a chapter's picture should be, in words the renderer can actually draw. The planner picks a
 # kind per chapter; the director turns it into a concrete layout (KIND_LAYOUTS lists the candidates).
 VisualKind = Literal[
-    "analogy", "define", "flow", "demo", "stat", "timeline", "compare", "list", "quiz", "cta", "hero"
-]
+    "analogy", "define", "flow", "demo", "stat", "timeline", "compare", "list", "quiz", "cta", "hero",
+    "quote", "entities", "code", "change",
+]  # fmt: skip
 VISUAL_KINDS: tuple[str, ...] = get_args(VisualKind)
 VISUAL_KIND_HELP: dict[str, str] = {
     "analogy": "ví dụ đời thường để mở bài",
@@ -47,6 +48,10 @@ VISUAL_KIND_HELP: dict[str, str] = {
     "quiz": "câu hỏi cho người xem",
     "cta": "kêu gọi bình luận / theo dõi",
     "hero": "một ý lớn cần nhấn mạnh",
+    "quote": "trích một câu nói của một người / tổ chức",
+    "entities": "điểm danh 2–6 tên (công ty, sản phẩm, nhân vật)",
+    "code": "đoạn lệnh / mã ngắn 2–6 dòng",
+    "change": "trước → sau của một thay đổi",
 }
 KIND_LAYOUTS: dict[str, tuple[str, ...]] = {
     "analogy": ("hookAnalogy", "heroCard"),
@@ -60,6 +65,10 @@ KIND_LAYOUTS: dict[str, tuple[str, ...]] = {
     "quiz": ("quizCards",),
     "cta": ("ctaCard",),
     "hero": ("heroCard", "definitionCard"),
+    "quote": ("quoteCard",),
+    "entities": ("entityGrid",),
+    "code": ("codeSnippet",),
+    "change": ("beforeAfter",),
 }
 
 
@@ -221,15 +230,51 @@ class HeroCard(CamelModel):
     footnote: bounded(50, 1) | None = None
 
 
+class QuoteCard(CamelModel):
+    layout: Literal["quoteCard"]
+    quote: bounded(120, 1)
+    author: bounded(40, 1)
+    role: bounded(40, 1) | None = None
+
+
+class EntityItem(CamelModel):
+    name: bounded(16, 1)
+    note: bounded(24, 1) | None = None
+    icon: IllustrationName | None = None
+
+
+class EntityGrid(CamelModel):
+    layout: Literal["entityGrid"]
+    title: bounded(44, 1) | None = None
+    items: list[EntityItem] = Field(min_length=2, max_length=6)
+
+
+class CodeSnippet(CamelModel):
+    layout: Literal["codeSnippet"]
+    title: bounded(36, 1) | None = None
+    lines: list[bounded(44, 1)] = Field(min_length=2, max_length=6)
+    caption: bounded(60, 1) | None = None
+
+
+class BeforeAfter(CamelModel):
+    layout: Literal["beforeAfter"]
+    before_label: bounded(22, 1)
+    after_label: bounded(22, 1)
+    before_text: bounded(56, 1)
+    after_text: bounded(56, 1)
+    arrow_label: bounded(18, 1) | None = None
+
+
 Scene = Annotated[
     HookAnalogy | DefinitionCard | FlowDiagram | PromptWorld | StatHero | CountGrid
-    | CapabilityMeter | Timeline | ComparisonSplit | QuizCards | CtaCard | BulletIcons | HeroCard,
+    | CapabilityMeter | Timeline | ComparisonSplit | QuizCards | CtaCard | BulletIcons | HeroCard
+    | QuoteCard | EntityGrid | CodeSnippet | BeforeAfter,
     Field(discriminator="layout"),
 ]  # fmt: skip
 SceneLayoutName = Literal[
     "hookAnalogy", "definitionCard", "flowDiagram", "promptWorld", "statHero", "countGrid",
     "capabilityMeter", "timeline", "comparisonSplit", "quizCards", "ctaCard", "bulletIcons",
-    "heroCard",
+    "heroCard", "quoteCard", "entityGrid", "codeSnippet", "beforeAfter",
 ]  # fmt: skip
 SCENE_LAYOUTS: tuple[str, ...] = get_args(SceneLayoutName)
 

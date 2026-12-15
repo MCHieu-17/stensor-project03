@@ -79,6 +79,31 @@ test("measure reports text that overflows its box, and nothing for a fitting sce
   }
 });
 
+test("the new layouts render and fit their boxes", { skip: !run, timeout: 600_000 }, async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "render-layouts-"));
+  const storage = new Storage(root);
+  const files = await startFileServer(storage, path.resolve("assets/fonts"));
+  const ctx = (): TaskContext => ({ taskId: "l", storage, signal: new AbortController().signal, progress: () => {} });
+  const scenes: any[] = [
+    { layout: "quoteCard", quote: "Chúng tôi muốn AI hiểu được thế giới vật lý, không chỉ văn bản.", author: "Demis Hassabis", role: "CEO Google DeepMind" },
+    { layout: "entityGrid", title: "Ai đang làm", items: [{ name: "DeepMind", note: "Genie", icon: "globe" }, { name: "OpenAI", note: "Sora" }, { name: "NVIDIA", icon: "chip" }, { name: "Meta" }, { name: "Runway", note: "Gen-4" }, { name: "Google" }] },
+    { layout: "codeSnippet", title: "terminal", lines: ["pip install stensor", "stensor run video.json --fast", "# xong sau 40 giây"], caption: "hai lệnh là đủ" },
+    { layout: "beforeAfter", beforeLabel: "TRƯỚC", afterLabel: "SAU", beforeText: "viết từng cảnh bằng tay", afterText: "mô tả một câu, máy dựng cả cảnh", arrowLabel: "nhờ AI" },
+  ];
+  try {
+    const base = await writeFixture(root);
+    for (const scene of scenes) {
+      const props = structuredClone(base) as any;
+      props.chapters[0].scene = scene;
+      const out = (await renderStill(ctx(), { props, output_file: `out/${scene.layout}.jpg`, frame: 40, measure: true }, { storage, files })) as any;
+      assert.deepEqual(out.overflow, [], scene.layout);
+      assert.ok((await fs.stat(path.join(root, `out/${scene.layout}.jpg`))).size > 5_000);
+    }
+  } finally {
+    await files.close();
+  }
+});
+
 test("cancelling aborts a render", { skip: !run, timeout: 600_000 }, async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "render-cancel-"));
   const storage = new Storage(root);
