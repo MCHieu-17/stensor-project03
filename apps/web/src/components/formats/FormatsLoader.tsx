@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { FormatDraft, FormatProfile } from "@contracts/types";
+import { Notice } from "@/components/app/Notice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FormatsView, type SampleView, type VersionEntry } from "@/components/formats/FormatsView";
 import { api, MARKETING } from "@/lib/api";
 
@@ -22,11 +24,13 @@ export function FormatsLoader() {
       .catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)));
   }, []);
 
-  if (error) return <div className="alert">{error}</div>;
+  if (error) return <Notice tone="danger">{error}</Notice>;
   if (!data) {
     return (
-      <div className="card card-pad running">
-        <span className="spinner" /> Đang tải luật format…
+      <div className="grid gap-3" aria-busy="true" aria-label="Đang tải luật format">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-64 w-full" />
       </div>
     );
   }
