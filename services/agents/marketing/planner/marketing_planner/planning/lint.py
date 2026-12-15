@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from stensor_contracts.marketing.video import PlanVariant
+from stensor_contracts.marketing.video import PLATFORM_LABEL, PLATFORMS, PlanVariant
 
 from ..limits import PlanLimits
 from ..text import count_words, ends_complete_sentence, has_ellipsis
@@ -41,15 +41,23 @@ def lint_plan(variant: PlanVariant, limits: PlanLimits) -> list[str]:
             f"{limits.narration_words_total_min}–{limits.narration_words_total_max}."
         )
 
-    caption_words = count_words(variant.caption)
-    if caption_words > limits.post_caption_words_max:
-        errors.append(f"Mô tả video {caption_words} từ, tối đa {limits.post_caption_words_max}.")
-    if len(variant.caption) > limits.post_caption_chars_max:
-        errors.append(
-            f"Mô tả video {len(variant.caption)} ký tự, tối đa {limits.post_caption_chars_max}."
-        )
-    if len(variant.hashtags) < 3:
-        errors.append("Cần ít nhất 3 hashtag.")
+    present = {c.platform for c in variant.captions}
+    for platform in PLATFORMS:
+        if platform not in present:
+            errors.append(f"Thiếu caption cho {PLATFORM_LABEL[platform]}.")
+    for c in variant.captions:
+        name = PLATFORM_LABEL[c.platform]
+        caption_words = count_words(c.caption)
+        if caption_words > limits.post_caption_words_max:
+            errors.append(
+                f"Caption {name} {caption_words} từ, tối đa {limits.post_caption_words_max}."
+            )
+        if len(c.caption) > limits.post_caption_chars_max:
+            errors.append(
+                f"Caption {name} {len(c.caption)} ký tự, tối đa {limits.post_caption_chars_max}."
+            )
+        if len(c.hashtags) < 3:
+            errors.append(f"Caption {name} cần ít nhất 3 hashtag.")
     if not variant.why_it_works:
         errors.append("Thiếu lý do vì sao phương án hiệu quả.")
     return errors

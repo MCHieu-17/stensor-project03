@@ -14,13 +14,22 @@ def words_text(count: int, word: str = "từ") -> str:
     return " ".join([word] * count)
 
 
+def three_captions(
+    caption: str = "Công nghệ này đơn giản hơn bạn tưởng. Xem hết để hiểu cơ chế và giới hạn của nó.",
+    hashtags: tuple[str, ...] = ("ai", "congnghe", "stensor"),
+) -> list[dict]:
+    return [
+        {"platform": p, "caption": caption, "hashtags": list(hashtags)}
+        for p in ("tiktok", "reels", "shorts")
+    ]
+
+
 def valid_variant(**overrides) -> PlanVariant:
     data = {
         "angle": "Giải thích cơ chế bằng ví dụ đời thường.",
         "title": "Hiểu nhanh trong hai phút",
         "hook": "Bạn có bao giờ tự hỏi công nghệ này hoạt động thế nào?",
-        "caption": "Công nghệ này đơn giản hơn bạn tưởng. Xem hết để hiểu cơ chế và giới hạn của nó.",
-        "hashtags": ["ai", "congnghe", "stensor"],
+        "captions": three_captions(),
         "whyItWorks": "Hook bằng câu hỏi và lời hứa giải thích rõ ràng.",
         "estDurationSec": 100,
         "outline": [

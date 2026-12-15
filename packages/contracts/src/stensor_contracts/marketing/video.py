@@ -17,6 +17,15 @@ ILLUSTRATION_NAMES: tuple[str, ...] = get_args(IllustrationName)
 # UI-only glyphs are not selectable by the planner.
 PROMPT_ILLUSTRATIONS = tuple(n for n in ILLUSTRATION_NAMES if n not in {"check", "cross"})
 
+# Platforms only decide which caption is written; the video itself is shared by all of them.
+Platform = Literal["tiktok", "reels", "shorts"]
+PLATFORMS: tuple[str, ...] = get_args(Platform)
+PLATFORM_LABEL: dict[str, str] = {
+    "tiktok": "TikTok",
+    "reels": "Instagram Reels",
+    "shorts": "YouTube Shorts",
+}
+
 # --------------------------------------------------------------------------- plans
 
 
@@ -29,12 +38,18 @@ class ChapterOutline(CamelModel):
     source: bounded(200) | None = None
 
 
+class PlatformCaption(CamelModel):
+    platform: Platform
+    caption: bounded(1000, 10)
+    hashtags: list[bounded(40, 2)] = Field(min_length=1, max_length=10)
+
+
 class PlanVariant(CamelModel):
     angle: bounded(160, 4)
     title: bounded(160, 3)
     hook: bounded(180, 3)
-    caption: bounded(1000, 10)
-    hashtags: list[bounded(40, 2)] = Field(min_length=1, max_length=10)
+    # One caption per platform (TikTok / Reels / Shorts); plans saved earlier may hold fewer.
+    captions: list[PlatformCaption] = Field(min_length=1, max_length=3)
     why_it_works: bounded(600, 10)
     est_duration_sec: int = Field(ge=1, le=600)
     outline: list[ChapterOutline] = Field(min_length=4, max_length=12)

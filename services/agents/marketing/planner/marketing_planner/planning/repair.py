@@ -9,7 +9,13 @@ from stensor_agent_kit import LLMClient
 from stensor_contracts.base import CamelModel, bounded
 from stensor_contracts.marketing.format import FormatProfile
 from stensor_contracts.marketing.research import ResearchBundle
-from stensor_contracts.marketing.video import ChapterOutline, PlanVariant
+from stensor_contracts.marketing.video import (
+    PLATFORM_LABEL,
+    PLATFORMS,
+    ChapterOutline,
+    PlanVariant,
+    PlatformCaption,
+)
 
 from ..research.prompt import build_research_block
 from ..text import clean_ws, count_words, ends_complete_sentence, has_ellipsis
@@ -25,8 +31,7 @@ class ChapterPatch(CamelModel):
 
 
 class RepairPatch(CamelModel):
-    caption: bounded(1000, 10) | None = None
-    hashtags: list[bounded(40, 2)] | None = Field(default=None, min_length=1, max_length=10)
+    captions: list[PlatformCaption] | None = Field(default=None, max_length=3)
     why_it_works: bounded(600, 10) | None = None
     chapters: list[ChapterPatch] | None = Field(default=None, max_length=12)
 
@@ -38,7 +43,7 @@ class RewriteResult(CamelModel):
 def _repair_system(profile: FormatProfile) -> str:
     L = profile.limits
     return f"""Bạn là biên tập viên sửa lỗi cho Agent 01 của kênh công nghệ "{profile.brand.wordmark}".
-Bạn nhận một kế hoạch đã viết và danh sách lỗi kỹ thuật. Nhiệm vụ: sửa ĐÚNG các lỗi đó.
+Bạn nhận một phương án đã viết và danh sách lỗi kỹ thuật. Nhiệm vụ: sửa ĐÚNG các lỗi đó.
 
 NGUYÊN TẮC
 - Không đổi góc tiếp cận, hook hay title.
@@ -48,14 +53,15 @@ NGUYÊN TẮC
 - Mỗi chương phải là câu hoàn chỉnh, kết thúc bằng dấu chấm, chấm hỏi hoặc chấm than.
   Tuyệt đối không dùng dấu ba chấm (...) hoặc (…), không bỏ lửng câu, không cắt giữa ý.
   Nếu chương quá dài, viết lại toàn bộ câu ngắn hơn nhưng giữ đủ ý.
-- Mô tả video 25–40 từ (tối đa {L.post_caption_words_max}), 1–2 câu, không hashtag.
+- Mỗi caption 25–40 từ (tối đa {L.post_caption_words_max}), 1–2 câu, không hashtag trong caption; mỗi nền tảng 3–6 hashtag.
 - Không markdown, không emoji, không bullet.
-- Chỉ trả về các trường cần sửa, không trả lại toàn bộ kế hoạch.
+- Chỉ trả về các trường cần sửa, không trả lại toàn bộ phương án.
 
 ĐỊNH DẠNG ĐẦU RA (JSON patch)
 {{
-  "caption": "chỉ khi mô tả video lỗi",
-  "hashtags": ["chỉ khi hashtag lỗi"],
+  "captions": [
+    {{"platform": "tiktok | reels | shorts", "caption": "chỉ nền tảng bị lỗi", "hashtags": ["đủ 3–6 hashtag"]}}
+  ],
   "whyItWorks": "chỉ khi lỗi",
   "chapters": [
     {{
@@ -82,18 +88,22 @@ def _repair_user(
         f'{i}. [{c.label}] {count_words(c.narration)} từ / {len(c.narration)} ký tự\n"{c.narration}"'
         for i, c in enumerate(variant.outline, 1)
     )
+    captions_text = "\n".join(
+        f'- {PLATFORM_LABEL[c.platform]} [{c.platform}] ({count_words(c.caption)} từ / '
+        f'{len(c.caption)} ký tự): "{c.caption}" | hashtags: {", ".join(c.hashtags)}'
+        for c in variant.captions
+    )
     ref = _research_for_repair(
         research,
         "THÔNG TIN THAM KHẢO (chỉ dùng dữ kiện dưới đây khi cần sửa lời thoại):",
         "KHÔNG CÓ THÔNG TIN THAM KHẢO: không thêm số liệu hoặc nguồn mới khi sửa.",
     )
-    return f"""KẾ HOẠCH CẦN SỬA
+    return f"""PHƯƠNG ÁN: {label}
 Title: {variant.title}
 Góc tiếp cận: {variant.angle}
 Hook: {variant.hook}
-Mô tả video hiện tại ({count_words(variant.caption)} từ / {len(variant.caption)} ký tự):
-"{variant.caption}"
-Hashtags: {", ".join(variant.hashtags)}
+CAPTION HIỆN TẠI:
+{captions_text}
 
 LỖI CẦN SỬA
 {chr(10).join(f"- {p}" for p in problems)}
@@ -107,10 +117,10 @@ Hãy trả về JSON patch chỉ chứa các trường/chương cần sửa."""
 def apply_repair_patch(variant: PlanVariant, patch: RepairPatch) -> PlanVariant:
     """Pure: returns a new variant, the input is untouched."""
     update: dict = {}
-    if patch.caption:
-        update["caption"] = patch.caption
-    if patch.hashtags:
-        update["hashtags"] = patch.hashtags
+    if patch.captions:
+        by_platform = {c.platform: c for c in variant.captions}
+        by_platform.update({c.platform: c for c in patch.captions})
+        update["captions"] = [by_platform[p] for p in PLATFORMS if p in by_platform]
     if patch.why_it_works:
         update["why_it_works"] = patch.why_it_works
 

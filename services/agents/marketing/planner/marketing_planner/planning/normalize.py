@@ -6,7 +6,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
-from stensor_contracts.marketing.video import ChapterOutline, PlanVariant
+from stensor_contracts.marketing.video import PLATFORM_LABEL, ChapterOutline, PlanVariant
 
 from ..limits import PlanLimits
 from ..text import (
@@ -216,13 +216,18 @@ def normalize_plan_variant(variant: PlanVariant, limits: PlanLimits) -> Normaliz
             notes.append(f"Rút nhãn chương {n}: {len(chapter.label)} → {len(label)} ký tự.")
         result.append(trimmed.chapter)
 
-    caption = trim_caption(variant.caption, limits)
-    if caption != variant.caption.strip():
-        notes.append(f"Rút mô tả video còn {count_words(caption)} từ / {len(caption)} ký tự.")
-
-    hashtags = ensure_hashtags(variant.hashtags)
-    if hashtags != normalize_hashtags(variant.hashtags):
-        notes.append(f"Chuẩn hoá hashtag: {' '.join(hashtags)}.")
+    captions = []
+    for item in variant.captions:
+        name = PLATFORM_LABEL[item.platform]
+        caption = trim_caption(item.caption, limits)
+        if caption != item.caption.strip():
+            notes.append(
+                f"Rút caption {name} còn {count_words(caption)} từ / {len(caption)} ký tự."
+            )
+        hashtags = ensure_hashtags(item.hashtags)
+        if hashtags != normalize_hashtags(item.hashtags):
+            notes.append(f"Chuẩn hoá hashtag {name}: {' '.join(hashtags)}.")
+        captions.append(item.model_copy(update={"caption": caption, "hashtags": hashtags}))
 
     total = sum(count_words(c.narration) for c in result)
     normalized = variant.model_copy(
@@ -231,8 +236,7 @@ def normalize_plan_variant(variant: PlanVariant, limits: PlanLimits) -> Normaliz
             "title": title,
             "hook": hook,
             "why_it_works": why,
-            "caption": caption,
-            "hashtags": hashtags,
+            "captions": captions,
             "outline": result,
             "est_duration_sec": estimate_duration_sec(total, limits),
         }

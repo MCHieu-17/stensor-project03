@@ -21,8 +21,14 @@ def make_variant(**over) -> PlanVariant:
         "angle": "Giải thích cơ chế bằng ví dụ đời thường.",
         "title": "Hiểu nhanh trong hai phút",
         "hook": "Bạn có bao giờ tự hỏi công nghệ này hoạt động thế nào?",
-        "caption": "Công nghệ này đơn giản hơn bạn tưởng. Xem hết để hiểu cơ chế và giới hạn.",
-        "hashtags": ["ai", "congnghe", "stensor"],
+        "captions": [
+            {
+                "platform": p,
+                "caption": "Công nghệ này đơn giản hơn bạn tưởng. Xem hết để hiểu cơ chế và giới hạn.",
+                "hashtags": ["ai", "congnghe", "stensor"],
+            }
+            for p in ("tiktok", "reels", "shorts")
+        ],
         "whyItWorks": "Hook bằng câu hỏi và lời hứa giải thích rõ ràng.",
         "estDurationSec": 100,
         "outline": [

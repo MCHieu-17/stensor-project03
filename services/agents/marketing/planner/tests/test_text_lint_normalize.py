@@ -14,7 +14,7 @@ from marketing_planner.text import (
 )
 from stensor_contracts.marketing.video import ChapterOutline, PlanVariant
 
-from .conftest import BASE_TEXT, valid_variant, with_chapter, words_text
+from .conftest import BASE_TEXT, three_captions, valid_variant, with_chapter, words_text
 
 EXTRA = "Phần này giải thích thêm về cách hệ thống xử lý dữ liệu đầu vào."
 
@@ -79,8 +79,17 @@ def test_missing_terminal_punctuation_rejected(variant, limits):
 
 
 def test_post_caption_of_46_words_rejected(limits):
-    v = valid_variant(caption=words_text(46))
-    assert any("Mô tả video 46 từ" in e for e in lint_plan(v, limits))
+    v = valid_variant(captions=three_captions(words_text(46)))
+    errors = lint_plan(v, limits)
+    assert sum("46 từ" in e for e in errors) == 3  # one per platform
+    assert any("Caption TikTok 46 từ" in e for e in errors)
+
+
+def test_every_platform_needs_a_caption_with_three_hashtags(limits):
+    missing = valid_variant(captions=three_captions()[:2])
+    assert any("Thiếu caption cho YouTube Shorts" in e for e in lint_plan(missing, limits))
+    few_tags = valid_variant(captions=three_captions(hashtags=("ai",)))
+    assert sum("ít nhất 3 hashtag" in e for e in lint_plan(few_tags, limits)) == 3
 
 
 def test_duration_only_checked_by_final_lint(limits):
@@ -153,13 +162,15 @@ def test_schema_accepts_overlong_angle_so_it_can_be_normalized():
 
 def test_normalize_cuts_display_fields_and_pads_hashtags(limits):
     v = valid_variant(
-        angle="a" * 160, title="t" * 160, hook="h" * 180, whyItWorks="w" * 600, hashtags=["ai"]
-    )
+        angle="a" * 160, title="t" * 160, hook="h" * 180, whyItWorks="w" * 600,
+        captions=three_captions(hashtags=("ai",)),
+    )  # fmt: skip
     v = with_chapter(v, 0, label="L" * 40, source="s" * 200, visual_idea="v" * 400)
     out = normalize_plan_variant(v, limits)
     n = out.variant
     assert len(n.angle) <= 100 and len(n.title) <= 100 and len(n.hook) <= 110
-    assert len(n.why_it_works) <= 280 and len(n.hashtags) >= 3
+    assert len(n.why_it_works) <= 280
+    assert all(len(c.hashtags) >= 3 for c in n.captions)
     assert len(n.outline[0].label) <= 24 and len(n.outline[0].visual_idea) <= 180
     assert n.outline[0].source == "s" * 200  # sources are canonicalised later, never cut here
     assert out.notes and lint_plan(n, limits) == []

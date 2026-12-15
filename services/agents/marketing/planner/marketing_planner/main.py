@@ -33,7 +33,7 @@ async def research(ctx, data: ResearchInput) -> ResearchOutput:
     "marketing.plan",
     input_model=PlanInput,
     output_model=PlanOutput,
-    description="Write a video plan that satisfies the format limits.",
+    description="Write three plan variants, each with TikTok / Reels / Shorts captions, that satisfy the format limits.",
     max_concurrency=2,
 )
 async def plan(ctx, data: PlanInput) -> PlanOutput:

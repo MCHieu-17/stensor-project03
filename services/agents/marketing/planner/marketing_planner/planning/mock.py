@@ -31,36 +31,84 @@ VISUALS = [
 ]  # fmt: skip
 
 
+# Platform-specific endings so the three captions of one plan are visibly different.
+_CAPTION_TAIL = {
+    "tiktok": "Xem hết rồi bình luận cho mình biết nhé.",
+    "reels": "Lưu lại để xem sau nhé.",
+    "shorts": "Theo dõi kênh để xem thêm video giải thích.",
+}
+_PLATFORM_TAGS = {"tiktok": "tiktok", "reels": "reels", "shorts": "shorts"}
+
+
+def _captions(base: str, tags: list[str], feedback: str) -> list[dict]:
+    base = f"{base} (đã cập nhật theo feedback)" if feedback else base
+    return [
+        {
+            "platform": platform,
+            "caption": f"{base} {_CAPTION_TAIL[platform]}",
+            "hashtags": [*tags, _PLATFORM_TAGS[platform]],
+        }
+        for platform in ("tiktok", "reels", "shorts")
+    ]
+
+
 def mock_plans(idea: str, feedback: str = "") -> list[PlanVariant]:
     # Keep the inserted topic short so mock narration stays inside the per-chapter budget.
     topic = " ".join(idea.split()[:3])
     texts = _chapter_texts(topic)
-    a = dict(
-        angle="Đi từ câu hỏi quen thuộc để kéo người xem vào cơ chế bên trong.",
-        title=f"{idea}: hiểu trong hai phút",
-        hook=f"Bạn có bao giờ tự hỏi {idea} thực sự hoạt động thế nào?",
-        caption=f"{idea} nghe phức tạp, nhưng cơ chế bên trong lại dễ hiểu hơn bạn tưởng. Xem hết để biết nó hoạt động ra sao và giới hạn ở đâu.",
-        why="Hook bằng câu hỏi trực tiếp, giữ chân người xem bằng lời hứa giải thích rõ ràng.",
-        tags=["ai", "congnghe", "giaithich", "stensor", "worldmodel"],
-        dur=112,
-    )  # fmt: skip
-    outline = []
-    for i, narration in enumerate(texts):
-        item = {"label": LABELS[i], "narration": narration, "visualIdea": VISUALS[i]}
-        if i == 4:
-            item["source"] = "ví dụ minh hoạ, số liệu giả định"
-        outline.append(item)
-    return [
-        PlanVariant.model_validate(
-            {
-                "angle": a["angle"],
-                "title": a["title"],
-                "hook": a["hook"],
-                "caption": f"{a['caption']} (đã cập nhật theo feedback)" if feedback else a["caption"],
-                "hashtags": a["tags"],
-                "whyItWorks": a["why"],
-                "estDurationSec": a["dur"],
-                "outline": outline,
-            }
+    angles = [
+        dict(
+            angle="Đi từ câu hỏi quen thuộc để kéo người xem vào cơ chế bên trong.",
+            title=f"{idea}: hiểu trong hai phút",
+            hook=f"Bạn có bao giờ tự hỏi {idea} thực sự hoạt động thế nào?",
+            caption=f"{idea} nghe phức tạp, nhưng cơ chế bên trong lại dễ hiểu hơn bạn tưởng. Xem để biết nó hoạt động ra sao và giới hạn ở đâu.",
+            why="Hook bằng câu hỏi trực tiếp, giữ chân người xem bằng lời hứa giải thích rõ ràng.",
+            tags=["ai", "congnghe", "giaithich", "stensor"],
+            dur=112,
+        ),
+        dict(
+            angle="Mở bằng một con số gây bất ngờ rồi mới giải thích.",
+            title=f"{idea} qua những con số",
+            hook=f"Chỉ với vài con số, {idea} trở nên dễ hiểu hơn rất nhiều.",
+            caption=f"Ba con số đủ để hiểu {idea} đang thay đổi cách máy tính xử lý thế giới.",
+            why="Con số tạo cảm giác cụ thể và đáng tin, giữ nhịp xem nhanh.",
+            tags=["ai", "congnghe", "sosanh", "stensor"],
+            dur=118,
+        ),
+        dict(
+            angle="So sánh hiểu lầm phổ biến với cách nó thực sự vận hành.",
+            title=f"{idea}: không phải như bạn nghĩ",
+            hook=f"{idea} không phải phép thuật, và cũng không chỉ là tra cứu.",
+            caption=f"Nhiều người nghĩ {idea} chỉ là tra cứu thông tin. Thực tế nó học quy luật để dự đoán điều tiếp theo.",
+            why="Đánh vào hiểu lầm phổ biến, tạo khoảng trống thông tin khiến người xem muốn xem tiếp.",
+            tags=["ai", "giaithich", "congnghe", "stensor"],
+            dur=124,
+        ),
+    ]  # fmt: skip
+    plans = []
+    for index, a in enumerate(angles):
+        outline = []
+        for i, narration in enumerate(texts):
+            if index == 2 and i == 0:
+                narration = (
+                    f"Nhiều người nghĩ {topic} chỉ là tra cứu thông tin. Nhưng thực tế nó học quy luật "
+                    "từ dữ liệu để dự đoán điều gì xảy ra tiếp theo."
+                )
+            item = {"label": LABELS[i], "narration": narration, "visualIdea": VISUALS[i]}
+            if i == 4:
+                item["source"] = "ví dụ minh hoạ, số liệu giả định"
+            outline.append(item)
+        plans.append(
+            PlanVariant.model_validate(
+                {
+                    "angle": a["angle"],
+                    "title": a["title"],
+                    "hook": a["hook"],
+                    "captions": _captions(a["caption"], a["tags"], feedback),
+                    "whyItWorks": a["why"],
+                    "estDurationSec": a["dur"],
+                    "outline": outline,
+                }
+            )
         )
-    ]
+    return plans

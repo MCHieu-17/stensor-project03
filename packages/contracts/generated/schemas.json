@@ -2021,18 +2021,11 @@
           "minLength": 3,
           "type": "string"
         },
-        "caption": {
-          "maxLength": 1000,
-          "minLength": 10,
-          "type": "string"
-        },
-        "hashtags": {
+        "captions": {
           "items": {
-            "maxLength": 40,
-            "minLength": 2,
-            "type": "string"
+            "$ref": "#/$defs/PlatformCaption"
           },
-          "maxItems": 10,
+          "maxItems": 3,
           "minItems": 1,
           "type": "array"
         },
@@ -2059,14 +2052,47 @@
         "angle",
         "title",
         "hook",
-        "caption",
-        "hashtags",
+        "captions",
         "whyItWorks",
         "estDurationSec",
         "outline"
       ],
       "type": "object",
       "title": "PlanVariant"
+    },
+    "PlatformCaption": {
+      "properties": {
+        "platform": {
+          "enum": [
+            "tiktok",
+            "reels",
+            "shorts"
+          ],
+          "type": "string"
+        },
+        "caption": {
+          "maxLength": 1000,
+          "minLength": 10,
+          "type": "string"
+        },
+        "hashtags": {
+          "items": {
+            "maxLength": 40,
+            "minLength": 2,
+            "type": "string"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "platform",
+        "caption",
+        "hashtags"
+      ],
+      "type": "object",
+      "title": "PlatformCaption"
     },
     "ProduceInput": {
       "properties": {

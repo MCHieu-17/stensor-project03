@@ -22,8 +22,10 @@ def _variant(**over):
         "angle": "Góc nhìn mới",
         "title": "World model là gì",
         "hook": "Bạn có biết AI đang học thế giới?",
-        "caption": "Một caption đủ dài để hợp lệ nhé",
-        "hashtags": ["#ai"],
+        "captions": [
+            {"platform": p, "caption": "Một caption đủ dài để hợp lệ nhé", "hashtags": ["#ai"]}
+            for p in ("tiktok", "reels", "shorts")
+        ],
         "whyItWorks": "Dễ hiểu, gần gũi, có ví dụ.",
         "estDurationSec": 60,
         "outline": [
@@ -42,10 +44,22 @@ def test_plan_variant_camel_roundtrip():
     assert PlanVariant.model_validate(wire) == variant
 
 
-def test_plan_variant_ignores_legacy_platform_field():
-    """Plans stored before platforms were dropped still load; the field is just not kept."""
-    variant = PlanVariant.model_validate(_variant(platform="tiktok"))
-    assert "platform" not in variant.wire()
+def test_plan_variant_keeps_one_caption_per_platform():
+    variant = PlanVariant.model_validate(_variant())
+    assert [c.platform for c in variant.captions] == ["tiktok", "reels", "shorts"]
+
+
+def test_plan_variant_rejects_bad_caption_platform_or_missing_captions():
+    bad = _variant()
+    bad["captions"][0]["platform"] = "myspace"
+    with pytest.raises(ValidationError):
+        PlanVariant.model_validate(bad)
+    with pytest.raises(ValidationError):
+        PlanVariant.model_validate(_variant(captions=[]))
+    with pytest.raises(ValidationError):
+        PlanVariant.model_validate(
+            _variant(captions=[{"platform": "tiktok", "caption": "Một caption đủ dài nhé", "hashtags": []}])
+        )
 
 
 def test_scene_union_discriminates_and_enforces_limits():

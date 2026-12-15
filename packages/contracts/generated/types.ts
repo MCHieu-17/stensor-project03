@@ -125,22 +125,12 @@ export interface PlanVariant {
   angle: string;
   title: string;
   hook: string;
-  caption: string;
   /**
    * @minItems 1
-   * @maxItems 10
+   * @maxItems 3
    */
-  hashtags:
-    | [string]
-    | [string, string]
-    | [string, string, string]
-    | [string, string, string, string]
-    | [string, string, string, string, string]
-    | [string, string, string, string, string, string]
-    | [string, string, string, string, string, string, string]
-    | [string, string, string, string, string, string, string, string]
-    | [string, string, string, string, string, string, string, string, string]
-    | [string, string, string, string, string, string, string, string, string, string];
+  captions:
+    [PlatformCaption] | [PlatformCaption, PlatformCaption] | [PlatformCaption, PlatformCaption, PlatformCaption];
   whyItWorks: string;
   estDurationSec: number;
   /**
@@ -212,6 +202,25 @@ export interface PlanVariant {
         ChapterOutline,
         ChapterOutline
       ];
+}
+export interface PlatformCaption {
+  platform: "tiktok" | "reels" | "shorts";
+  caption: string;
+  /**
+   * @minItems 1
+   * @maxItems 10
+   */
+  hashtags:
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string];
 }
 /**
  * Structural schema only; display limits are applied by the planner's normalizer.

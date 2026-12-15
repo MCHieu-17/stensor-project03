@@ -40,15 +40,24 @@ def test_repair_patch_changes_only_what_it_names():
     narration = words_text(30, "mới")
     patch = RepairPatch.model_validate(
         {
-            "caption": "Caption mới ngắn gọn cho video này, chỉ một hai câu.",
-            "hashtags": ["ai", "congnghe", "stensor"],
+            "captions": [
+                {
+                    "platform": "reels",
+                    "caption": "Caption mới ngắn gọn cho video này, chỉ một hai câu.",
+                    "hashtags": ["ai", "congnghe", "stensor"],
+                }
+            ],
             "chapters": [{"index": 3, "narration": narration}],
         }
     )
     out = apply_repair_patch(v, patch)
     assert out.outline[2].narration == narration
     assert out.outline[0].narration == v.outline[0].narration
-    assert out.caption == patch.caption and len(out.outline) == 8
+    assert len(out.outline) == 8
+    # only the named platform changes; order stays tiktok, reels, shorts
+    assert [c.platform for c in out.captions] == ["tiktok", "reels", "shorts"]
+    assert out.captions[1].caption == patch.captions[0].caption
+    assert out.captions[0] == v.captions[0] and out.captions[2] == v.captions[2]
     assert v.outline[2].narration == original  # input untouched
 
 
@@ -101,36 +110,65 @@ async def test_prepare_variant_removes_credits_without_research(profile, limits)
     assert any("bỏ 1 nguồn" in a for a in adjustments)
 
 
-async def test_generate_plans_writes_exactly_one_plan_without_platform(profile):
+async def test_generate_plans_full_flow_keeps_good_and_reports_failed(profile):
     good = valid_variant().wire()
-    llm, script = llm_with({"GỢI Ý KIỂU MỞ ĐẦU": [good]})
+    replies = {
+        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN A": [good],
+        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN B": [good],
+        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN C": ["không phải json"] * 4,
+    }
+    llm, script = llm_with(replies)
     out = await generate_plans(llm, idea="World model", profile=profile)
-    assert len(out.variants) == 1 and not out.failures
-    assert len(script.calls) == 1
-    assert "platform" not in out.variants[0].wire()
+    assert len(out.variants) == 2
+    assert len(out.failures) == 1 and "Phương án C" in out.failures[0]
+    for v in out.variants:
+        assert [c.platform for c in v.captions] == ["tiktok", "reels", "shorts"]
+        assert "platform" not in v.wire()  # the plan itself is not tied to a platform
 
 
-async def test_generate_plans_reports_failure_when_the_plan_cannot_be_written(profile):
-    llm, _ = llm_with({"GỢI Ý KIỂU MỞ ĐẦU": ["không phải json"] * 4})
-    out = await generate_plans(llm, idea="World model", profile=profile)
-    assert out.variants == [] and len(out.failures) == 1 and "Kế hoạch" in out.failures[0]
-
-
-async def test_prompts_do_not_mention_any_platform(profile):
+async def test_prompt_asks_for_a_caption_per_platform_but_plans_are_not_platform_bound(profile):
     from marketing_planner.planning.briefs import PLANNER_BRIEFS
     from marketing_planner.planning.prompts import build_planner_system, build_planner_user
 
-    text = build_planner_system(PLANNER_BRIEFS[0], False, profile) + build_planner_user(
-        idea="x", brief=PLANNER_BRIEFS[0]
-    )
-    assert not re.search(r"tiktok|reels|shorts|youtube|instagram|platform", text, re.I)
+    assert [b.key for b in PLANNER_BRIEFS] == ["A", "B", "C"]
+    for brief in PLANNER_BRIEFS:
+        # the angle (how the video opens) says nothing about a platform
+        assert not re.search(r"tiktok|reels|shorts|youtube|instagram", brief.hook_style, re.I)
+        system = build_planner_system(brief, False, profile)
+        for name in ("tiktok", "reels", "shorts"):
+            assert f'"platform": "{name}"' in system
+        assert "CÙNG nội dung video" in system
+        assert "platform" not in build_planner_user(idea="x", brief=brief)
 
 
-async def test_generate_plans_mock_mode_returns_one_valid_variant(profile, limits):
+async def test_repair_pass_fixes_a_single_platform_caption(profile, limits):
+    bad = valid_variant(captions=[
+        *valid_variant().wire()["captions"][:2],
+        {"platform": "shorts", "caption": words_text(60), "hashtags": ["ai", "congnghe", "stensor"]},
+    ])  # fmt: skip
+    fixed = {
+        "captions": [
+            {
+                "platform": "shorts",
+                "caption": "Caption Shorts gọn hơn, nói đúng điều video sẽ giải thích cho bạn.",
+                "hashtags": ["ai", "congnghe", "shorts"],
+            }
+        ]
+    }
+    llm, _ = llm_with({"sửa ĐÚNG các lỗi": [fixed]})
+    out, failures, _ = await prepare_variant(llm, bad, profile)
+    assert out is not None and not failures
+    assert not lint_plan_final(out, limits)
+    assert out.captions[2].hashtags[-1] == "#shorts"
+
+
+async def test_generate_plans_mock_mode_returns_three_valid_variants(profile, limits):
     out = await generate_plans(None, idea="World model là gì", profile=profile, mock=True)
-    assert len(out.variants) == 1
+    assert len(out.variants) == 3 and not out.failures
     assert all(not lint_plan_final(v, limits) for v in out.variants)
-    assert not out.failures
+    for v in out.variants:
+        assert [c.platform for c in v.captions] == ["tiktok", "reels", "shorts"]
+        assert len({c.caption for c in v.captions}) == 3  # written per platform, not copied
 
 
 async def test_generate_plans_progress_reports(profile):

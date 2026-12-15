@@ -1,26 +1,45 @@
-"""The single editorial brief: one model call writes the one plan the human reviews."""
+"""The three editorial angles (A/B/C): one independent model call each.
+
+Angles differ only in how the video opens. They are not tied to a platform: the video is shared,
+and each plan carries a caption per platform instead.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-
-# Label used in messages and LLM log names (ASCII so it is safe in file names).
-PLAN_LABEL = "Kế hoạch"
-PLAN_TAG = "plan"
+from typing import Literal
 
 
 @dataclass(frozen=True)
 class PlannerBrief:
-    key: str
+    key: Literal["A", "B", "C"]
     hook_style: str
+
+    @property
+    def label(self) -> str:
+        """Shown to the user in messages."""
+        return f"Phương án {self.key}"
+
+    @property
+    def tag(self) -> str:
+        """ASCII, safe in LLM log file names."""
+        return self.key
 
 
 PLANNER_BRIEFS = (
     PlannerBrief(
         "A",
-        "Chọn kiểu mở đầu mạnh nhất cho ý tưởng này: một CÂU HỎI hoặc tình huống quen thuộc, "
-        "MỘT CON SỐ gây bất ngờ (nêu ngay câu đầu, giải thích ở các chương sau), hoặc SO SÁNH "
-        'trước–sau / cấu trúc "không phải X mà là Y". Giữ giọng gần gũi, tạo khoảng trống thông tin '
-        "để người xem ở lại.",
+        'Mở bằng CÂU HỎI hoặc tình huống quen thuộc kiểu "bạn có bao giờ...". '
+        "Giữ giọng gần gũi, đời thường.",
+    ),
+    PlannerBrief(
+        "B",
+        "Mở bằng MỘT CON SỐ hoặc một sự thật gây bất ngờ. "
+        "Nêu con số ngay câu đầu, giải thích ở các chương sau.",
+    ),
+    PlannerBrief(
+        "C",
+        'Mở bằng SO SÁNH trước–sau hoặc cấu trúc "không phải X mà là Y". '
+        "Tạo khoảng trống thông tin để người xem ở lại.",
     ),
 )
