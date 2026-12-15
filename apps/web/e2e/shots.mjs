@@ -66,5 +66,6 @@ for (const sc of S) {
 }
 fs.writeFileSync(path.join(outDir, "report.json"), JSON.stringify(results, null, 1));
 ws.close(); proc.kill();
-fs.rmSync(profile, { recursive: true, force: true });
+await new Promise((r) => setTimeout(r, 500));
+try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
 process.exit(0);

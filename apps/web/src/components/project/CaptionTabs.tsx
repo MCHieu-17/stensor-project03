@@ -35,7 +35,7 @@ export function CaptionTabs({
     <Tabs value={items.some((c) => c.platform === value) ? value : items[0].platform} onValueChange={setValue}>
       <TabsList aria-label="Caption theo nền tảng">
         {items.map((c) => (
-          <TabsTrigger key={c.platform} value={c.platform} title={PLATFORM_LABEL[c.platform]}>
+          <TabsTrigger key={c.platform} value={c.platform} title={PLATFORM_LABEL[c.platform]} className="px-2.5">
             {PLATFORM_SHORT[c.platform]}
           </TabsTrigger>
         ))}
@@ -50,7 +50,7 @@ export function CaptionTabs({
               </Button>
             </div>
           ) : null}
-          <p className="flex flex-wrap gap-x-2 text-meta font-medium text-primary">
+          <p className="flex flex-wrap gap-x-2 break-all text-meta font-medium text-primary">
             {hashtagText(c.hashtags).map((tag) => (
               <span key={tag}>{tag}</span>
             ))}

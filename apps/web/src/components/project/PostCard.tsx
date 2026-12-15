@@ -181,9 +181,7 @@ export function PostCard({
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <p className="flex items-center gap-2 text-ui">
               <CheckCircle2 className="size-4 text-success" aria-hidden />
-              <span>
-                <span className="font-medium">Đã duyệt.</span> <span className="text-muted-foreground">Video, 3 caption và phụ đề đã sẵn sàng.</span>
-              </span>
+              <span className="text-muted-foreground">Video, 3 caption và phụ đề đã sẵn sàng.</span>
             </p>
             <div className="flex flex-wrap gap-2">
               <Button size="sm" asChild>
@@ -222,7 +220,7 @@ function Heading({ post }: { post: Post }) {
   return (
     <div className="min-w-0">
       <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <PostStatusPill status={post.status} />
+        {post.status === "failed" ? null : <PostStatusPill status={post.status} />}
         {post.voice ? <span className="text-meta text-muted-foreground">Giọng {displayVoice(post.voice.voice)}</span> : null}
         <span className="text-meta tabular-nums text-muted-foreground">{fmtDuration(post.durationSec)}</span>
       </div>

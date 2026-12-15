@@ -31,17 +31,18 @@ export function PlanCard({
     <article
       aria-labelledby={`${id}-title`}
       className={cn(
-        "grid gap-y-4 rounded-lg border p-4 transition-colors duration-[var(--duration-fast)] lg:row-span-5 lg:grid-rows-subgrid",
+        "grid gap-y-4 rounded-lg border p-4 transition-colors duration-[var(--duration-fast)] lg:row-span-5 lg:grid-rows-subgrid [&>*]:min-w-0",
         selected ? "border-primary bg-primary-soft/40 outline outline-1 outline-primary" : "border-border bg-surface",
       )}
     >
       <header className="grid content-start gap-3">
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor={`${id}-check`} className="flex cursor-pointer items-center gap-2 text-ui font-medium">
+          <label htmlFor={`${id}-check`} className="flex cursor-pointer items-center gap-2 text-ui font-medium whitespace-nowrap">
             <Checkbox id={`${id}-check`} checked={selected} onCheckedChange={onToggle} />
-            {selected ? "Đã chọn" : "Chọn phương án này"}
+            {selected ? "Đã chọn" : "Chọn"}
+            <span className="sr-only"> phương án {index + 1}</span>
           </label>
-          <span className="text-meta tabular-nums text-muted-foreground">~{variant.estDurationSec} giây</span>
+          <span className="whitespace-nowrap text-meta tabular-nums text-muted-foreground">~{variant.estDurationSec} giây</span>
         </div>
         <div>
           <p className="text-meta text-muted-foreground">Phương án {index + 1}</p>

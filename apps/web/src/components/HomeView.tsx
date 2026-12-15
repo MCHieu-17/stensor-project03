@@ -14,7 +14,7 @@ import { IdeaForm } from "@/components/IdeaForm";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { api, MARKETING } from "@/lib/api";
 import type { ProjectStage } from "@/lib/types";
 
@@ -170,16 +170,20 @@ export function HomeView() {
           </EmptyState>
         ) : (
           <div className="grid gap-3">
-            <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)}>
-              <TabsList aria-label="Lọc dự án">
-                {FILTERS.map((f) => (
-                  <TabsTrigger key={f.value} value={f.value}>
-                    {f.label}
-                    <span className="ml-1.5 text-meta font-normal tabular-nums text-muted-foreground">{counts[f.value]}</span>
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
+            <ToggleGroup
+              type="single"
+              value={filter}
+              onValueChange={(value) => value && setFilter(value as Filter)}
+              aria-label="Lọc dự án"
+              className="flex flex-wrap gap-1.5"
+            >
+              {FILTERS.map((f) => (
+                <ToggleGroupItem key={f.value} value={f.value}>
+                  {f.label}
+                  <span className="ml-1.5 font-normal tabular-nums">{counts[f.value]}</span>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
             {visible.length === 0 ? (
               <EmptyState title="Không có dự án nào trong mục này" />
             ) : (

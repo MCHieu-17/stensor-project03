@@ -9,10 +9,10 @@ export function StageStepper({ stage }: { stage: ProjectStage }) {
   const finished = stage === "done";
   return (
     <>
-      <p className="text-ui font-medium md:hidden">
+      <p className="text-ui font-medium lg:hidden">
         {finished ? `Đã xong cả ${STAGE_ORDER.length} bước` : `Bước ${current + 1}/${STAGE_ORDER.length}: ${STAGE_LABEL[stage]}`}
       </p>
-      <ol aria-label="Tiến trình dự án" className="hidden items-center gap-2 md:flex">
+      <ol aria-label="Tiến trình dự án" className="hidden flex-wrap items-center gap-x-2 gap-y-2 lg:flex">
         {STAGE_ORDER.map((key, index) => {
           const done = index < current || finished;
           const active = index === current && !finished;
@@ -32,7 +32,7 @@ export function StageStepper({ stage }: { stage: ProjectStage }) {
               <span className={cn("whitespace-nowrap text-meta font-medium", active ? "text-foreground" : "text-muted-foreground")}>
                 {STAGE_LABEL[key]}
               </span>
-              {index < STAGE_ORDER.length - 1 ? <span className={cn("h-px w-6", done ? "bg-primary" : "bg-border")} aria-hidden /> : null}
+              {index < STAGE_ORDER.length - 1 ? <span className={cn("h-px w-4", done ? "bg-primary" : "bg-border")} aria-hidden /> : null}
             </li>
           );
         })}

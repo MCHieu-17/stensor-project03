@@ -56,8 +56,7 @@ export function Swatches({ palette }: { palette: object }) {
       {entries.map(([name, color]) => (
         <li key={name} className="flex items-center gap-1.5 text-meta text-muted-foreground">
           <span aria-hidden className="size-5 rounded-sm border border-border" style={{ background: color }} />
-          <span className="tabular-nums">{color}</span>
-          <span className="sr-only">({name})</span>
+          {color.startsWith("#") ? <span className="tabular-nums">{color}</span> : <span className="sr-only">{name}</span>}
         </li>
       ))}
     </ul>

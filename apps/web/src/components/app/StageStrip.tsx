@@ -14,7 +14,7 @@ const TONES = {
 export function StageStrip({ tone, title, children }: { tone: keyof typeof TONES; title: string; children?: ReactNode }) {
   return (
     <div role="status" className={cn("border-l-2 pl-3 text-ui", TONES[tone])}>
-      <span className="font-medium">{title}</span>
+      <span className="font-medium">{title}{children ? "." : ""}</span>
       {children ? <span className="text-muted-foreground"> {children}</span> : null}
     </div>
   );

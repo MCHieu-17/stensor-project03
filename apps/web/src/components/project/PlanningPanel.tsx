@@ -67,7 +67,7 @@ export function PlanningPanel({
   return (
     <div className="flex items-start gap-3">
       <Spinner className="mt-0.5 size-4 text-info" />
-      <StageStrip tone="system" title={`${label}…`}>
+      <StageStrip tone="system" title={label}>
         Bạn chưa cần làm gì. Trang tự cập nhật; nếu đứng yên quá lâu, hãy tải lại trang.
       </StageStrip>
     </div>
