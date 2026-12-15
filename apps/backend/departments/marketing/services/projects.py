@@ -13,6 +13,7 @@ from workflows.models import ReviewGate
 
 from ..models import PlanAttempt, Post, Project, ProjectEvent, VoiceSetting
 from . import formats, publish
+from .variants import with_captions
 
 PLANNING_CONTEXT_VARIANTS = 6
 
@@ -102,7 +103,9 @@ def _queue_research(project: Project, attempt: PlanAttempt) -> None:
 
 def planning_input(project: Project, attempt: PlanAttempt, research_bundle: dict | None) -> dict:
     previous = [
-        v for a in project.attempts.exclude(pk=attempt.pk).order_by("version") for v in a.variants
+        with_captions(v)
+        for a in project.attempts.exclude(pk=attempt.pk).order_by("version")
+        for v in a.variants
     ][-PLANNING_CONTEXT_VARIANTS:]
     return {
         "idea": project.idea,
@@ -189,7 +192,7 @@ def select_variants(
             id=f"post-{short_id(3)}",
             project=project,
             attempt=attempt,
-            variant=attempt.variants[index],
+            variant=with_captions(attempt.variants[index]),
             voice=voice,
             note="Đang chờ agent…",
             format_version=attempt.format_version or project.format_version,
@@ -215,7 +218,7 @@ def queue_post(project: Project, post: Post, *, feedback: str | None = None) -> 
     payload: dict[str, Any] = {
         "projectId": project.id,
         "postId": post.id,
-        "variant": post.variant,
+        "variant": with_captions(post.variant),
         "formatProfile": formats.resolve_profile(post.format_version or project.format_version),
         "voice": post.voice or VoiceSetting.current().snapshot(),
     }

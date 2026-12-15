@@ -84,8 +84,10 @@ def make_variant(title="World model là gì"):
         "angle": "Góc nhìn mới",
         "title": title,
         "hook": "Bạn có biết AI đang học thế giới?",
-        "caption": "Một caption đủ dài để hợp lệ nhé",
-        "hashtags": ["ai", "#tech"],
+        "captions": [
+            {"platform": p, "caption": f"Caption {p} đủ dài để hợp lệ nhé", "hashtags": ["ai", "#tech"]}
+            for p in ("tiktok", "reels", "shorts")
+        ],
         "whyItWorks": "Dễ hiểu, gần gũi.",
         "estDurationSec": 60,
         "outline": [

@@ -3,6 +3,7 @@
 from urllib.parse import quote
 
 from ..models import FormatDraft, FormatVersion, PlanAttempt, Post, Project, Sample
+from ..services.variants import with_captions
 
 
 def media_url(relative: str | None) -> str | None:
@@ -23,7 +24,7 @@ def attempt_json(a: PlanAttempt) -> dict:
         "status": a.status,
         "createdAt": _iso(a.created_at),
         "updatedAt": _iso(a.updated_at),
-        "variants": a.variants,
+        "variants": [with_captions(v) for v in a.variants],
         "error": a.error or None,
         "formatVersion": a.format_version,
     }
@@ -35,7 +36,7 @@ def post_json(p: Post) -> dict:
         "attemptId": p.attempt_id,
         "createdAt": _iso(p.created_at),
         "updatedAt": _iso(p.updated_at),
-        "variant": p.variant,
+        "variant": with_captions(p.variant),
         "status": p.status,
         "queuedReason": p.queued_reason,
         "progress": p.progress,

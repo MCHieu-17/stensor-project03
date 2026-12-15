@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from ..models import Post, Project
 from . import formats
+from .variants import PLATFORM_LABEL, with_captions
 
 
 def normalize_hashtags(tags: list[str]) -> list[str]:
@@ -35,7 +36,7 @@ def publish_post(project: Project, post: Post) -> str:
 
     if not post.video_file:
         raise DomainError("Post chưa có video để duyệt.")
-    variant = post.variant
+    variant = with_captions(post.variant)
     now = timezone.localtime()
     name = _unique_dir(f"{now:%Y-%m-%d}_{slugify(variant['title'])}-{post.id[-4:]}")
     target = storage.path("accepted", name)
@@ -49,9 +50,18 @@ def publish_post(project: Project, post: Post) -> str:
         if source and storage.path(source).is_file():
             shutil.copyfile(storage.path(source), target / dest)
 
-    hashtags = normalize_hashtags(variant.get("hashtags", []))
-    (target / "description.txt").write_text(
-        f"{variant['caption']}\n\n{' '.join(hashtags)}\n", encoding="utf-8"
+    captions = [
+        {**c, "hashtags": normalize_hashtags(c.get("hashtags", []))} for c in variant["captions"]
+    ]
+    # one video for every platform, one ready-to-paste caption per platform
+    sections = [
+        f"{PLATFORM_LABEL.get(c['platform'], c['platform'])}\n{c['caption']}\n{' '.join(c['hashtags'])}"
+        for c in captions
+    ]
+    (target / "description.txt").write_text("\n\n".join(sections) + "\n", encoding="utf-8")
+    caption_md = "\n\n".join(
+        f"### {PLATFORM_LABEL.get(c['platform'], c['platform'])}\n\n{c['caption']}\n\n{' '.join(c['hashtags'])}"
+        for c in captions
     )
     outline = "\n".join(
         f"{i}. **{c['label']}** — {c['narration']}" for i, c in enumerate(variant["outline"], 1)
@@ -60,7 +70,7 @@ def publish_post(project: Project, post: Post) -> str:
         f"# {variant['title']}\n\n"
         f"**Hook:** {variant['hook']}\n**Góc tiếp cận:** {variant['angle']}\n"
         f"**Thời lượng:** {round(post.duration_sec or 0)} giây\n\n"
-        f"## Mô tả\n\n{variant['caption']}\n\n{' '.join(hashtags)}\n\n## Dàn ý\n\n{outline}\n\n---\n"
+        f"## Caption theo nền tảng\n\n{caption_md}\n\n## Dàn ý\n\n{outline}\n\n---\n"
         f"Được duyệt lúc {now.isoformat()} · project: {project.id} · post: {post.id}\n",
         encoding="utf-8",
     )
@@ -72,8 +82,7 @@ def publish_post(project: Project, post: Post) -> str:
         "idea": project.idea,
         "title": variant["title"],
         "hook": variant["hook"],
-        "caption": variant["caption"],
-        "hashtags": hashtags,
+        "captions": captions,
         "durationSec": post.duration_sec,
         "variant": variant,
         "spec": post.spec,

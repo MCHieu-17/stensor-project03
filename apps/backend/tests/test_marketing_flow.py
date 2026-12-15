@@ -112,32 +112,58 @@ def test_idea_to_approved_video(api, agents, storage_root):
     assert {"caption.md", "description.txt", "metadata.json", "subtitles.srt"} <= {
         p.name for p in accepted.iterdir()
     }
-    assert "#ai #tech" in (accepted / "description.txt").read_text()
+    description = (accepted / "description.txt").read_text()
+    for label in ("TikTok", "Instagram Reels", "YouTube Shorts"):  # one video, one caption each
+        assert label in description
+    assert "Caption tiktok đủ dài" in description and "#ai #tech" in description
+    caption_md = (accepted / "caption.md").read_text()
+    assert "## Caption theo nền tảng" in caption_md and "### YouTube Shorts" in caption_md
     metadata = json.loads((accepted / "metadata.json").read_text())
-    assert "platform" not in metadata and "platform" not in metadata["variant"]
-    assert "Nền tảng" not in (accepted / "caption.md").read_text()
+    assert [c["platform"] for c in metadata["captions"]] == ["tiktok", "reels", "shorts"]
+    assert "caption" not in metadata and "platform" not in metadata["variant"]
 
 
-def test_single_plan_flow_and_legacy_platform_field(api, agents, storage_root):
-    """One plan is the new normal; a plan stored with the old ``platform`` key still produces."""
+def test_plan_cards_carry_one_caption_per_platform(api, agents):
+    pid = create_planned_project(api, variants=3)
+    project = api.get(f"/api/v1/marketing/projects/{pid}").json()["project"]
+    attempt = next(a for a in project["attempts"] if a["status"] == "done")
+    assert len(attempt["variants"]) == 3
+    for variant in attempt["variants"]:
+        assert [c["platform"] for c in variant["captions"]] == ["tiktok", "reels", "shorts"]
+        assert "caption" not in variant and "platform" not in variant
+
+
+def test_legacy_plan_with_one_caption_still_selects_produces_and_publishes(
+    api, agents, storage_root
+):
+    """Plans saved before per-platform captions have ``caption``/``hashtags`` (and a platform)."""
     pid = create_planned_project(api, variants=1)
     attempt = PlanAttempt.objects.get(project_id=pid)
-    assert len(attempt.variants) == 1
-    events = api.get(f"/api/v1/marketing/projects/{pid}").json()["project"]["events"]
-    assert any("Đã có kế hoạch" in e["message"] for e in events)
-    attempt.variants = [{**attempt.variants[0], "platform": "tiktok"}]
+    legacy = {k: v for k, v in attempt.variants[0].items() if k != "captions"}
+    legacy.update(platform="reels", caption="Caption cũ đủ dài để hợp lệ", hashtags=["ai", "#tech"])
+    attempt.variants = [legacy]
     attempt.save()
-    chosen = api.post(
+
+    shown = api.get(f"/api/v1/marketing/projects/{pid}").json()["project"]["attempts"][0]
+    assert shown["variants"][0]["captions"] == [
+        {"platform": "reels", "caption": "Caption cũ đủ dài để hợp lệ", "hashtags": ["ai", "#tech"]}
+    ]
+    api.post(
         f"/api/v1/marketing/projects/{pid}/select",
         {"attemptId": attempt.id, "indexes": [0]}, format="json",
-    ).json()  # fmt: skip
-    assert len(chosen["postIds"]) == 1
+    )  # fmt: skip
+    produce = task_for("marketing.produce_video")
+    assert produce.input["variant"]["captions"][0]["platform"] == "reels"  # producer can validate it
+
     post = Post.objects.get(project_id=pid)
     finish_post(post, storage_root)
     approved = api.post(
         f"/api/v1/marketing/projects/{pid}/posts/{post.id}/review", {"decision": "approved"}, format="json"
     )  # fmt: skip
     assert approved.status_code == 200
+    accepted = storage_root / "accepted" / approved.json()["project"]["posts"][0]["acceptedDir"]
+    text = (accepted / "description.txt").read_text()
+    assert "Instagram Reels" in text and "TikTok" not in text and "#ai #tech" in text
 
 
 def test_select_none_requires_feedback_and_replans(api, agents):
