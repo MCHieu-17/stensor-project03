@@ -1,69 +1,61 @@
 import type { FormatProfile } from "@contracts/types";
-import { Card, CardContent } from "@/components/ui/card";
+import { Section } from "@/components/app/Section";
+import { Disclosure } from "@/components/ui/disclosure";
 import { LIMIT_LABELS, Swatches } from "./shared";
 
 export function ActiveRules({ active }: { active: FormatProfile }) {
   return (
-    <div className="grid gap-5">
-      <Card>
-        <CardContent className="grid gap-5">
-          <div>
-            <h2 className="text-base font-semibold">Luật đang dùng · {active.id}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Video mới sẽ dùng luật này. Video cũ giữ đúng luật tại lúc tạo.
-            </p>
-            <p className="mt-3 rounded-md bg-primary-soft px-3 py-2 text-sm font-semibold text-primary">{active.summary}</p>
-          </div>
+    <div className="grid max-w-180 gap-8">
+      <Section title={`Luật đang dùng (${active.id})`} description="Video mới dùng luật này. Video cũ giữ đúng luật lúc tạo.">
+        <p className="text-content">{active.summary}</p>
+      </Section>
 
-          <div>
-            <h3 className="mb-2 text-sm font-semibold">Giới hạn</h3>
-            <dl className="grid gap-x-8 gap-y-1.5 sm:grid-cols-2">
-              {LIMIT_LABELS.map(([key, label]) => (
-                <div key={key} className="flex justify-between gap-3 border-b border-border py-1.5 text-sm">
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd className="font-semibold">{active.limits[key]}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          <div>
-            <h3 className="mb-2 text-sm font-semibold">Cấu trúc kể chuyện</h3>
-            <ol className="grid gap-1.5 text-sm">
-              {active.structure.map((beat, index) => (
-                <li key={beat.key} className="flex gap-2.5">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
-                    {index + 1}
-                  </span>
-                  <span>
-                    <span className="font-semibold">{beat.label}</span>
-                    <span className="text-muted-foreground"> — {beat.goal}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          <div>
-            <h3 className="mb-2 text-sm font-semibold">Bảng màu</h3>
-            <Swatches palette={active.palette} />
-          </div>
-
-          <details className="rounded-md border border-border">
-            <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Chi tiết hình ảnh và ngôn ngữ</summary>
-            <div className="grid gap-3 border-t border-border px-3 py-3 text-sm">
-              <p>{active.visual.brief}</p>
-              <p>{active.language.tone}</p>
-              <ul className="list-disc pl-5">
-                {active.language.rules.map((rule) => (
-                  <li key={rule}>{rule}</li>
-                ))}
-              </ul>
-              <p className="text-xs text-muted-foreground">Bố cục: {active.visual.layoutPolicy.allowed.join(", ")}</p>
+      <section aria-labelledby="rules-limits" className="grid gap-2">
+        <h3 id="rules-limits" className="text-subheading font-semibold">
+          Giới hạn
+        </h3>
+        <dl className="grid gap-x-8 sm:grid-cols-2">
+          {LIMIT_LABELS.map(([key, label]) => (
+            <div key={key} className="flex justify-between gap-3 border-b border-border py-2 text-ui">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="font-medium tabular-nums">{active.limits[key]}</dd>
             </div>
-          </details>
-        </CardContent>
-      </Card>
+          ))}
+        </dl>
+      </section>
+
+      <section aria-labelledby="rules-structure" className="grid gap-2">
+        <h3 id="rules-structure" className="text-subheading font-semibold">
+          Cấu trúc kể chuyện
+        </h3>
+        <ol className="grid list-decimal gap-2 pl-5 text-ui marker:text-muted-foreground">
+          {active.structure.map((beat) => (
+            <li key={beat.key} className="pl-1">
+              <span className="font-medium">{beat.label}.</span> <span className="text-muted-foreground">{beat.goal}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="rules-palette" className="grid gap-2">
+        <h3 id="rules-palette" className="text-subheading font-semibold">
+          Bảng màu
+        </h3>
+        <Swatches palette={active.palette} />
+      </section>
+
+      <Disclosure title="Chi tiết hình ảnh và ngôn ngữ">
+        <div className="grid gap-3 text-ui">
+          <p>{active.visual.brief}</p>
+          <p>{active.language.tone}</p>
+          <ul className="list-disc pl-5">
+            {active.language.rules.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
+          <p className="text-meta text-muted-foreground">Bố cục cho phép: {active.visual.layoutPolicy.allowed.join(", ")}</p>
+        </div>
+      </Disclosure>
     </div>
   );
 }

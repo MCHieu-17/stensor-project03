@@ -1,76 +1,91 @@
 import type { FormatProfile } from "@contracts/types";
+import { Disclosure } from "@/components/ui/disclosure";
 import { LIMIT_LABELS, Swatches } from "./shared";
 
-/** So sánh luật đang dùng với luật đề xuất; chỗ thay đổi tô màu nhấn. */
+/** So sánh luật đang dùng với luật đề xuất. Chỗ đổi được ghi bằng chữ ("Mới", "Đổi", "Cũ → Mới"), không chỉ bằng màu. */
 export function Diff({ before, after }: { before: FormatProfile; after: FormatProfile }) {
   const changedLimits = LIMIT_LABELS.filter(([key]) => before.limits[key] !== after.limits[key]);
   return (
-    <div className="grid gap-5">
-      <div>
-        <h4 className="mb-2 text-sm font-semibold">Giới hạn thay đổi</h4>
+    <div className="grid gap-6">
+      <section aria-labelledby="diff-limits">
+        <h4 id="diff-limits" className="mb-2 text-ui font-semibold">
+          Giới hạn thay đổi
+        </h4>
         {changedLimits.length ? (
           <div className="overflow-x-auto rounded-md border border-border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted text-left text-[13px] text-muted-foreground">
+            <table className="w-full text-ui">
+              <thead className="bg-muted text-left text-meta text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 font-semibold">Mục</th>
-                  <th className="px-3 py-2 font-semibold">Hiện tại</th>
-                  <th className="px-3 py-2 font-semibold">Luật mới</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Mục</th>
+                  <th scope="col" className="px-3 py-2 font-medium">Cũ → Mới</th>
                 </tr>
               </thead>
               <tbody>
                 {changedLimits.map(([key, label]) => (
                   <tr key={key} className="border-t border-border">
-                    <td className="px-3 py-2">{label}</td>
-                    <td className="px-3 py-2">{String(before.limits[key])}</td>
-                    <td className="px-3 py-2 font-semibold text-primary">{String(after.limits[key])}</td>
+                    <th scope="row" className="px-3 py-2 text-left font-normal">{label}</th>
+                    <td className="px-3 py-2 tabular-nums">
+                      <span className="text-muted-foreground">{String(before.limits[key])}</span>
+                      <span aria-hidden> → </span>
+                      <span className="sr-only"> đổi thành </span>
+                      <span className="font-medium">{String(after.limits[key])}</span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Không đổi giới hạn số chương, từ, ký tự.</p>
+          <p className="text-ui text-muted-foreground">Không đổi giới hạn số chương, từ, ký tự.</p>
         )}
-      </div>
+      </section>
 
-      <div>
-        <h4 className="mb-2 text-sm font-semibold">Cấu trúc kể chuyện</h4>
-        <ol className="grid list-decimal gap-1 pl-5 text-sm">
+      <section aria-labelledby="diff-structure">
+        <h4 id="diff-structure" className="mb-2 text-ui font-semibold">
+          Cấu trúc kể chuyện
+        </h4>
+        <ol className="grid list-decimal gap-2 pl-5 text-ui marker:text-muted-foreground">
           {after.structure.map((beat, index) => {
             const old = before.structure[index];
             const changed = !old || old.label !== beat.label || old.goal !== beat.goal;
             return (
-              <li key={beat.key} className={changed ? "font-semibold text-primary" : undefined}>
-                {beat.label} — <span className="font-normal">{beat.goal}</span>
+              <li key={beat.key} className="pl-1">
+                <span className="font-medium">{beat.label}.</span> <span className="text-muted-foreground">{beat.goal}</span>
+                {changed ? (
+                  <span className="ml-2 rounded-sm bg-warn-soft px-1.5 py-0.5 text-caption font-medium text-warn">
+                    {old ? "Đã đổi" : "Mới"}
+                  </span>
+                ) : null}
               </li>
             );
           })}
         </ol>
-      </div>
+      </section>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <h4 className="mb-2 text-sm font-semibold">Màu hiện tại</h4>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section aria-labelledby="diff-pal-old">
+          <h4 id="diff-pal-old" className="mb-2 text-ui font-semibold">Màu hiện tại</h4>
           <Swatches palette={before.palette} />
-        </div>
-        <div>
-          <h4 className="mb-2 text-sm font-semibold">Màu luật mới</h4>
+        </section>
+        <section aria-labelledby="diff-pal-new">
+          <h4 id="diff-pal-new" className="mb-2 text-ui font-semibold">Màu luật mới</h4>
           <Swatches palette={after.palette} />
-        </div>
+        </section>
       </div>
 
-      <div>
-        <h4 className="mb-1 text-sm font-semibold">Nhịp hình ảnh</h4>
-        <p className="text-sm text-muted-foreground">
-          Mở bài: {after.visual.layoutPolicy.first.join(", ")} · Kết bài: {after.visual.layoutPolicy.last.join(", ")} ·
-          Tối thiểu {after.visual.layoutPolicy.minDistinct} bố cục
-        </p>
-      </div>
+      <section aria-labelledby="diff-rhythm">
+        <h4 id="diff-rhythm" className="mb-1 text-ui font-semibold">
+          Nhịp hình ảnh
+        </h4>
+        <ul className="grid gap-0.5 text-ui text-muted-foreground">
+          <li>Mở bài: {after.visual.layoutPolicy.first.join(", ")}</li>
+          <li>Kết bài: {after.visual.layoutPolicy.last.join(", ")}</li>
+          <li>Tối thiểu {after.visual.layoutPolicy.minDistinct} bố cục khác nhau</li>
+        </ul>
+      </section>
 
-      <details className="rounded-md border border-border">
-        <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Luật ngôn ngữ mới</summary>
-        <div className="grid gap-2 border-t border-border px-3 py-3 text-sm">
+      <Disclosure title="Luật ngôn ngữ mới">
+        <div className="grid gap-2 text-ui">
           <p>{after.language.tone}</p>
           <ul className="list-disc pl-5">
             {after.language.rules.map((rule) => (
@@ -78,7 +93,7 @@ export function Diff({ before, after }: { before: FormatProfile; after: FormatPr
             ))}
           </ul>
         </div>
-      </details>
+      </Disclosure>
     </div>
   );
 }

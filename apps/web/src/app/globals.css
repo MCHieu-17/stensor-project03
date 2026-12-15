@@ -1,7 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Giao diện "Bàn làm việc": nền trung tính, viền 1px, một màu nhấn xanh lục đậm. Chỉ có chế độ sáng. */
+/*
+ * Giao diện Stensor Studio: nền trắng, ít khung, màu nhấn xanh dương lấy từ logo.
+ * Token ngữ nghĩa theo kiểu shadcn (primary/muted/...). Chỉ có chế độ sáng.
+ * Bảng màu và tỉ lệ tương phản: docs/DESIGN_SYSTEM.md.
+ */
 
 @theme inline {
   --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
@@ -14,50 +18,81 @@
   --color-ring: var(--ring);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-placeholder: var(--placeholder);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-soft: var(--primary-soft);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-soft: var(--destructive-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
-  --color-popover: var(--surface);
-  --color-popover-foreground: var(--foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-brand-navy: var(--brand-navy);
+
+  /* Thang chữ: 6 cỡ, mỗi cỡ một vai trò (xem DESIGN_SYSTEM mục 3). */
+  --text-title: 24px;
+  --text-title--line-height: 32px;
+  --text-heading: 20px;
+  --text-heading--line-height: 28px;
+  --text-subheading: 16px;
+  --text-subheading--line-height: 24px;
+  --text-content: 16px;
+  --text-content--line-height: 26px;
+  --text-ui: 14px;
+  --text-ui--line-height: 20px;
+  --text-meta: 13px;
+  --text-meta--line-height: 18px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
 
   --radius-sm: 4px;
   --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-lg: 8px;
+
+  --shadow-pop: 0 2px 8px rgb(14 20 36 / 0.1);
+  --shadow-bar: 0 -2px 12px rgb(14 20 36 / 0.08);
+  --shadow-modal: 0 12px 32px rgb(14 20 36 / 0.18);
+
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
 }
 
 :root {
-  --background: #f6f6f3;
+  --background: #ffffff;
   --surface: #ffffff;
-  --foreground: #1b1b19;
-  --muted: #efefea;
-  --muted-foreground: #6a6a64;
-  --border: #e3e3de;
-  --input: #cfcfc8;
-  --ring: #1f5f4a;
+  --foreground: #0e1424;
+  --muted: #f4f5f8;
+  --muted-foreground: #55607a;
+  --placeholder: #66708a;
+  --border: #e1e4ec;
+  --input: #8087a0;
+  --ring: #3556d8;
 
-  --primary: #1f5f4a;
-  --primary-hover: #174a39;
+  --primary: #3556d8;
+  --primary-hover: #2a47b8;
   --primary-foreground: #ffffff;
-  --primary-soft: #e7f0ec;
-
-  --accent: #efefea;
-  --accent-foreground: #1b1b19;
+  --primary-soft: #eaeffd;
 
   --destructive: #b42318;
   --destructive-soft: #fdf0ee;
-  --info: #2f5bd3;
-  --info-soft: #eef2fd;
-  --warn: #a86a12;
-  --warn-soft: #fbf3e4;
+  /* "info" = đang chạy / đang chọn, cùng tông màu nhấn. */
+  --info: #3556d8;
+  --info-soft: #eaeffd;
+  --warn: #7a5200;
+  --warn-soft: #fff4d6;
+  --success: #0a6b63;
+  --success-soft: #e2f6f3;
+
+  /* Màu logo, chỉ để trang trí thương hiệu. */
+  --brand-navy: #070c20;
+
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 240ms;
 }
 
 @layer base {
@@ -74,7 +109,6 @@
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    font-variant-numeric: tabular-nums;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]) {
@@ -85,6 +119,22 @@
     outline-offset: 2px;
   }
   ::selection {
-    background: #cfe5da;
+    background: #cfdafc;
+  }
+  /* Hiệu ứng đóng nhanh hơn hiệu ứng mở khoảng 30%. */
+  [data-state="closed"] {
+    animation-duration: 170ms;
+  }
+}
+
+/* Tôn trọng người dùng giảm chuyển động: tắt xoay/nhấp nháy/trượt, giữ chuyển màu tức thì. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

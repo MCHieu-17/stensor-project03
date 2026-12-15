@@ -1,20 +1,21 @@
 "use client";
 
-import { Check, Copy, Download, FileText, Loader2, RotateCcw, Wrench } from "lucide-react";
+import { Check, CheckCircle2, Download, FileText, Pencil, RotateCcw } from "lucide-react";
 import { useState } from "react";
+import { CopyButton } from "@/components/app/CopyButton";
 import { Notice } from "@/components/app/Notice";
 import { PostStatusPill } from "@/components/app/StatusPill";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
 import { Progress } from "@/components/ui/progress";
-import { POST_STATUS_LABEL } from "@/lib/labels";
+import { Spinner } from "@/components/ui/spinner";
 import type { Post } from "@/lib/types";
 import { displayVoice } from "@/lib/voice-display";
 import { cn } from "@/lib/utils";
 import { ReviewDialog } from "./ReviewDialog";
 import { CaptionTabs, captionText } from "./CaptionTabs";
 import { PENDING, fmtDuration, friendlyText } from "./useProject";
+import { VideoFrame } from "./VideoFrame";
 
 const STEPS = [
   { status: "writing_spec", label: "Thiết kế hình" },
@@ -25,26 +26,25 @@ const STEPS = [
 function Pipeline({ status }: { status: Post["status"] }) {
   const current = STEPS.findIndex((step) => step.status === status);
   return (
-    <ol className="flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Các bước dựng video">
+    <ol className="flex flex-wrap gap-x-4 gap-y-1.5" aria-label="Các bước tạo video">
       {STEPS.map((step, index) => {
         const done = current > index;
         const active = current === index;
         return (
           <li
             key={step.status}
-            className={cn(
-              "flex items-center gap-1.5 text-[13px] font-semibold",
-              done ? "text-primary" : active ? "text-foreground" : "text-muted-foreground",
-            )}
+            aria-current={active ? "step" : undefined}
+            className={cn("flex items-center gap-1.5 text-meta font-medium", done ? "text-success" : active ? "text-foreground" : "text-muted-foreground")}
           >
             {done ? (
-              <Check className="size-4" strokeWidth={3} />
+              <Check className="size-4" strokeWidth={3} aria-hidden />
             ) : active ? (
-              <Loader2 className="size-4 animate-spin text-info" />
+              <Spinner className="size-4 text-info" />
             ) : (
-              <span className="size-4 rounded-full border border-input" />
+              <span className="size-4 rounded-full border border-input" aria-hidden />
             )}
             {step.label}
+            <span className="sr-only">{done ? " (đã xong)" : active ? " (đang làm)" : " (chưa tới)"}</span>
           </li>
         );
       })}
@@ -61,7 +61,8 @@ export function PostCard({
   onCancel,
 }: {
   post: Post;
-  busy: string;
+  /** Chỉ thao tác đang chạy trên đúng video này (không phải cả dự án). */
+  busy: boolean;
   onCopy: (text: string) => void;
   onReview: (
     postId: string,
@@ -78,36 +79,25 @@ export function PostCard({
   const approved = post.status === "approved" && Boolean(post.acceptedDir);
   const video = (approved ? post.acceptedUrls?.video : post.videoUrl) ?? "";
   const poster = (approved ? post.acceptedUrls?.thumbnail : post.posterUrl) ?? "";
+  const hasVideo = Boolean(video || poster) && !pending && post.status !== "failed";
   const captionsText = post.variant.captions.map(captionText).join("\n\n---\n\n");
-  const locked = Boolean(busy);
+  const frameState = post.status === "failed" ? "failed" : pending ? (post.status === "queued" ? "queued" : "running") : "ready";
 
   return (
-    <Card className="grid gap-5 p-4 sm:p-5 md:grid-cols-[220px_1fr]">
-      <div className="mx-auto w-full max-w-[220px] md:mx-0">
-        <div className="relative aspect-[9/16] overflow-hidden rounded-lg border border-border bg-foreground">
-          {video ? (
-            <video src={video} controls poster={poster || undefined} preload="metadata" className="size-full object-contain" />
-          ) : poster ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={poster} alt="" className="size-full object-contain" />
-          ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-xs text-background/75">
-              {pending ? <Loader2 className="size-5 animate-spin" /> : null}
-              {POST_STATUS_LABEL[post.status]}
-            </div>
-          )}
-        </div>
-        {post.thumbUrls?.length ? (
+    <article
+      aria-labelledby={`post-${post.id}-title`}
+      className={cn("grid gap-4 rounded-lg border border-border bg-surface p-4 sm:p-5", hasVideo && "md:grid-cols-[200px_1fr] md:gap-6")}
+    >
+      <div className={cn(!hasVideo && "flex items-start gap-4")}>
+        <VideoFrame src={video || undefined} poster={poster || undefined} state={hasVideo ? "ready" : frameState} />
+        {!hasVideo ? <Heading post={post} /> : null}
+        {post.thumbUrls?.length && hasVideo ? (
           <div className="mt-2 flex gap-1.5">
             {post.thumbUrls.map((url, index) =>
               url ? (
                 <a key={url} href={url} target="_blank" rel="noreferrer" title={`Ảnh kiểm tra ${index + 1}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={url}
-                    alt={`Ảnh kiểm tra ${index + 1}`}
-                    className="aspect-[9/16] w-12 rounded-sm border border-border object-cover"
-                  />
+                  <img src={url} alt={`Ảnh kiểm tra ${index + 1}`} className="aspect-[9/16] w-12 rounded-sm border border-border object-cover" />
                 </a>
               ) : null,
             )}
@@ -115,32 +105,21 @@ export function PostCard({
         ) : null}
       </div>
 
-      <div className="flex min-w-0 flex-col gap-3">
-        <div>
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <PostStatusPill status={post.status} />
-            {post.voice ? (
-              <Badge tone="outline" title="Giọng đã dùng khi tạo video">
-                {displayVoice(post.voice.voice)}
-              </Badge>
-            ) : null}
-            <span className="text-[13px] text-muted-foreground">{fmtDuration(post.durationSec)}</span>
-          </div>
-          <h3 className="text-lg font-semibold leading-snug tracking-tight">{post.variant.title}</h3>
-        </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        {hasVideo ? <Heading post={post} /> : null}
 
         {pending ? (
           <div className="grid gap-3">
             <Pipeline status={post.status} />
             <div className="grid gap-1.5">
-              <div className="flex justify-between text-[13px] text-muted-foreground">
+              <div className="flex justify-between text-meta text-muted-foreground">
                 <span>{friendlyText(post.note || "Đang xử lý")}</span>
-                <span>{Math.round(post.progress * 100)}%</span>
+                <span className="tabular-nums">{Math.round(post.progress * 100)}%</span>
               </div>
-              <Progress value={Math.max(3, post.progress * 100)} />
+              <Progress label="Tiến độ tạo video" value={Math.max(3, post.progress * 100)} />
             </div>
             <div>
-              <Button size="sm" onClick={() => onCancel(post.id)} disabled={locked}>
+              <Button size="sm" onClick={() => onCancel(post.id)} disabled={busy}>
                 Huỷ video này
               </Button>
             </div>
@@ -149,26 +128,24 @@ export function PostCard({
 
         {post.status === "ready" ? (
           <>
-            <div className="grid gap-1">
-              <span className="text-sm font-semibold">Caption & hashtag theo nền tảng</span>
-              <div className="rounded-md border border-border bg-background px-3 pb-2">
-                <CaptionTabs captions={post.variant.captions} onCopy={onCopy} />
-              </div>
+            <div className="grid gap-2">
+              <h4 className="text-ui font-semibold">Caption và hashtag theo nền tảng</h4>
+              <CaptionTabs captions={post.variant.captions} onCopy={onCopy} />
             </div>
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Button variant="primary" size="lg" disabled={locked} onClick={() => void onReview(post.id, "approved")}>
-                {locked ? <Loader2 className="animate-spin" /> : <Check />}
-                Duyệt & lưu
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary" size="lg" loading={busy && !reviewOpen} disabled={busy} onClick={() => void onReview(post.id, "approved")}>
+                <Check aria-hidden />
+                Duyệt video
               </Button>
-              <Button size="lg" disabled={locked} onClick={() => setReviewOpen(true)}>
-                <Wrench />
+              <Button size="lg" disabled={busy} onClick={() => setReviewOpen(true)}>
+                <Pencil aria-hidden />
                 Yêu cầu sửa
               </Button>
               {post.srtUrl ? (
                 <Button variant="ghost" asChild>
                   <a href={post.srtUrl}>
-                    <FileText />
-                    Tải SRT
+                    <FileText aria-hidden />
+                    Tải phụ đề SRT
                   </a>
                 </Button>
               ) : null}
@@ -176,7 +153,7 @@ export function PostCard({
             <ReviewDialog
               open={reviewOpen}
               onOpenChange={setReviewOpen}
-              busy={locked}
+              busy={busy}
               onSubmit={(mode, feedback) => onReview(post.id, "rejected", mode, feedback)}
             />
           </>
@@ -187,61 +164,71 @@ export function PostCard({
             tone="danger"
             title="Video bị lỗi"
             action={
-              <Button size="sm" onClick={() => onRetry(post.id)} disabled={locked}>
-                <RotateCcw />
+              <Button size="sm" onClick={() => onRetry(post.id)} disabled={busy}>
+                <RotateCcw aria-hidden />
                 Thử lại
               </Button>
             }
           >
             Hệ thống chưa thể hoàn tất video này.
-            <details className="mt-2">
-              <summary className="cursor-pointer text-[13px] font-semibold">Chi tiết lỗi</summary>
-              <pre className="mt-1.5 whitespace-pre-wrap break-words text-xs">{post.error ?? "Không rõ nguyên nhân."}</pre>
-            </details>
+            <Disclosure title="Chi tiết lỗi" className="mt-1">
+              <pre className="whitespace-pre-wrap break-words text-meta">{post.error ?? "Không rõ nguyên nhân."}</pre>
+            </Disclosure>
           </Notice>
         ) : null}
 
         {post.status === "approved" ? (
-          <Notice
-            tone="success"
-            title="Đã lưu video"
-            action={
-              <div className="flex shrink-0 flex-wrap gap-2">
-                <Button size="sm" asChild>
-                  <a href={post.acceptedUrls?.video ?? undefined} download>
-                    <Download />
-                    Tải video
-                  </a>
-                </Button>
-                <Button size="sm" onClick={() => onCopy(captionsText)}>
-                  <Copy />
-                  Copy cả 3 caption
-                </Button>
-              </div>
-            }
-          >
-            Video, 3 caption và phụ đề đã sẵn sàng.
-          </Notice>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+            <p className="flex items-center gap-2 text-ui">
+              <CheckCircle2 className="size-4 text-success" aria-hidden />
+              <span>
+                <span className="font-medium">Đã duyệt.</span> <span className="text-muted-foreground">Video, 3 caption và phụ đề đã sẵn sàng.</span>
+              </span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" asChild>
+                <a href={post.acceptedUrls?.video ?? undefined} download>
+                  <Download aria-hidden />
+                  Tải video
+                </a>
+              </Button>
+              <CopyButton text={captionsText} onCopy={onCopy} variant="secondary">
+                Copy cả 3 caption
+              </CopyButton>
+            </div>
+          </div>
         ) : null}
 
         {post.review?.decision === "rejected" && (post.status === "approved" || post.status === "rejected") ? (
-          <p className="text-[13px] text-muted-foreground">
-            Bị từ chối ({post.review.mode === "quick_fix" ? "sửa nhanh" : "lên kế hoạch lại"}): {post.review.feedback}
+          <p className="text-meta text-muted-foreground">
+            Cần sửa ({post.review.mode === "quick_fix" ? "sửa nhanh" : "viết lại phương án"}): {post.review.feedback}
           </p>
         ) : null}
 
         {post.status !== "ready" && post.status !== "approved" ? (
-          <details className="rounded-md border border-border">
-            <summary className="cursor-pointer px-3 py-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
-              Caption & dàn ý
-            </summary>
-            <div className="grid gap-2 border-t border-border px-3 py-3 text-sm">
+          <Disclosure title="Caption và dàn ý">
+            <div className="grid gap-2 text-ui">
               <CaptionTabs captions={post.variant.captions} onCopy={onCopy} />
-              <p className="text-[13px] text-muted-foreground">{post.variant.angle}</p>
+              <p className="text-meta text-muted-foreground">Kiểu mở đầu: {post.variant.angle}</p>
             </div>
-          </details>
+          </Disclosure>
         ) : null}
       </div>
-    </Card>
+    </article>
+  );
+}
+
+function Heading({ post }: { post: Post }) {
+  return (
+    <div className="min-w-0">
+      <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <PostStatusPill status={post.status} />
+        {post.voice ? <span className="text-meta text-muted-foreground">Giọng {displayVoice(post.voice.voice)}</span> : null}
+        <span className="text-meta tabular-nums text-muted-foreground">{fmtDuration(post.durationSec)}</span>
+      </div>
+      <h3 id={`post-${post.id}-title`} className="text-subheading font-semibold">
+        {post.variant.title}
+      </h3>
+    </div>
   );
 }

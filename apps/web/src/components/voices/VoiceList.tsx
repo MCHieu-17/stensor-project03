@@ -1,13 +1,13 @@
 "use client";
 
-import { Check, Loader2, Play, RotateCcw, Square } from "lucide-react";
+import { Check, Play, RotateCcw, Square } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { VoiceSnapshot } from "@contracts/types";
 import { Notice } from "@/components/app/Notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
+import { Field } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -100,7 +100,7 @@ export function VoiceList({
         speed: current?.speed ?? 1,
       };
       setData((prev) => (prev ? { ...prev, settings: { tts } } : prev));
-      toast.success(`Đã đổi giọng mặc định: ${row.voice.label}. Áp dụng cho video mới.`);
+      toast.success(`Đã đổi giọng mặc định: ${row.voice.label}`);
       onChanged?.(tts);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -139,7 +139,7 @@ export function VoiceList({
           tone="warn"
           title="Bộ đọc chưa sẵn sàng"
           action={
-            <Button size="sm" onClick={() => void load()} disabled={loading}>
+            <Button size="sm" onClick={() => void load()} loading={loading}>
               <RotateCcw />
               Tải lại
             </Button>
@@ -149,38 +149,37 @@ export function VoiceList({
         </Notice>
       ) : null}
 
-      <div className="flex items-center gap-3 rounded-lg border border-primary/25 bg-primary-soft px-4 py-3">
-        <Check className="size-4 shrink-0 text-primary" />
-        <div className="min-w-0 text-sm">
-          <span className="text-muted-foreground">Đang dùng: </span>
-          <span className="font-semibold">
-            {currentRow ? `${currentRow.voice.label} · ${currentRow.engine.label}` : current?.voice ?? "—"}
-          </span>
-        </div>
-      </div>
+      <p className="text-ui">
+        <span className="text-muted-foreground">Đang dùng: </span>
+        <span className="font-medium">{currentRow ? currentRow.voice.label : (current?.voice ?? "—")}</span>
+        {currentRow ? <span className="text-muted-foreground"> ({currentRow.engine.label})</span> : null}
+      </p>
 
-      <div className="grid gap-1.5">
-        <div className="flex items-baseline justify-between">
-          <Label htmlFor="sample-text">Câu nghe thử</Label>
-          {sample !== DEFAULT_PREVIEW_TEXT ? (
-            <Button variant="link" size="sm" className="text-[13px]" onClick={() => setSample(DEFAULT_PREVIEW_TEXT)}>
-              Khôi phục câu mẫu
-            </Button>
-          ) : null}
+      <Field
+        label="Câu nghe thử"
+        hint="Bấm nút phát ở mỗi giọng để nghe câu này."
+      >
+        {(p) => (
+          <Textarea
+            {...p}
+            value={sample}
+            maxLength={400}
+            rows={2}
+            className="min-h-16"
+            onChange={(event) => {
+              setSample(event.target.value);
+              preview.stop();
+            }}
+          />
+        )}
+      </Field>
+      {sample !== DEFAULT_PREVIEW_TEXT ? (
+        <div className="-mt-3">
+          <Button variant="link" size="sm" className="-ml-2" onClick={() => setSample(DEFAULT_PREVIEW_TEXT)}>
+            Khôi phục câu mẫu
+          </Button>
         </div>
-        <Textarea
-          id="sample-text"
-          value={sample}
-          maxLength={400}
-          rows={2}
-          className="min-h-16"
-          onChange={(event) => {
-            setSample(event.target.value);
-            preview.stop();
-          }}
-        />
-        <p className="text-[13px] text-muted-foreground">Bấm nút ▶ ở mỗi giọng để nghe câu này.</p>
-      </div>
+      ) : null}
 
       {rows.length > 0 ? (
         <div className={cn("flex flex-wrap gap-x-6 gap-y-3", compact && "flex-col gap-y-3")}>
@@ -213,18 +212,18 @@ export function VoiceList({
 
       {rows.length > 0 ? (
         visible.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-input px-4 py-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-lg border border-dashed border-input px-4 py-6 text-center text-ui text-muted-foreground">
             Không có giọng nào khớp bộ lọc.
           </p>
         ) : (
-          <Card className="divide-y divide-border">
+          <ul className="divide-y divide-border rounded-lg border border-border">
             {visible.map((row) => {
               const key = `${row.engine.id}:${row.voice.id}`;
               const active = isCurrent(current, row);
               const state = preview.state?.key === key ? preview.state.status : null;
               const tags = [row.voice.gender, row.voice.region, row.voice.character].filter(Boolean) as string[];
               return (
-                <div key={key} className={cn("flex items-center gap-3 px-4 py-3", active && "bg-primary-soft/50")}>
+                <li key={key} className={cn("flex items-center gap-3 px-4 py-3", active && "bg-primary-soft")}>
                   <button
                     type="button"
                     onClick={() => preview.toggle(key, previewUrl({ engine: row.engine.id, voice: row.voice.id, text: sample, speed: 1 }))}
@@ -235,7 +234,7 @@ export function VoiceList({
                     )}
                   >
                     {state === "loading" ? (
-                      <Loader2 className="size-4 animate-spin" />
+                      <Spinner className="size-4" />
                     ) : state === "playing" ? (
                       <Square className="size-3.5 fill-current" />
                     ) : (
@@ -243,36 +242,32 @@ export function VoiceList({
                     )}
                   </button>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-semibold">{row.voice.label}</div>
-                    <div className="truncate text-[13px] text-muted-foreground">
+                    <div className="truncate font-medium">{row.voice.label}</div>
+                    <div className="truncate text-meta text-muted-foreground">
                       {state === "loading"
                         ? "Đang tạo giọng…"
                         : state === "playing"
                           ? "Đang phát…"
-                          : [...tags.map(cap), row.engine.label].join(" · ")}
+                          : [...tags.map(cap), row.engine.label].join(", ")}
                     </div>
                   </div>
                   {active ? (
                     <Badge tone="primary">
-                      <Check />
+                      <Check aria-hidden />
                       Đang dùng
                     </Badge>
                   ) : (
-                    <Button size="sm" disabled={Boolean(savingKey)} onClick={() => void choose(row)}>
-                      {savingKey === key ? <Loader2 className="animate-spin" /> : null}
+                    <Button size="sm" loading={savingKey === key} disabled={Boolean(savingKey)} onClick={() => void choose(row)}>
                       Chọn giọng này
                     </Button>
                   )}
-                </div>
+                </li>
               );
             })}
-          </Card>
+          </ul>
         )
       ) : null}
 
-      <p className="text-[13px] text-muted-foreground">
-        Giọng này áp dụng cho video mới. Mỗi video lưu lại giọng lúc tạo nên thử lại hay dựng lại không bị đổi giọng.
-      </p>
     </div>
   );
 }
@@ -290,7 +285,7 @@ function FilterGroup({
 }) {
   return (
     <div className="grid gap-1.5">
-      <span className="text-[13px] font-semibold text-muted-foreground">{label}</span>
+      <span className="text-meta font-medium text-muted-foreground">{label}</span>
       <ToggleGroup
         type="single"
         value={value}

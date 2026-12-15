@@ -2,24 +2,25 @@
 
 import { ArrowLeft, MoreHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ResearchRecord, VoiceSnapshot } from "@contracts/types";
+import { MetaList } from "@/components/app/MetaList";
 import { Notice } from "@/components/app/Notice";
+import { PageContainer } from "@/components/app/PageContainer";
+import { StageStrip } from "@/components/app/StageStrip";
 import { StagePill } from "@/components/app/StatusPill";
 import { DeleteProjectDialog } from "@/components/DeleteProjectDialog";
 import { EventLogSheet } from "@/components/project/EventLogSheet";
-import { NextAction } from "@/components/project/NextAction";
 import { PlanReview } from "@/components/project/PlanReview";
 import { FailedPlanPanel, PlanningPanel } from "@/components/project/PlanningPanel";
 import { PostCard } from "@/components/project/PostCard";
 import { StageStepper } from "@/components/project/StageStepper";
 import { PENDING, useProject } from "@/components/project/useProject";
 import { VoiceSheet } from "@/components/voices/VoiceSheet";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { Project } from "@/lib/types";
+import { voiceName } from "@/lib/voice-display";
 
 type Props = {
   id: string;
@@ -34,6 +35,10 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
   const [voice, setVoice] = useState<VoiceSnapshot>(settings);
   const [deleting, setDeleting] = useState(false);
 
+  useEffect(() => {
+    document.title = `${project.idea} · Stensor Studio`;
+  }, [project.idea]);
+
   const running = currentPosts.filter((post) => PENDING.includes(post.status)).length;
   const waiting = currentPosts.filter((post) => post.status === "ready").length;
 
@@ -43,7 +48,7 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
         <PostCard
           key={post.id}
           post={post}
-          busy={p.busy}
+          busy={p.isPostBusy(post.id)}
           onCopy={p.copy}
           onReview={p.review}
           onRetry={p.retry}
@@ -53,50 +58,48 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
     </div>
   );
 
+  const sources = project.research?.status === "done" ? project.research.sourceCount : 0;
+  const formatVersion = activeAttempt?.formatVersion ?? project.formatVersion ?? "v1";
+
   return (
-    <div className="grid gap-6 [&>*]:min-w-0">
-      <div>
-        <Link href="/" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" />
+    <PageContainer className="grid gap-6 [&>*]:min-w-0">
+      <div className="grid gap-4">
+        <Link href="/" className="inline-flex w-fit items-center gap-1.5 text-ui font-medium text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" aria-hidden />
           Tất cả dự án
         </Link>
 
-        <div className="flex items-start justify-between gap-4">
-          <h1 className="min-w-0 max-w-3xl text-[22px] font-semibold leading-tight tracking-tight">{project.idea}</h1>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Tuỳ chọn dự án">
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem destructive disabled={p.hasActiveWork} onSelect={() => setDeleting(true)}>
-                <Trash2 />
-                {p.hasActiveWork ? "Không thể xoá khi đang chạy" : "Xoá dự án"}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <h1 className="min-w-0 max-w-3xl flex-1 basis-80 text-title font-semibold leading-tight">{project.idea}</h1>
+          <div className="flex items-center gap-2">
+            <VoiceSheet voice={voice} onChanged={setVoice} />
+            <EventLogSheet events={project.events} />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Tuỳ chọn dự án">
+                  <MoreHorizontal aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem destructive disabled={p.hasActiveWork} onSelect={() => setDeleting(true)}>
+                  <Trash2 />
+                  {p.hasActiveWork ? "Không thể xoá khi đang chạy" : "Xoá dự án"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <StagePill stage={project.stage} />
-          <VoiceSheet voice={voice} onChanged={setVoice} />
-          <Button size="sm" asChild>
-            <Link href="/formats" title="Luật định dạng của dự án">
-              Định dạng {activeAttempt?.formatVersion ?? project.formatVersion ?? "v1"}
-            </Link>
-          </Button>
-          <EventLogSheet events={project.events} />
-          {activeAttempt ? <Badge tone="outline" title="Lần lên kế hoạch">Kế hoạch v{activeAttempt.version}</Badge> : null}
-          {project.research?.status === "done" && project.research.sourceCount ? (
-            <Badge tone="primary" title="Số nguồn đã tham khảo">
-              {project.research.sourceCount} nguồn
-            </Badge>
-          ) : null}
-          <span className="text-[13px] text-muted-foreground">{project.posts.length} video</span>
-          {approvedPosts.length ? (
-            <span className="text-[13px] font-semibold text-primary">{approvedPosts.length} đã duyệt</span>
-          ) : null}
+          <MetaList
+            items={[
+              { label: "Giọng đọc", value: voiceName(voice) },
+              { label: "Luật định dạng", value: <Link href="/formats" className="underline underline-offset-2 hover:text-primary">{formatVersion}</Link> },
+              ...(sources ? [{ label: "Nguồn tham khảo", value: sources }] : []),
+              { label: "Video", value: approvedPosts.length ? `${project.posts.length} (${approvedPosts.length} đã duyệt)` : project.posts.length },
+            ]}
+          />
         </div>
       </div>
 
@@ -104,7 +107,7 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
 
       {p.hasLegacyTruncation ? (
         <Notice tone="warn" title="Kịch bản cũ còn câu bị cắt bằng dấu ba chấm">
-          Đây là dữ liệu từ trước khi luật mới được áp dụng. Hãy lên kế hoạch lại nếu muốn video mới có câu hoàn chỉnh;
+          Đây là dữ liệu từ trước khi luật mới được áp dụng. Hãy viết lại phương án nếu muốn video mới có câu hoàn chỉnh;
           video đã dựng vẫn giữ nguyên.
         </Notice>
       ) : null}
@@ -112,10 +115,10 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
       {p.error ? (
         <Notice
           tone="danger"
-          title="Có lỗi"
+          title="Thao tác chưa thực hiện được"
           action={
             <Button variant="link" size="sm" onClick={() => p.setError("")}>
-              Đóng
+              Ẩn thông báo
             </Button>
           }
         >
@@ -124,69 +127,54 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
       ) : null}
 
       {project.stage === "planning" ? (
-        <>
-          <NextAction stage="planning">Hệ thống đang viết 3 phương án. Bạn chưa cần làm gì, trang tự cập nhật.</NextAction>
-          <PlanningPanel attempt={activeAttempt} research={project.research ?? undefined} busy={p.busy} onRetry={p.replan} />
-        </>
+        <PlanningPanel attempt={activeAttempt} research={project.research ?? undefined} busy={p.busy} onRetry={p.replan} />
       ) : null}
 
       {project.stage === "plan_review" ? (
         activeAttempt && activeAttempt.status === "failed" ? (
           <FailedPlanPanel attempt={activeAttempt} busy={p.busy} onRetry={p.replan} />
         ) : activeAttempt?.variants.length ? (
-          <>
-            <NextAction stage="plan_review">
-              Chọn ít nhất 1 phương án rồi bấm “Tạo video”. Không phương án nào ổn thì gửi góp ý để hệ thống viết lại.
-            </NextAction>
-            <PlanReview
-              key={activeAttempt.id}
-              attempt={activeAttempt}
-              research={p.researchRecord}
-              busy={p.busy}
-              onCopy={p.copy}
-              onSubmit={p.submitSelection}
-            />
-          </>
+          <PlanReview
+            key={activeAttempt.id}
+            attempt={activeAttempt}
+            research={p.researchRecord}
+            busy={p.busy}
+            onCopy={p.copy}
+            onSubmit={p.submitSelection}
+          />
         ) : (
-          <Card>
-            <CardContent className="text-center text-sm text-muted-foreground">
-              Chưa có phương án nào.{" "}
-              <Button variant="link" size="sm" onClick={() => void p.replan("")}>
-                Thử lại
-              </Button>
-            </CardContent>
-          </Card>
+          <p className="text-ui text-muted-foreground">
+            Chưa có phương án nào.{" "}
+            <Button variant="link" size="sm" onClick={() => void p.replan("")}>
+              Thử lại
+            </Button>
+          </p>
         )
       ) : null}
 
       {project.stage === "producing" ? (
         <>
-          <NextAction stage="producing">
-            Hệ thống đang viết lời, thu giọng đọc và dựng video ({running} đang chạy). Khi xong bạn sẽ được mời duyệt.
-          </NextAction>
+          <StageStrip tone="system" title="Hệ thống đang tạo video">
+            {running} video đang chạy. Khi xong bạn sẽ được mời duyệt.
+          </StageStrip>
           {postList(currentPosts)}
         </>
       ) : null}
 
       {project.stage === "final_review" ? (
         <>
-          <NextAction stage="final_review">
-            Xem từng video rồi bấm “Duyệt & lưu”. Chưa ổn thì bấm “Yêu cầu sửa” ({waiting} video đang chờ bạn).
-          </NextAction>
+          <StageStrip tone="mine" title="Chờ bạn duyệt video">
+            Xem từng video rồi duyệt hoặc yêu cầu sửa ({waiting} video đang chờ).
+          </StageStrip>
           {postList(currentPosts)}
-          {approvedPosts.length ? (
-            <Notice tone="success" title={`${approvedPosts.length} video đã được duyệt`}>
-              Các video này đã được lưu và không bị ảnh hưởng bởi các bước sau.
-            </Notice>
-          ) : null}
         </>
       ) : null}
 
       {project.stage === "done" ? (
         <>
-          <NextAction stage="done">
-            Đã lưu {approvedPosts.length} video, mỗi video kèm thumbnail, phụ đề và 3 caption (TikTok, Reels, Shorts). Tải video về hoặc copy caption để đăng.
-          </NextAction>
+          <StageStrip tone="done" title="Hoàn tất">
+            Đã lưu {approvedPosts.length} video kèm phụ đề và 3 caption (TikTok, Reels, Shorts).
+          </StageStrip>
           {postList(approvedPosts)}
           <div>
             <Button variant="primary" asChild>
@@ -203,6 +191,6 @@ export function ProjectView({ id, initial, settings, initialResearch = null }: P
         onOpenChange={setDeleting}
         redirectToHome
       />
-    </div>
+    </PageContainer>
   );
 }

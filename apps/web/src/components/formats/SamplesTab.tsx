@@ -1,14 +1,39 @@
 "use client";
 
-import { Loader2, MoreHorizontal, RotateCcw, ScanSearch, Trash2, Upload } from "lucide-react";
-import { useRef } from "react";
+import { MoreHorizontal, RotateCcw, ScanSearch, Trash2, Upload } from "lucide-react";
+import { useRef, useState } from "react";
 import { EmptyState } from "@/components/app/EmptyState";
+import { MetaList } from "@/components/app/MetaList";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Spinner } from "@/components/ui/spinner";
 import { MARKETING } from "@/lib/api";
 import { SAMPLE_STATUS_LABEL, Swatches, formatSeconds, type SampleView } from "./shared";
+
+/** Khung ảnh 9:16 cho video mẫu; ảnh lỗi thì hiện khung xám có chữ. */
+function SamplePoster({ sample }: { sample: SampleView }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="aspect-[9/16] w-full max-w-36 overflow-hidden rounded-md border border-border bg-muted">
+      {sample.status === "ready" && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={`${MARKETING}/formats/samples/${sample.id}/frames/0`}
+          alt={`Khung hình đầu của ${sample.fileName}`}
+          className="size-full object-cover"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <div className="flex size-full flex-col items-center justify-center gap-2 p-2 text-center text-meta text-muted-foreground">
+          {sample.status === "queued" || sample.status === "processing" ? <Spinner className="size-4" /> : null}
+          {sample.status === "ready" ? "Không tải được ảnh" : SAMPLE_STATUS_LABEL[sample.status]}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function SamplesTab({
   samples,
@@ -27,11 +52,10 @@ export function SamplesTab({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Video trong thư mục <code className="rounded bg-muted px-1.5 py-0.5 text-[13px]">storage/samples/</code> hoặc
-          tải lên tại đây. Mẫu được đọc trên máy; một vài khung hình được gửi tới dịch vụ AI để đọc bố cục.
+        <p className="max-w-2xl text-ui text-muted-foreground">
+          Thêm video mẫu bằng cách tải lên, hoặc quét thư mục mẫu trên máy chủ. Mẫu được đọc trên máy; một vài khung hình được gửi tới dịch vụ AI để đọc bố cục.
         </p>
         <div className="flex flex-wrap gap-2">
           <input
@@ -39,18 +63,19 @@ export function SamplesTab({
             type="file"
             accept="video/mp4,video/quicktime,video/webm"
             hidden
+            aria-label="Chọn tệp video mẫu"
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = "";
               if (file) onUpload(file);
             }}
           />
-          <Button variant="primary" disabled={Boolean(busy)} onClick={() => fileRef.current?.click()}>
-            {busy === "upload" ? <Loader2 className="animate-spin" /> : <Upload />}
+          <Button variant="primary" loading={busy === "upload"} disabled={Boolean(busy)} onClick={() => fileRef.current?.click()}>
+            {busy === "upload" ? null : <Upload aria-hidden />}
             {busy === "upload" ? "Đang tải lên…" : "Thêm video mẫu"}
           </Button>
-          <Button disabled={Boolean(busy)} onClick={onScan}>
-            {busy === "scan" ? <Loader2 className="animate-spin" /> : <ScanSearch />}
+          <Button loading={busy === "scan"} disabled={Boolean(busy)} onClick={onScan}>
+            {busy === "scan" ? null : <ScanSearch aria-hidden />}
             {busy === "scan" ? "Đang quét…" : "Quét thư mục mẫu"}
           </Button>
         </div>
@@ -59,96 +84,86 @@ export function SamplesTab({
       {samples.length === 0 ? (
         <EmptyState title="Chưa có video mẫu">Thêm một video dọc 9:16 để bắt đầu.</EmptyState>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {samples.map((sample) => {
             const analysis = sample.analysis;
             const tone = sample.status === "ready" ? "primary" : sample.status === "failed" ? "danger" : "warn";
             return (
-              <Card key={sample.id} className="flex flex-col overflow-hidden">
-                <div className="aspect-[9/12] max-h-64 w-full bg-muted">
-                  {sample.status === "ready" ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={`${MARKETING}/formats/samples/${sample.id}/frames/0`}
-                      alt={`Khung hình đầu của ${sample.fileName}`}
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex size-full items-center justify-center gap-2 text-sm text-muted-foreground">
-                      {sample.status !== "failed" ? <Loader2 className="size-4 animate-spin" /> : null}
-                      {SAMPLE_STATUS_LABEL[sample.status]}
-                    </div>
-                  )}
-                </div>
-                <div className="grid flex-1 content-start gap-2.5 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 break-words font-semibold" title={sample.fileName}>
+              <li key={sample.id} className="grid content-start gap-3 rounded-lg border border-border bg-surface p-4">
+                <div className="flex items-start gap-3">
+                  <SamplePoster sample={sample} />
+                  <div className="grid min-w-0 flex-1 content-start gap-2">
+                    <div className="break-words font-medium" title={sample.fileName}>
                       {sample.fileName}
                     </div>
-                    <Badge tone={tone}>{SAMPLE_STATUS_LABEL[sample.status]}</Badge>
-                  </div>
-                  {analysis ? (
-                    <div className="text-[13px] text-muted-foreground">
-                      {formatSeconds(analysis.durationSec)} · {analysis.width}×{analysis.height} · {analysis.fps} fps
-                      {analysis.speechRateWpm ? ` · ~${Math.round(analysis.speechRateWpm)} từ/phút` : ""}
-                      {analysis.estimatedChapters ? ` · ~${analysis.estimatedChapters} nhịp` : ""}
+                    <div>
+                      <Badge tone={tone}>{SAMPLE_STATUS_LABEL[sample.status]}</Badge>
                     </div>
-                  ) : null}
-                  {analysis?.palette?.length ? (
-                    <Swatches palette={Object.fromEntries(analysis.palette.map((color, index) => [`c${index}`, color]))} />
-                  ) : null}
-                  {sample.error ? <p className="text-[13px] text-destructive">{sample.error}</p> : null}
-
-                  {analysis?.visualNotes || analysis?.transcriptExcerpt ? (
-                    <details className="rounded-md border border-border">
-                      <summary className="cursor-pointer px-3 py-1.5 text-[13px] font-semibold">Xem phân tích</summary>
-                      <div className="grid gap-2 border-t border-border px-3 py-2.5 text-[13px]">
-                        {analysis?.visualNotes ? <p>{analysis.visualNotes}</p> : null}
-                        {analysis?.transcriptExcerpt ? (
-                          <p className="text-muted-foreground">“{analysis.transcriptExcerpt}”</p>
-                        ) : null}
-                        {analysis?.warnings?.length ? (
-                          <ul className="list-disc pl-4">
-                            {analysis.warnings.map((warning) => (
-                              <li key={warning}>{warning}</li>
-                            ))}
-                          </ul>
-                        ) : null}
-                      </div>
-                    </details>
-                  ) : null}
-
-                  <div className="mt-auto flex items-center gap-2 pt-1">
-                    {sample.status === "failed" ? (
-                      <Button size="sm" disabled={Boolean(busy)} onClick={() => onRetry(sample.id)}>
-                        <RotateCcw />
-                        Thử lại
-                      </Button>
+                    {analysis ? (
+                      <MetaList
+                        className="flex-col items-start gap-y-0.5"
+                        items={[
+                          { label: "Thời lượng", value: formatSeconds(analysis.durationSec) },
+                          { label: "Khung hình", value: `${analysis.width}×${analysis.height}, ${analysis.fps} fps` },
+                          ...(analysis.speechRateWpm ? [{ label: "Tốc độ nói", value: `~${Math.round(analysis.speechRateWpm)} từ/phút` }] : []),
+                          ...(analysis.estimatedChapters ? [{ label: "Số nhịp", value: `~${analysis.estimatedChapters}` }] : []),
+                        ]}
+                      />
                     ) : null}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm" className="ml-auto" disabled={Boolean(busy)} aria-label={`Tuỳ chọn ${sample.fileName}`}>
-                          <MoreHorizontal />
-                          Tuỳ chọn
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => onRemove(sample, false)}>
-                          <Trash2 />
-                          Bỏ khỏi thư viện
-                        </DropdownMenuItem>
-                        <DropdownMenuItem destructive onSelect={() => onRemove(sample, true)}>
-                          <Trash2 />
-                          Xoá cả tệp
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
                   </div>
                 </div>
-              </Card>
+
+                {analysis?.palette?.length ? (
+                  <Swatches palette={Object.fromEntries(analysis.palette.map((color, index) => [`màu ${index + 1}`, color]))} />
+                ) : null}
+                {sample.error ? <p className="text-meta text-destructive">{sample.error}</p> : null}
+
+                {analysis?.visualNotes || analysis?.transcriptExcerpt ? (
+                  <Disclosure title="Xem phân tích">
+                    <div className="grid gap-2 text-meta">
+                      {analysis?.visualNotes ? <p>{analysis.visualNotes}</p> : null}
+                      {analysis?.transcriptExcerpt ? <p className="text-muted-foreground">“{analysis.transcriptExcerpt}”</p> : null}
+                      {analysis?.warnings?.length ? (
+                        <ul className="list-disc pl-4">
+                          {analysis.warnings.map((warning) => (
+                            <li key={warning}>{warning}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  </Disclosure>
+                ) : null}
+
+                <div className="flex items-center gap-2">
+                  {sample.status === "failed" ? (
+                    <Button size="sm" disabled={Boolean(busy)} onClick={() => onRetry(sample.id)}>
+                      <RotateCcw aria-hidden />
+                      Thử lại
+                    </Button>
+                  ) : null}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm" className="ml-auto" disabled={Boolean(busy)} aria-label={`Tuỳ chọn cho ${sample.fileName}`}>
+                        <MoreHorizontal aria-hidden />
+                        Tuỳ chọn
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => onRemove(sample, false)}>
+                        <Trash2 />
+                        Bỏ khỏi thư viện
+                      </DropdownMenuItem>
+                      <DropdownMenuItem destructive onSelect={() => onRemove(sample, true)}>
+                        <Trash2 />
+                        Xoá cả tệp
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );

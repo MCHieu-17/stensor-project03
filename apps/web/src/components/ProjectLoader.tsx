@@ -34,7 +34,7 @@ export function ProjectLoader({ id }: { id: string }) {
   if (error) {
     return (
       <EmptyState title={error}>
-        <Link href="/" className="font-semibold text-primary underline underline-offset-4">
+        <Link href="/" className="font-medium text-primary underline underline-offset-4">
           Về danh sách dự án
         </Link>
       </EmptyState>

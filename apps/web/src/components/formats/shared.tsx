@@ -50,16 +50,16 @@ export function when(value: string): string {
 }
 
 export function Swatches({ palette }: { palette: object }) {
+  const entries = Object.entries(palette as Record<string, string>);
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {Object.entries(palette as Record<string, string>).map(([name, color]) => (
-        <span
-          key={name}
-          title={`${name}: ${color}`}
-          className="size-6 rounded-md border border-border"
-          style={{ background: color }}
-        />
+    <ul className="flex flex-wrap gap-2" aria-label="Bảng màu">
+      {entries.map(([name, color]) => (
+        <li key={name} className="flex items-center gap-1.5 text-meta text-muted-foreground">
+          <span aria-hidden className="size-5 rounded-sm border border-border" style={{ background: color }} />
+          <span className="tabular-nums">{color}</span>
+          <span className="sr-only">({name})</span>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

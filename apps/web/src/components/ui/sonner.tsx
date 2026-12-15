@@ -8,7 +8,7 @@ export function Toaster() {
       position="bottom-center"
       toastOptions={{
         classNames: {
-          toast: "!rounded-md !border !border-border !bg-surface !text-foreground !shadow-lg !text-sm",
+          toast: "!rounded-md !border !border-border !bg-surface !text-foreground !shadow-lg !text-ui",
         },
       }}
     />

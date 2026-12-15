@@ -1,24 +1,18 @@
 "use client";
 
-import { Loader2, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { Notice } from "@/components/app/Notice";
+import { StageStrip } from "@/components/app/StageStrip";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import type { ResearchMeta } from "@contracts/types";
 import type { PlanAttempt } from "@/lib/types";
 
-function ErrorDetails({ text }: { text: string }) {
-  return (
-    <details className="mt-2">
-      <summary className="cursor-pointer text-[13px] font-semibold">Chi tiết lỗi</summary>
-      <pre className="mt-1.5 whitespace-pre-wrap break-words text-xs">{text}</pre>
-    </details>
-  );
-}
-
-/** Đang lên kế hoạch, hoặc lên kế hoạch thất bại (kèm ô góp ý và nút Thử lại). */
+/** Đang viết phương án, hoặc viết thất bại (kèm ô góp ý và nút Thử lại). */
 export function PlanningPanel({
   attempt,
   research,
@@ -34,31 +28,30 @@ export function PlanningPanel({
 
   if (attempt?.status === "failed") {
     return (
-      <Card>
-        <CardContent className="grid gap-4">
-          <Notice tone="danger" title="Không tạo được kế hoạch">
-            Hệ thống chưa thể hoàn tất bước này.
-            <ErrorDetails text={attempt.error ?? "Không rõ nguyên nhân."} />
-          </Notice>
-          <div className="grid gap-1.5">
-            <label htmlFor="retry-feedback" className="text-sm font-semibold">
-              Góp ý thêm cho lần thử tiếp theo (tuỳ chọn)
-            </label>
+      <div className="grid max-w-180 gap-4">
+        <Notice tone="danger" title="Không viết được phương án">
+          Hệ thống chưa thể hoàn tất bước này. Bạn có thể thử lại, kèm góp ý nếu muốn.
+          <Disclosure title="Chi tiết lỗi" className="mt-1">
+            <pre className="whitespace-pre-wrap break-words text-meta">{attempt.error ?? "Không rõ nguyên nhân."}</pre>
+          </Disclosure>
+        </Notice>
+        <Field label="Góp ý cho lần thử tiếp theo (không bắt buộc)">
+          {(p) => (
             <Textarea
-              id="retry-feedback"
+              {...p}
               value={feedback}
               onChange={(event) => setFeedback(event.target.value)}
               placeholder="Ví dụ: bám sát ví dụ đời thường hơn, đừng dùng từ chuyên môn…"
             />
-          </div>
-          <div>
-            <Button variant="primary" disabled={Boolean(busy)} onClick={() => void onRetry(feedback)}>
-              {busy ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-              Thử lại
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+          )}
+        </Field>
+        <div>
+          <Button variant="primary" loading={Boolean(busy)} onClick={() => void onRetry(feedback)}>
+            <RotateCcw aria-hidden />
+            Thử lại
+          </Button>
+        </div>
+      </div>
     );
   }
 
@@ -72,24 +65,16 @@ export function PlanningPanel({
         : "Đang viết 3 phương án";
 
   return (
-    <Card>
-      <CardContent className="grid gap-2">
-        <div className="flex items-center gap-2.5 font-semibold">
-          <Loader2 className="size-4 animate-spin text-info" />
-          {label}…
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Trang tự cập nhật. Nếu trạng thái đứng yên quá lâu, hãy tải lại trang hoặc thử lại sau ít phút.
-        </p>
-        <p className="text-xs text-muted-foreground">
-          v{attempt?.version ?? 1} · {attempt?.mode === "replan_after_reject" ? "lên lại sau khi từ chối" : "kế hoạch"}
-        </p>
-      </CardContent>
-    </Card>
+    <div className="flex items-start gap-3">
+      <Spinner className="mt-0.5 size-4 text-info" />
+      <StageStrip tone="system" title={`${label}…`}>
+        Bạn chưa cần làm gì. Trang tự cập nhật; nếu đứng yên quá lâu, hãy tải lại trang.
+      </StageStrip>
+    </div>
   );
 }
 
-/** Lên kế hoạch thất bại khi dự án đã ở bước duyệt kế hoạch. */
+/** Viết phương án thất bại khi dự án đã ở bước chọn phương án. */
 export function FailedPlanPanel({
   attempt,
   busy,

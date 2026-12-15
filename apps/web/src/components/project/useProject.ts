@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { ResearchRecord } from "@contracts/types";
 import { api, MARKETING } from "@/lib/api";
@@ -12,7 +12,9 @@ export const PENDING = ["queued", "writing_spec", "synthesizing", "rendering"];
 /** Gọi API của một dự án + tự làm mới mỗi 1,5 giây. Mọi lời gọi ghi (POST) đi qua `call`. */
 export function useProject(id: string, initial: Project, initialResearch: ResearchRecord | null = null) {
   const [project, setProject] = useState<Project>(initial);
-  const [busy, setBusy] = useState("");
+  // Mỗi lời gọi ghi có "busy" riêng theo đường dẫn: duyệt video A không khoá video B.
+  const [busyPaths, setBusyPaths] = useState<string[]>([]);
+  const busyRef = useRef<string[]>([]);
   const [error, setError] = useState("");
   const [researchRecord, setResearchRecord] = useState<ResearchRecord | null>(initialResearch);
 
@@ -85,36 +87,40 @@ export function useProject(id: string, initial: Project, initialResearch: Resear
   const copy = useCallback(async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("Đã copy vào clipboard");
+      toast.success("Đã copy");
     } catch {
-      toast.error("Trình duyệt không cho phép copy");
+      toast.error("Trình duyệt không cho phép copy. Hãy bôi đen và copy thủ công.");
     }
   }, []);
 
-  const call = useCallback(
-    async (path: string, body?: unknown): Promise<any | null> => {
-      if (busy) return null;
-      setBusy(path);
-      setError("");
-      try {
-        const data = await api<any>(`${MARKETING}${path}`, { method: "POST", body: body ?? {} });
-        if (data.project) setProject(data.project as Project);
-        return data;
-      } catch (caught) {
-        setError(caught instanceof Error ? caught.message : String(caught));
-        return null;
-      } finally {
-        setBusy("");
-      }
-    },
-    [busy],
-  );
+  const call = useCallback(async (path: string, body?: unknown): Promise<any | null> => {
+    if (busyRef.current.includes(path)) return null;
+    busyRef.current = [...busyRef.current, path];
+    setBusyPaths(busyRef.current);
+    setError("");
+    try {
+      const data = await api<any>(`${MARKETING}${path}`, { method: "POST", body: body ?? {} });
+      if (data.project) setProject(data.project as Project);
+      return data;
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+      return null;
+    } finally {
+      busyRef.current = busyRef.current.filter((item) => item !== path);
+      setBusyPaths(busyRef.current);
+    }
+  }, []);
+
+  /** Chuỗi khác rỗng nếu có thao tác nào đang chạy (dùng cho các nút ở cấp dự án). */
+  const busy = busyPaths.join(" ");
+  /** Thao tác đang chạy trên đúng video này? */
+  const isPostBusy = (postId: string) => busyPaths.some((path) => path.includes(`/posts/${postId}/`));
 
   /** Chọn phương án để dựng; nếu không chọn gì thì gửi feedback để lên kế hoạch lại. */
   async function submitSelection(selected: number[], feedback: string): Promise<boolean> {
     if (!activeAttempt) return false;
     if (selected.length === 0 && feedback.trim().length < 10) {
-      setError("Bạn chưa chọn phương án nào. Hãy chọn ít nhất 1 phương án, hoặc nhập góp ý (tối thiểu 10 ký tự) để hệ thống lên lại kế hoạch.");
+      setError("Bạn chưa chọn phương án nào. Hãy chọn ít nhất 1 phương án, hoặc nhập góp ý (tối thiểu 10 ký tự) để hệ thống viết lại phương án.");
       return false;
     }
     const data = await call(`/projects/${id}/select`, {
@@ -124,14 +130,14 @@ export function useProject(id: string, initial: Project, initialResearch: Resear
     });
     if (!data) return false;
     toast.success(
-      data.replanned ? "Đã gửi góp ý — hệ thống đang lên lại kế hoạch." : "Đã chọn phương án — bắt đầu sản xuất video.",
+      data.replanned ? "Đã gửi góp ý. Hệ thống đang viết lại phương án." : "Đã chọn phương án. Hệ thống đang tạo video.",
     );
     return true;
   }
 
   async function replan(text: string): Promise<boolean> {
     const data = await call(`/projects/${id}/plan`, { feedback: text.trim() });
-    if (data) toast.success("Đã gửi yêu cầu lên kế hoạch lại.");
+    if (data) toast.success("Đã gửi yêu cầu viết lại phương án.");
     return Boolean(data);
   }
 
@@ -145,10 +151,10 @@ export function useProject(id: string, initial: Project, initialResearch: Resear
     if (data) {
       toast.success(
         decision === "approved"
-          ? "Đã duyệt — video đã được lưu."
+          ? "Đã duyệt. Video đã được lưu."
           : mode === "quick_fix"
             ? "Đang sửa nhanh video theo góp ý."
-            : "Đã gửi góp ý — hệ thống sẽ lên kế hoạch lại.",
+            : "Đã gửi góp ý. Hệ thống sẽ viết lại phương án.",
       );
     }
     return Boolean(data);
@@ -165,6 +171,7 @@ export function useProject(id: string, initial: Project, initialResearch: Resear
   return {
     project,
     busy,
+    isPostBusy,
     error,
     setError,
     researchRecord,
@@ -192,7 +199,7 @@ export function friendlyText(text: string): string {
     .replace(/Render thất bại/g, "Dựng video thất bại")
     .replace(/output\/accepted\/[^\s"]*/g, "thư mục đã lưu")
     .replace(/\baccepted_post\b/g, "thư mục đã lưu")
-    .replace(/\breplan\b/gi, "lên kế hoạch lại");
+    .replace(/\breplan\b/gi, "viết lại phương án");
 }
 
 export function fmtDuration(seconds?: number | null): string {

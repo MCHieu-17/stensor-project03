@@ -1,12 +1,17 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { useId } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Disclosure } from "@/components/ui/disclosure";
 import type { PlanAttempt } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { CaptionTabs } from "./CaptionTabs";
+
+/**
+ * Một cột trong bảng so sánh phương án. Có đúng 5 hàng con trực tiếp (đầu, câu mở đầu, dàn ý, caption, lý do):
+ * từ 1024px cha dùng subgrid nên các hàng của 3 cột thẳng nhau.
+ */
+export const PLAN_ROWS = 5;
 
 export function PlanCard({
   variant,
@@ -21,64 +26,58 @@ export function PlanCard({
   onToggle: () => void;
   onCopy: (text: string) => void;
 }) {
+  const id = useId();
   return (
-    <Card className={cn("flex flex-col transition-shadow", selected && "border-primary ring-2 ring-primary/30")}>
-      <div className="flex flex-1 flex-col gap-3 p-5">
-        <div>
-          <div className="text-[13px] font-semibold text-muted-foreground">
-            Phương án {index + 1}
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            <Badge>~{variant.estDurationSec} giây</Badge>
-          </div>
+    <article
+      aria-labelledby={`${id}-title`}
+      className={cn(
+        "grid gap-y-4 rounded-lg border p-4 transition-colors duration-[var(--duration-fast)] lg:row-span-5 lg:grid-rows-subgrid",
+        selected ? "border-primary bg-primary-soft/40 outline outline-1 outline-primary" : "border-border bg-surface",
+      )}
+    >
+      <header className="grid content-start gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor={`${id}-check`} className="flex cursor-pointer items-center gap-2 text-ui font-medium">
+            <Checkbox id={`${id}-check`} checked={selected} onCheckedChange={onToggle} />
+            {selected ? "Đã chọn" : "Chọn phương án này"}
+          </label>
+          <span className="text-meta tabular-nums text-muted-foreground">~{variant.estDurationSec} giây</span>
         </div>
+        <div>
+          <p className="text-meta text-muted-foreground">Phương án {index + 1}</p>
+          <h3 id={`${id}-title`} className="mt-0.5 text-subheading font-semibold">
+            {variant.title}
+          </h3>
+        </div>
+      </header>
 
-        <h3 className="text-lg font-semibold leading-snug tracking-tight">{variant.title}</h3>
+      <blockquote className="self-start text-content font-medium">“{variant.hook}”</blockquote>
 
-        <blockquote className="border-l-[3px] border-primary bg-primary-soft/60 px-3 py-2 text-[15px] font-semibold">
-          “{variant.hook}”
-        </blockquote>
-
-        <CaptionTabs captions={variant.captions} onCopy={onCopy} clamp />
-
-        <details className="group rounded-md border border-border">
-          <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[13px] font-semibold text-muted-foreground hover:text-foreground">
-            <span>Xem dàn ý ({variant.outline.length} chương)</span>
-            <span className="transition-transform group-open:rotate-180" aria-hidden>
-              ▾
-            </span>
-          </summary>
-          <ol className="grid gap-3 border-t border-border px-3 py-3">
+      <div className="self-start">
+        <Disclosure title={`Dàn ý (${variant.outline.length} chương)`}>
+          <ol className="grid gap-3">
             {variant.outline.map((chapter, chapterIndex) => (
-              <li key={chapterIndex} className="text-[13px] leading-relaxed">
-                <div className="font-semibold text-primary">
+              <li key={chapterIndex} className="text-meta">
+                <div className="font-medium text-primary">
                   {chapterIndex + 1}. {chapter.label}
                 </div>
-                <div>{chapter.narration}</div>
-                {chapter.source ? <div className="mt-0.5 text-xs text-muted-foreground">Nguồn: {chapter.source}</div> : null}
+                <div className="text-foreground">{chapter.narration}</div>
+                {chapter.source ? <div className="mt-0.5 text-muted-foreground">Nguồn: {chapter.source}</div> : null}
               </li>
             ))}
           </ol>
-        </details>
-
-        <p className="mt-auto border-t border-dashed border-border pt-3 text-[13px] text-muted-foreground">
-          <span className="font-semibold text-foreground">Vì sao hiệu quả: </span>
-          {variant.whyItWorks}
-          <span className="mt-1 block text-xs">{variant.angle}</span>
-        </p>
+        </Disclosure>
       </div>
 
-      <div className="border-t border-border p-3">
-        <Button
-          variant={selected ? "primary" : "secondary"}
-          className="w-full"
-          aria-pressed={selected}
-          onClick={onToggle}
-        >
-          {selected ? <Check /> : <span className="size-4 rounded-sm border border-current opacity-60" />}
-          {selected ? "Đã chọn" : "Chọn phương án này"}
-        </Button>
+      <div className="self-start">
+        <CaptionTabs captions={variant.captions} onCopy={onCopy} clamp />
       </div>
-    </Card>
+
+      <p className="self-start border-t border-border pt-3 text-meta text-muted-foreground">
+        <span className="font-medium text-foreground">Vì sao hiệu quả: </span>
+        {variant.whyItWorks}
+        <span className="mt-1 block">Kiểu mở đầu: {variant.angle}</span>
+      </p>
+    </article>
   );
 }

@@ -1,11 +1,9 @@
+import type { Metadata } from "next";
 import { ProjectLoader } from "@/components/ProjectLoader";
-import { Shell } from "@/components/Shell";
+
+export const metadata: Metadata = { title: "Dự án" };
 
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  return (
-    <Shell>
-      <ProjectLoader id={id} />
-    </Shell>
-  );
+  return <ProjectLoader id={id} />;
 }

@@ -6,19 +6,16 @@ import type { VoiceSnapshot } from "@contracts/types";
 import { VoiceList } from "@/components/voices/VoiceList";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { displayVoice } from "@/lib/voice-display";
 
-/** Nút hiển thị giọng hiện tại; bấm mở ngăn kéo để nghe thử và đổi giọng ngay trong trang dự án. */
+/** Nút mở ngăn kéo để nghe thử và đổi giọng ngay trong trang dự án. */
 export function VoiceSheet({ voice, onChanged }: { voice: VoiceSnapshot; onChanged: (tts: VoiceSnapshot) => void }) {
   const [open, setOpen] = useState(false);
-  const label = voice.provider === "local" ? displayVoice(voice.voice) : "ElevenLabs";
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button size="sm">
-          <Mic />
-          Giọng: {label}
-          <span className="font-normal text-primary">Đổi</span>
+          <Mic aria-hidden />
+          Đổi giọng
         </Button>
       </SheetTrigger>
       <SheetContent className="max-w-lg overflow-y-auto">

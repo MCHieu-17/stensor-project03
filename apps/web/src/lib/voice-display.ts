@@ -27,3 +27,8 @@ export function displayVoice(voice?: string | null): string {
   if (!voice) return "—";
   return VOICE_LABELS[voice] ?? voice;
 }
+
+/** Tên giọng hiện tại để hiển thị (giọng cục bộ dùng tên thân thiện, còn lại là dịch vụ ngoài). */
+export function voiceName(voice: { provider?: string; voice?: string | null }): string {
+  return voice.provider === "local" ? displayVoice(voice.voice) : "ElevenLabs";
+}

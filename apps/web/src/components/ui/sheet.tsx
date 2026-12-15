@@ -15,20 +15,20 @@ export function SheetContent({
 }: ComponentProps<typeof D.Content> & { side?: "right" | "left" }) {
   return (
     <D.Portal>
-      <D.Overlay className="fixed inset-0 z-50 bg-foreground/40 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <D.Overlay className="fixed inset-0 z-50 bg-foreground/40 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
       <D.Content
         className={cn(
-          "fixed inset-y-0 z-50 flex w-full max-w-md flex-col gap-4 border-border bg-surface p-5 shadow-xl data-[state=open]:animate-in",
+          "fixed inset-y-0 z-50 flex w-full max-w-md flex-col gap-4 border-border bg-surface p-5 shadow-modal data-[state=open]:animate-in data-[state=closed]:animate-out",
           side === "right"
-            ? "right-0 border-l data-[state=open]:slide-in-from-right"
-            : "left-0 border-r data-[state=open]:slide-in-from-left",
+            ? "right-0 border-l data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right"
+            : "left-0 border-r data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left",
           className,
         )}
         {...props}
       >
         {children}
         <D.Close
-          className="absolute right-3 top-3 rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
           aria-label="Đóng"
         >
           <X className="size-4" />
@@ -43,9 +43,9 @@ export function SheetHeader({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function SheetTitle({ className, ...props }: ComponentProps<typeof D.Title>) {
-  return <D.Title className={cn("text-lg font-semibold", className)} {...props} />;
+  return <D.Title className={cn("text-subheading font-semibold", className)} {...props} />;
 }
 
 export function SheetDescription({ className, ...props }: ComponentProps<typeof D.Description>) {
-  return <D.Description className={cn("text-sm text-muted-foreground", className)} {...props} />;
+  return <D.Description className={cn("text-ui text-muted-foreground", className)} {...props} />;
 }

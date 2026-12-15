@@ -1,7 +1,7 @@
 "use client";
 
-import { Copy } from "lucide-react";
 import { useState } from "react";
+import { CopyButton } from "@/components/app/CopyButton";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PLATFORM_LABEL, PLATFORM_ORDER, PLATFORM_SHORT } from "@/lib/labels";
@@ -23,7 +23,7 @@ export function CaptionTabs({
 }: {
   captions: readonly Caption[];
   onCopy: (text: string) => void;
-  /** Rút gọn caption dài (thẻ kế hoạch); màn duyệt video hiện đủ. */
+  /** Rút gọn caption dài (thẻ phương án); màn duyệt video hiện đủ. */
   clamp?: boolean;
 }) {
   const items = PLATFORM_ORDER.map((p) => captions.find((c) => c.platform === p)).filter((c): c is Caption => Boolean(c));
@@ -41,29 +41,25 @@ export function CaptionTabs({
         ))}
       </TabsList>
       {items.map((c) => (
-        <TabsContent key={c.platform} value={c.platform} className="pt-3">
-          <p
-            className={cn(
-              "whitespace-pre-wrap text-[15px] leading-relaxed",
-              clamp && !expanded && "line-clamp-4",
-            )}
-          >
-            {c.caption}
-          </p>
+        <TabsContent key={c.platform} value={c.platform} className="grid gap-2 pt-3">
+          <p className={cn("whitespace-pre-wrap text-content", clamp && !expanded && "line-clamp-4")}>{c.caption}</p>
           {clamp && c.caption.length > 200 ? (
-            <Button variant="link" size="sm" className="mt-1 h-auto text-[13px]" onClick={() => setExpanded((v) => !v)}>
-              {expanded ? "Thu gọn" : "Xem thêm"}
-            </Button>
+            <div>
+              <Button variant="link" size="sm" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+                {expanded ? "Thu gọn" : "Xem thêm"}
+              </Button>
+            </div>
           ) : null}
-          <div className="mt-2 flex flex-wrap gap-x-2 gap-y-0.5 text-[13px] font-semibold text-info">
+          <p className="flex flex-wrap gap-x-2 text-meta font-medium text-primary">
             {hashtagText(c.hashtags).map((tag) => (
               <span key={tag}>{tag}</span>
             ))}
+          </p>
+          <div>
+            <CopyButton text={captionText(c)} onCopy={onCopy} className="-ml-3">
+              Copy caption {PLATFORM_SHORT[c.platform]}
+            </CopyButton>
           </div>
-          <Button variant="ghost" size="sm" className="mt-2 -ml-2" onClick={() => onCopy(captionText(c))}>
-            <Copy />
-            Copy caption {PLATFORM_SHORT[c.platform]}
-          </Button>
         </TabsContent>
       ))}
     </Tabs>

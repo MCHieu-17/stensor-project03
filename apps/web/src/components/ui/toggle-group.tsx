@@ -9,7 +9,7 @@ export function ToggleGroupItem({ className, ...props }: ComponentProps<typeof T
   return (
     <T.Item
       className={cn(
-        "inline-flex h-8 items-center rounded-md border border-input bg-surface px-3 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-muted data-[state=on]:border-primary data-[state=on]:bg-primary-soft data-[state=on]:text-primary disabled:opacity-50",
+        "inline-flex h-9 items-center pointer-coarse:h-11 rounded-md border border-input bg-surface px-3 text-meta font-medium text-muted-foreground transition-colors hover:bg-muted data-[state=on]:border-primary data-[state=on]:bg-primary-soft data-[state=on]:text-primary disabled:opacity-50",
         className,
       )}
       {...props}

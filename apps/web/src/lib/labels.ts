@@ -4,9 +4,9 @@ import type { PostStatus, ProjectStage } from "./types";
 export type Platform = PlanVariant["captions"][number]["platform"];
 
 export const STAGE_LABEL: Record<ProjectStage, string> = {
-  planning: "Lên kế hoạch",
-  plan_review: "Duyệt kế hoạch",
-  producing: "Sản xuất video",
+  planning: "Viết phương án",
+  plan_review: "Chọn phương án",
+  producing: "Tạo video",
   final_review: "Duyệt video",
   done: "Hoàn tất",
 };
@@ -26,19 +26,8 @@ export const POST_STATUS_LABEL: Record<PostStatus, string> = {
   rendering: "Đang dựng video",
   ready: "Chờ duyệt",
   approved: "Đã duyệt",
-  rejected: "Bị từ chối",
+  rejected: "Cần sửa",
   failed: "Lỗi",
-};
-
-export const POST_STATUS_TONE: Record<PostStatus, string> = {
-  queued: "muted",
-  writing_spec: "blue",
-  synthesizing: "blue",
-  rendering: "coral",
-  ready: "yellow",
-  approved: "teal",
-  rejected: "red",
-  failed: "red",
 };
 
 /** Video chỉ có một bản; nền tảng chỉ quyết định caption đi kèm. */

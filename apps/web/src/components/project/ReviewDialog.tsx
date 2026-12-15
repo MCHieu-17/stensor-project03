@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +19,7 @@ type Mode = "quick_fix" | "replan";
 
 const MODES: Array<{ value: Mode; title: string; hint: string }> = [
   { value: "quick_fix", title: "Sửa nhanh", hint: "Giữ nguyên lời thoại, chỉ đổi hình ảnh." },
-  { value: "replan", title: "Lên kế hoạch lại", hint: "Hệ thống viết 3 phương án mới." },
+  { value: "replan", title: "Viết lại phương án", hint: "Hệ thống viết 3 phương án mới." },
 ];
 
 /** "Yêu cầu sửa": chọn cách sửa + nhập góp ý (tối thiểu 10 ký tự). */
@@ -52,7 +52,7 @@ export function ReviewDialog({
             <label
               key={item.value}
               className={cn(
-                "flex cursor-pointer gap-2.5 rounded-md border p-3 text-sm transition-colors",
+                "flex cursor-pointer gap-2.5 rounded-md border p-3 text-ui transition-colors",
                 mode === item.value ? "border-primary bg-primary-soft" : "border-input hover:bg-muted",
               )}
             >
@@ -65,29 +65,33 @@ export function ReviewDialog({
                 className="mt-1 accent-primary"
               />
               <span>
-                <span className="block font-semibold">{item.title}</span>
-                <span className="block text-[13px] text-muted-foreground">{item.hint}</span>
+                <span className="block font-medium">{item.title}</span>
+                <span className="block text-meta text-muted-foreground">{item.hint}</span>
               </span>
             </label>
           ))}
         </fieldset>
 
-        <Textarea
-          rows={4}
-          placeholder="Bạn muốn sửa gì? Càng cụ thể càng tốt."
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          aria-label="Góp ý"
-        />
-        <p className="-mt-2 text-xs text-muted-foreground">Tối thiểu 10 ký tự ({text.trim().length}/10).</p>
+        <Field label="Góp ý của bạn" counter={`${text.trim().length}/10 ký tự tối thiểu`}>
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={4}
+              placeholder="Bạn muốn sửa gì? Càng cụ thể càng tốt."
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+            />
+          )}
+        </Field>
 
         <DialogFooter>
           <DialogClose asChild>
-            <Button>Huỷ</Button>
+            <Button>Đóng</Button>
           </DialogClose>
           <Button
             variant="primary"
-            disabled={!ok || busy}
+            loading={busy}
+            disabled={!ok}
             onClick={async () => {
               if (await onSubmit(mode, text.trim())) {
                 setText("");
@@ -95,7 +99,6 @@ export function ReviewDialog({
               }
             }}
           >
-            {busy ? <Loader2 className="animate-spin" /> : null}
             Gửi yêu cầu
           </Button>
         </DialogFooter>

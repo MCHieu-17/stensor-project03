@@ -7,7 +7,7 @@ export function Checkbox({ className, ...props }: ComponentProps<typeof C.Root>)
   return (
     <C.Root
       className={cn(
-        "flex size-[18px] shrink-0 items-center justify-center rounded-sm border border-input bg-surface transition-colors data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground disabled:opacity-50",
+        "flex size-5 shrink-0 items-center justify-center rounded-sm border border-input bg-surface transition-colors data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground disabled:opacity-50",
         className,
       )}
       {...props}

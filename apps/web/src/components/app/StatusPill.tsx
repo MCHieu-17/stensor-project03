@@ -1,17 +1,16 @@
 import { Badge } from "@/components/ui/badge";
-import { POST_STATUS_LABEL } from "@/lib/labels";
-import { STAGE_LABEL } from "@/lib/labels";
+import { POST_STATUS_LABEL, STAGE_LABEL } from "@/lib/labels";
 import type { PostStatus, ProjectStage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-type Tone = "neutral" | "primary" | "info" | "warn" | "danger";
+type Tone = "neutral" | "info" | "warn" | "success" | "danger";
 
 const STAGE_TONE: Record<ProjectStage, Tone> = {
   planning: "info",
   plan_review: "warn",
   producing: "info",
   final_review: "warn",
-  done: "primary",
+  done: "success",
 };
 
 const POST_TONE: Record<PostStatus, Tone> = {
@@ -20,36 +19,29 @@ const POST_TONE: Record<PostStatus, Tone> = {
   synthesizing: "info",
   rendering: "info",
   ready: "warn",
-  approved: "primary",
+  approved: "success",
   rejected: "danger",
   failed: "danger",
 };
 
-const DOT: Record<Tone, string> = {
-  neutral: "bg-muted-foreground",
-  primary: "bg-primary",
-  info: "bg-info",
-  warn: "bg-warn",
-  danger: "bg-destructive",
-};
-
-function Pill({ tone, label, pulse }: { tone: Tone; label: string; pulse?: boolean }) {
+/** Nhãn trạng thái: luôn có chữ; chỉ trạng thái "đang chạy" có chấm nhấp nháy. */
+function StatusLabel({ tone, label, running }: { tone: Tone; label: string; running?: boolean }) {
   return (
     <Badge tone={tone}>
-      <span className={cn("size-1.5 rounded-full", DOT[tone], pulse && "animate-pulse")} />
+      {running ? <span className={cn("size-1.5 rounded-full bg-info animate-pulse")} aria-hidden /> : null}
       {label}
     </Badge>
   );
 }
 
-/** Giai đoạn dự án. Hai giai đoạn "chờ bạn" dùng màu hổ phách để dễ thấy. */
+/** Giai đoạn dự án. Hai giai đoạn "chờ bạn" dùng màu vàng để dễ thấy. */
 export function StagePill({ stage }: { stage: ProjectStage }) {
-  return <Pill tone={STAGE_TONE[stage]} label={STAGE_LABEL[stage]} pulse={stage === "planning" || stage === "producing"} />;
+  return <StatusLabel tone={STAGE_TONE[stage]} label={STAGE_LABEL[stage]} running={stage === "planning" || stage === "producing"} />;
 }
 
 export function PostStatusPill({ status }: { status: PostStatus }) {
   const running = status === "writing_spec" || status === "synthesizing" || status === "rendering";
-  return <Pill tone={POST_TONE[status]} label={POST_STATUS_LABEL[status]} pulse={running} />;
+  return <StatusLabel tone={POST_TONE[status]} label={POST_STATUS_LABEL[status]} running={running} />;
 }
 
 /** Dự án đang đợi người dùng làm gì đó? */

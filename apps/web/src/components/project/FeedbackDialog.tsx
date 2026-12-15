@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
 
 /** Hộp nhập góp ý khi không chọn phương án nào: hệ thống sẽ lên kế hoạch lại. */
@@ -33,26 +33,31 @@ export function FeedbackDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Gửi góp ý để lên kế hoạch lại</DialogTitle>
+          <DialogTitle>Gửi góp ý để viết lại phương án</DialogTitle>
           <DialogDescription>
-            Cho hệ thống biết 3 phương án này chưa ổn ở đâu và bạn muốn hướng nào. Hệ thống sẽ viết 3 phương án mới.
+            Cho hệ thống biết 3 phương án này chưa ổn ở đâu và bạn muốn đổi gì. Hệ thống sẽ viết 3 phương án mới.
           </DialogDescription>
         </DialogHeader>
-        <Textarea
-          autoFocus
-          rows={5}
-          placeholder="Ví dụ: bám sát ví dụ đời thường hơn, đừng dùng từ chuyên môn…"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <p className="-mt-2 text-xs text-muted-foreground">Tối thiểu 10 ký tự ({text.trim().length}/10).</p>
+        <Field label="Góp ý của bạn" counter={`${text.trim().length}/10 ký tự tối thiểu`}>
+          {(p) => (
+            <Textarea
+              {...p}
+              autoFocus
+              rows={5}
+              placeholder="Ví dụ: bám sát ví dụ đời thường hơn, đừng dùng từ chuyên môn…"
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+            />
+          )}
+        </Field>
         <DialogFooter>
           <DialogClose asChild>
-            <Button>Huỷ</Button>
+            <Button>Đóng</Button>
           </DialogClose>
           <Button
             variant="primary"
-            disabled={!ok || busy}
+            loading={busy}
+            disabled={!ok}
             onClick={async () => {
               if (await onSubmit(text.trim())) {
                 setText("");
@@ -60,8 +65,7 @@ export function FeedbackDialog({
               }
             }}
           >
-            {busy ? <Loader2 className="animate-spin" /> : null}
-            Gửi & lên kế hoạch lại
+            Gửi & viết lại
           </Button>
         </DialogFooter>
       </DialogContent>

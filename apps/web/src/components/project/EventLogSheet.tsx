@@ -11,7 +11,7 @@ export function EventLogSheet({ events }: { events: ProjectEvent[] }) {
     <Sheet>
       <SheetTrigger asChild>
         <Button size="sm">
-          <ScrollText />
+          <ScrollText aria-hidden />
           Nhật ký ({events.length})
         </Button>
       </SheetTrigger>
@@ -22,12 +22,12 @@ export function EventLogSheet({ events }: { events: ProjectEvent[] }) {
         </SheetHeader>
         <ul className="grid flex-1 content-start gap-3 overflow-y-auto pr-1">
           {[...events].reverse().map((event, index) => (
-            <li key={index} className="grid gap-0.5 border-b border-border pb-3 text-sm last:border-0">
-              <time className="text-xs text-muted-foreground">{new Date(event.at).toLocaleString("vi-VN")}</time>
+            <li key={index} className="grid gap-0.5 border-b border-border pb-3 text-ui last:border-0">
+              <time className="text-meta text-muted-foreground">{new Date(event.at).toLocaleString("vi-VN")}</time>
               <span>{friendlyText(event.message)}</span>
             </li>
           ))}
-          {events.length === 0 ? <li className="text-sm text-muted-foreground">Chưa có hoạt động nào.</li> : null}
+          {events.length === 0 ? <li className="text-ui text-muted-foreground">Chưa có hoạt động nào.</li> : null}
         </ul>
       </SheetContent>
     </Sheet>

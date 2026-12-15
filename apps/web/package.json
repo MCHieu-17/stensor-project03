@@ -8,7 +8,8 @@
     "start": "next start -H 0.0.0.0 -p 3000",
     "typecheck": "tsc --noEmit",
     "ui:shots": "bash e2e/run.sh",
-    "ui:mock": "node e2e/mock/server.mjs"
+    "ui:mock": "node e2e/mock/server.mjs",
+    "ui:check": "bash e2e/check.sh"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",

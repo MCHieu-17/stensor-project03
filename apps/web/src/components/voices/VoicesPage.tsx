@@ -1,16 +1,17 @@
 "use client";
 
+import { PageContainer } from "@/components/app/PageContainer";
 import { PageHeader } from "@/components/app/PageHeader";
 import { VoiceList } from "@/components/voices/VoiceList";
 
 export function VoicesPage() {
   return (
-    <div className="max-w-3xl">
+    <PageContainer size="read">
       <PageHeader
         title="Giọng đọc"
-        description="Nghe thử từng giọng rồi chọn một giọng mặc định cho các video mới."
+        description="Nghe thử từng giọng rồi chọn giọng mặc định. Giọng mới chỉ áp dụng cho video tạo từ bây giờ."
       />
       <VoiceList />
-    </div>
+    </PageContainer>
   );
 }

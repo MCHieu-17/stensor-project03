@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import type { FormatDraft, FormatProfile } from "@contracts/types";
 import { ConfirmDialog, type ConfirmRequest } from "@/components/app/ConfirmDialog";
 import { Notice } from "@/components/app/Notice";
+import { PageContainer } from "@/components/app/PageContainer";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -106,7 +107,7 @@ export function FormatsView({ initialActive, initialVersions, initialSamples, in
     await run("scan", async () => {
       await api(`${MARKETING}/formats/samples/scan`, { method: "POST" });
       await refresh();
-      toast.success("Đã quét thư mục storage/samples/.");
+      toast.success("Đã quét thư mục video mẫu.");
     });
   }
 
@@ -121,9 +122,10 @@ export function FormatsView({ initialActive, initialVersions, initialSamples, in
     setConfirm({
       title: removeFile ? "Xoá video mẫu và tệp?" : "Bỏ video mẫu khỏi thư viện?",
       description: removeFile
-        ? `Xoá "${sample.fileName}" khỏi thư viện và xoá luôn tệp trong storage/samples/. Không thể hoàn tác.`
-        : `Bỏ "${sample.fileName}" khỏi thư viện. Tệp trong storage/samples/ vẫn được giữ.`,
+        ? `Xoá "${sample.fileName}" khỏi thư viện và xoá luôn tệp trên máy chủ. Không thể hoàn tác.`
+        : `Bỏ "${sample.fileName}" khỏi thư viện. Tệp trên máy chủ vẫn được giữ.`,
       confirmLabel: removeFile ? "Xoá cả tệp" : "Bỏ khỏi thư viện",
+      cancelLabel: "Giữ lại",
       destructive: removeFile,
       onConfirm: () =>
         run(`delete-${sample.id}`, async () => {
@@ -138,7 +140,7 @@ export function FormatsView({ initialActive, initialVersions, initialSamples, in
   async function createDraft() {
     await run("draft", async () => {
       await api(`${MARKETING}/formats/drafts`, { body: { instruction, sampleHashes: selected } });
-      toast.success("Trợ lý đang đọc mẫu và soạn luật mới.");
+      toast.success("Hệ thống đang đọc mẫu và soạn luật mới.");
       await refresh();
     });
   }
@@ -148,6 +150,7 @@ export function FormatsView({ initialActive, initialVersions, initialSamples, in
       title: "Áp dụng luật mới?",
       description: "Luật này áp dụng cho các video mới. Video cũ vẫn giữ luật cũ.",
       confirmLabel: "Áp dụng luật mới",
+      cancelLabel: "Chưa áp dụng",
       onConfirm: () =>
         run("publish", async () => {
           const data = await api<{ id: string }>(`${MARKETING}/formats/drafts/${id}/publish`, { method: "POST" });
@@ -161,9 +164,10 @@ export function FormatsView({ initialActive, initialVersions, initialSamples, in
 
   function discard(id: string) {
     setConfirm({
-      title: "Huỷ bản nháp này?",
+      title: "Xoá bản nháp này?",
       description: "Bản nháp sẽ bị xoá. Luật đang dùng không thay đổi.",
-      confirmLabel: "Huỷ nháp",
+      confirmLabel: "Xoá nháp",
+      cancelLabel: "Giữ nháp",
       destructive: true,
       onConfirm: () =>
         run("discard", async () => {
@@ -174,10 +178,10 @@ export function FormatsView({ initialActive, initialVersions, initialSamples, in
   }
 
   return (
-    <div className="grid gap-6 [&>*]:min-w-0">
+    <PageContainer className="grid gap-6 [&>*]:min-w-0">
       <PageHeader
         title="Mẫu & luật"
-        description="Luật định dạng giữ một “chất” chung cho mọi video: số chương, nhịp, giọng văn, màu sắc. Đưa video mẫu vào, nhắn trợ lý muốn đổi gì, xem thay đổi rồi mới áp dụng."
+        description="Luật giữ một phong cách chung cho mọi video: số chương, nhịp, giọng văn, màu sắc. Thêm video mẫu, nói bạn muốn đổi gì, xem thay đổi rồi mới áp dụng."
       />
 
       {error ? (
@@ -210,11 +214,11 @@ export function FormatsView({ initialActive, initialVersions, initialSamples, in
           <TabsTrigger value="rules">Luật đang dùng</TabsTrigger>
           <TabsTrigger value="samples">
             Video mẫu
-            <span className="ml-1.5 text-xs font-normal text-muted-foreground">{samples.length}</span>
+            <span className="ml-1.5 text-meta font-normal tabular-nums text-muted-foreground">{samples.length}</span>
           </TabsTrigger>
           <TabsTrigger value="draft">
             Đổi luật
-            {draft ? <span className="ml-1.5 size-1.5 rounded-full bg-warn" aria-label="Có bản nháp" /> : null}
+            {draft ? <span className="ml-1.5 inline-block size-1.5 rounded-full bg-warn" role="img" aria-label="Có bản nháp" /> : null}
           </TabsTrigger>
           <TabsTrigger value="history">Lịch sử</TabsTrigger>
         </TabsList>
@@ -254,6 +258,6 @@ export function FormatsView({ initialActive, initialVersions, initialSamples, in
       </Tabs>
 
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
-    </div>
+    </PageContainer>
   );
 }

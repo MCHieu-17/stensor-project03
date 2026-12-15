@@ -4,6 +4,7 @@ import { FolderKanban, LayoutTemplate, LogOut, Menu, Mic } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { Brand } from "@/components/app/Brand";
 import { Notice } from "@/components/app/Notice";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -20,21 +21,10 @@ const NAV = [
   { href: "/formats", label: "Mẫu & luật", Icon: LayoutTemplate },
 ] as const;
 
-function Brand() {
-  return (
-    <Link href="/" className="flex items-center gap-2 px-2 text-[17px] font-bold tracking-tight">
-      <span className="flex size-7 items-center justify-center rounded-md bg-primary text-sm text-primary-foreground">
-        s
-      </span>
-      stensor <span className="font-normal text-muted-foreground">studio</span>
-    </Link>
-  );
-}
-
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav className="grid gap-0.5">
+    <nav aria-label="Điều hướng chính" className="grid gap-0.5">
       {NAV.map(({ href, label, Icon }) => {
         const active = href === "/" ? pathname === "/" || pathname.startsWith("/p/") : pathname.startsWith(href);
         return (
@@ -44,11 +34,11 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-semibold transition-colors",
+              "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-ui font-medium transition-colors pointer-coarse:py-3",
               active ? "bg-primary-soft text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
-            <Icon className="size-4" />
+            <Icon className="size-4" aria-hidden />
             {label}
           </Link>
         );
@@ -60,18 +50,18 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 function UserBox({ user, onLogout }: { user: string; onLogout: () => void }) {
   return (
     <div className="flex items-center gap-2 border-t border-border pt-3">
-      <div className="min-w-0 flex-1 truncate px-2 text-sm font-semibold" title={user}>
+      <div className="min-w-0 flex-1 truncate px-2 text-ui font-medium" title={user}>
         {user}
       </div>
-      <Button variant="ghost" size="sm" onClick={onLogout} aria-label="Đăng xuất">
-        <LogOut />
+      <Button variant="ghost" size="sm" onClick={onLogout}>
+        <LogOut aria-hidden />
         Đăng xuất
       </Button>
     </div>
   );
 }
 
-/** Khung trang cho màn hình đã đăng nhập: kiểm tra phiên, sidebar trái (thanh trên + ngăn kéo ở màn hình nhỏ). */
+/** Khung cho màn hình đã đăng nhập (đặt ở layout nhóm `(app)`): kiểm tra phiên một lần, thanh bên trái (thanh trên + ngăn kéo ở màn hình nhỏ). */
 export function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<string | null>(null);
@@ -104,8 +94,14 @@ export function Shell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-dvh lg:pl-60">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col gap-6 border-r border-border bg-surface p-4 lg:flex">
+    <div className="min-h-dvh lg:pl-58">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-surface px-3 py-2 text-ui font-medium text-primary shadow-pop focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        Bỏ qua điều hướng
+      </a>
+      <aside className="fixed inset-y-0 left-0 hidden w-58 flex-col gap-6 border-r border-border bg-muted p-4 lg:flex">
         <Brand />
         <div className="flex-1">
           <NavLinks />
@@ -113,7 +109,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <UserBox user={user} onLogout={logout} />
       </aside>
 
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface px-4 py-2.5 lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-muted px-4 py-2.5 lg:hidden">
         <Brand />
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
@@ -133,14 +129,10 @@ export function Shell({ children }: { children: ReactNode }) {
         </Sheet>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+      <main id="main" tabIndex={-1} className="px-4 py-6 focus-visible:outline-none sm:px-6 sm:py-8 lg:px-10 lg:py-10">
         {!canUseMarketing && (
-          <Notice tone="warn" title="Chưa có quyền phòng Marketing" className="mb-6">
-            Tài khoản <strong>{user}</strong> chưa được cấp quyền. Nhờ quản trị chạy{" "}
-            <code className="rounded bg-muted px-1.5 py-0.5 text-[13px]">
-              python manage.py grant_role {user} marketing member
-            </code>
-            .
+          <Notice tone="warn" title="Chưa có quyền phòng Marketing" className="mb-6 max-w-180">
+            Tài khoản <strong>{user}</strong> chưa được cấp quyền. Hãy liên hệ quản trị viên để được thêm vào phòng Marketing.
           </Notice>
         )}
         {children}

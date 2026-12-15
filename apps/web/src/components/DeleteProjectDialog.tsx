@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Notice } from "@/components/app/Notice";
@@ -61,13 +61,13 @@ export function DeleteProjectDialog({ projectId, idea, open, onOpenChange, onDel
         <AlertDialogHeader>
           <AlertDialogTitle>Xoá dự án này?</AlertDialogTitle>
           <AlertDialogDescription>
-            Toàn bộ kế hoạch, video đã tạo và video đã duyệt của dự án sẽ bị xoá vĩnh viễn. Không thể hoàn tác.
+            Toàn bộ phương án, video đã tạo và video đã duyệt của dự án sẽ bị xoá vĩnh viễn. Không thể hoàn tác.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <p className="break-words rounded-md bg-muted px-3 py-2 text-sm font-semibold">{idea}</p>
+        <p className="break-words rounded-md bg-muted px-3 py-2 text-ui font-medium">{idea}</p>
         {error ? <Notice tone="danger">{error}</Notice> : null}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Huỷ</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>Giữ dự án</AlertDialogCancel>
           <AlertDialogAction
             destructive
             disabled={busy}
@@ -76,7 +76,7 @@ export function DeleteProjectDialog({ projectId, idea, open, onOpenChange, onDel
               void remove();
             }}
           >
-            {busy ? <Loader2 className="animate-spin" /> : null}
+            {busy ? <Spinner className="size-4" /> : null}
             {busy ? "Đang xoá…" : "Xoá vĩnh viễn"}
           </AlertDialogAction>
         </AlertDialogFooter>

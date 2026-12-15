@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowRight, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ResearchInput } from "@contracts/types";
 import { Notice } from "@/components/app/Notice";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -55,31 +55,26 @@ export function IdeaForm({ researchAvailable = true }: { researchAvailable?: boo
 
   return (
     <form className="grid gap-4" onSubmit={submit}>
-      <div className="grid gap-1.5">
-        <div className="flex items-baseline justify-between">
-          <Label htmlFor="idea">Ý tưởng video</Label>
-          <span className="text-xs text-muted-foreground">{idea.trim().length}/600</span>
-        </div>
-        <Textarea
-          id="idea"
-          placeholder="Ví dụ: Giải thích world model cho người không làm kỹ thuật, tập trung vào ví dụ đời thường…"
-          value={idea}
-          maxLength={600}
-          onChange={(event) => setIdea(event.target.value)}
-          disabled={busy}
-        />
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="text-[13px] text-muted-foreground">Gợi ý:</span>
-          {SUGGESTIONS.map((suggestion) => (
-            <button
-              type="button"
-              key={suggestion.label}
-              onClick={() => setIdea(suggestion.idea)}
+      <div className="grid gap-2">
+        <Field label="Ý tưởng video" counter={`${idea.trim().length}/600`}>
+          {(p) => (
+            <Textarea
+              {...p}
+              rows={3}
+              placeholder="Ví dụ: Giải thích world model cho người không làm kỹ thuật, tập trung vào ví dụ đời thường…"
+              value={idea}
+              maxLength={600}
+              onChange={(event) => setIdea(event.target.value)}
               disabled={busy}
-              className="rounded-full border border-input bg-surface px-3 py-1 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
-            >
+            />
+          )}
+        </Field>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-meta text-muted-foreground">Gợi ý:</span>
+          {SUGGESTIONS.map((suggestion) => (
+            <Button type="button" size="sm" key={suggestion.label} onClick={() => setIdea(suggestion.idea)} disabled={busy}>
               {suggestion.label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -103,7 +98,7 @@ export function IdeaForm({ researchAvailable = true }: { researchAvailable?: boo
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-          <p className="text-[13px] text-muted-foreground">{policy?.hint}</p>
+          <p className="text-meta text-muted-foreground">{policy?.hint}</p>
         </div>
       ) : null}
 
@@ -114,11 +109,9 @@ export function IdeaForm({ researchAvailable = true }: { researchAvailable?: boo
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-[13px] text-muted-foreground">Hệ thống sẽ đề xuất 3 hướng khác nhau.</span>
-        <Button variant="primary" size="lg" type="submit" disabled={busy}>
-          {busy ? <Loader2 className="animate-spin" /> : null}
-          {busy ? "Đang tạo dự án…" : "Tạo kế hoạch"}
-          {busy ? null : <ArrowRight />}
+        <span className="text-meta text-muted-foreground">Hệ thống sẽ viết 3 phương án khác nhau.</span>
+        <Button variant="primary" size="lg" type="submit" loading={busy}>
+          {busy ? "Đang tạo dự án…" : "Tạo dự án"}
         </Button>
       </div>
     </form>

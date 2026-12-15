@@ -3,44 +3,40 @@ import { STAGE_LABEL, STAGE_ORDER } from "@/lib/labels";
 import type { ProjectStage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/** 5 bước của một dự án. Màn hình hẹp chỉ hiện tên bước đang làm. */
+/** 5 bước của một dự án. Từ 768px hiện đủ tên các bước; màn hẹp chỉ hiện "Bước n/5: tên bước". */
 export function StageStepper({ stage }: { stage: ProjectStage }) {
   const current = STAGE_ORDER.indexOf(stage);
+  const finished = stage === "done";
   return (
-    <ol aria-label="Tiến trình dự án" className="flex items-center gap-2">
-      {STAGE_ORDER.map((key, index) => {
-        const done = index < current || stage === "done";
-        const active = index === current && stage !== "done";
-        return (
-          <li
-            key={key}
-            aria-current={active ? "step" : undefined}
-            className={cn("flex items-center gap-2", index < STAGE_ORDER.length - 1 && "flex-1 xl:flex-none")}
-          >
-            <span
-              className={cn(
-                "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
-                done && "border-primary bg-primary text-primary-foreground",
-                active && "border-primary bg-primary-soft text-primary",
-                !done && !active && "border-input bg-surface text-muted-foreground",
-              )}
-            >
-              {done ? <Check className="size-3.5" strokeWidth={3} /> : index + 1}
-            </span>
-            <span
-              className={cn(
-                "text-[13px] font-semibold whitespace-nowrap",
-                active ? "text-foreground" : "hidden text-muted-foreground xl:inline",
-              )}
-            >
-              {STAGE_LABEL[key]}
-            </span>
-            {index < STAGE_ORDER.length - 1 ? (
-              <span className={cn("h-px flex-1 xl:w-6 xl:flex-none", done ? "bg-primary" : "bg-border")} />
-            ) : null}
-          </li>
-        );
-      })}
-    </ol>
+    <>
+      <p className="text-ui font-medium md:hidden">
+        {finished ? `Đã xong cả ${STAGE_ORDER.length} bước` : `Bước ${current + 1}/${STAGE_ORDER.length}: ${STAGE_LABEL[stage]}`}
+      </p>
+      <ol aria-label="Tiến trình dự án" className="hidden items-center gap-2 md:flex">
+        {STAGE_ORDER.map((key, index) => {
+          const done = index < current || finished;
+          const active = index === current && !finished;
+          return (
+            <li key={key} aria-current={active ? "step" : undefined} className="flex items-center gap-2">
+              <span
+                className={cn(
+                  "flex size-6 shrink-0 items-center justify-center rounded-full border text-meta font-medium tabular-nums",
+                  done && "border-primary bg-primary text-primary-foreground",
+                  active && "border-primary bg-primary-soft text-primary",
+                  !done && !active && "border-input bg-surface text-muted-foreground",
+                )}
+              >
+                {done ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : index + 1}
+                <span className="sr-only">{done ? " đã xong" : active ? " đang làm" : " chưa tới"}</span>
+              </span>
+              <span className={cn("whitespace-nowrap text-meta font-medium", active ? "text-foreground" : "text-muted-foreground")}>
+                {STAGE_LABEL[key]}
+              </span>
+              {index < STAGE_ORDER.length - 1 ? <span className={cn("h-px w-6", done ? "bg-primary" : "bg-border")} aria-hidden /> : null}
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }

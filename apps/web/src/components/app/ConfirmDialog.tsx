@@ -15,6 +15,8 @@ export type ConfirmRequest = {
   title: string;
   description: string;
   confirmLabel: string;
+  /** Nhãn nút thoát; phải khác nhãn nút xác nhận (vd. "Giữ nháp" / "Xoá nháp"). */
+  cancelLabel?: string;
   destructive?: boolean;
   onConfirm: () => void | Promise<void>;
 };
@@ -35,7 +37,7 @@ export function ConfirmDialog({
           <AlertDialogDescription>{request?.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Huỷ</AlertDialogCancel>
+          <AlertDialogCancel>{request?.cancelLabel ?? "Để sau"}</AlertDialogCancel>
           <AlertDialogAction
             destructive={request?.destructive}
             onClick={() => {
