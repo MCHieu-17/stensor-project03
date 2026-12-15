@@ -1,4 +1,4 @@
-.PHONY: help check-env secrets scan-secrets clean-cache test-tts db contracts setup up up-gpu down test lint migrate import-legacy
+.PHONY: help check-env secrets scan-secrets clean-cache test-tts db contracts setup up up-cpu down test lint migrate import-legacy
 
 # Postgres credentials etc. come from .env (read by uv, never echoed).
 UV_RUN = uv run --all-packages $(if $(wildcard .env),--env-file $(CURDIR)/.env)
@@ -17,11 +17,11 @@ check-env:        ## kiểm tra .env đủ secret (chỉ in tên biến thiếu)
 secrets:          ## in secret mới để dán vào .env
 	@scripts/gen-secrets.sh
 
-up: check-env     ## chạy toàn bộ stack bằng Docker (CPU)
+up: check-env     ## chạy toàn bộ stack bằng Docker (TTS dùng GPU NVIDIA)
 	docker compose up --build
 
-up-gpu: check-env ## như trên, bật GPU cho TTS
-	docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+up-cpu: check-env ## như trên cho máy không có GPU (TTS + aligner chạy CPU)
+	docker compose -f docker-compose.yml -f docker-compose.cpu.yml up --build
 
 down:             ## dừng stack
 	docker compose down

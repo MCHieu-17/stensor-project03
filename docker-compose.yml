@@ -219,6 +219,14 @@ services:
         INSTALL_OMNIVOICE: "${INSTALL_OMNIVOICE:-1}"
     image: stensor-tts:latest
     restart: unless-stopped
+    # GPU by default (aligner + OmniVoice). On a host without an NVIDIA GPU: `make up-cpu`.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
     environment:
       TZ: Asia/Ho_Chi_Minh
       REQUIRE_SECRETS: "1"
@@ -233,8 +241,8 @@ services:
       TTS_VOICE: "${TTS_VOICE:-Mai Anh}"
       TTS_ALIGN: "${TTS_ALIGN:-1}"
       WHISPER_MODEL: "${WHISPER_MODEL:-small}"
-      WHISPER_DEVICE: "${WHISPER_DEVICE:-cpu}"
-      WHISPER_COMPUTE: "${WHISPER_COMPUTE:-int8}"
+      WHISPER_DEVICE: "${WHISPER_DEVICE:-cuda}"
+      WHISPER_COMPUTE: "${WHISPER_COMPUTE:-float16}"
       WHISPER_LANGUAGE:
       OMNIVOICE_MODEL:
       OMNIVOICE_STEPS:

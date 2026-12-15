@@ -129,8 +129,8 @@ dù đã thay cách đọc.
 | `HF_HOME` | `/models/hf` | cache Hugging Face |
 | `TTS_ALIGN` | `1` | `0` để tắt aligner |
 | `WHISPER_MODEL` | `small` | model aligner (`large-v3` nếu cần chính xác hơn) |
-| `WHISPER_DEVICE` | `cpu` | `cuda` nếu muốn aligner dùng GPU (tốn ~2GB VRAM) |
-| `WHISPER_COMPUTE` | `int8` | compute type của aligner |
+| `WHISPER_DEVICE` | `cuda` (compose; `cpu` trong `docker-compose.cpu.yml`) | aligner chạy GPU, tốn ~2GB VRAM |
+| `WHISPER_COMPUTE` | `float16` (`int8` khi CPU) | compute type của aligner |
 | `VIENEU_PRECISION` | _(fp32)_ | `int8` nếu CPU có VNNI |
 | `ZEROTTS_MODEL` | `zeroweight-ai/ZeroTTS` | repo weights |
 | `OMNIVOICE_MODEL` | `k2-fsa/OmniVoice` | có thể trỏ vào fine-tune Việt |

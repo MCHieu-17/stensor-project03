@@ -37,6 +37,9 @@ RUN if [ "$INSTALL_OMNIVOICE" = "1" ]; then \
       && pip install -r requirements-omnivoice.txt; \
     fi
 
+# faster-whisper (CTranslate2) looks for cuBLAS/cuDNN on the library path; torch ships them as pip wheels.
+ENV LD_LIBRARY_PATH=/usr/local/lib/python3.11/site-packages/nvidia/cublas/lib:/usr/local/lib/python3.11/site-packages/nvidia/cudnn/lib
+
 # Kept in its own layer so adding audio decoding does not invalidate the huge
 # torch layer above.
 RUN pip install "soundfile>=0.12"

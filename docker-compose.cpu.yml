@@ -1,0 +1,8 @@
+# CPU-only overlay for hosts without an NVIDIA GPU (the default stack asks for one for the TTS tool):
+#   docker compose -f docker-compose.yml -f docker-compose.cpu.yml up --build
+services:
+  tts:
+    deploy: !reset null
+    environment:
+      WHISPER_DEVICE: "${WHISPER_DEVICE:-cpu}"
+      WHISPER_COMPUTE: "${WHISPER_COMPUTE:-int8}"
