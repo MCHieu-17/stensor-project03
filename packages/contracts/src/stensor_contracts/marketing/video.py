@@ -17,14 +17,6 @@ ILLUSTRATION_NAMES: tuple[str, ...] = get_args(IllustrationName)
 # UI-only glyphs are not selectable by the planner.
 PROMPT_ILLUSTRATIONS = tuple(n for n in ILLUSTRATION_NAMES if n not in {"check", "cross"})
 
-Platform = Literal["tiktok", "reels", "shorts"]
-PLATFORMS: tuple[str, ...] = get_args(Platform)
-PLATFORM_LABEL: dict[str, str] = {
-    "tiktok": "TikTok",
-    "reels": "Instagram Reels",
-    "shorts": "YouTube Shorts",
-}
-
 # --------------------------------------------------------------------------- plans
 
 
@@ -38,7 +30,6 @@ class ChapterOutline(CamelModel):
 
 
 class PlanVariant(CamelModel):
-    platform: Platform
     angle: bounded(160, 4)
     title: bounded(160, 3)
     hook: bounded(180, 3)

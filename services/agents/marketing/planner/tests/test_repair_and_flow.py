@@ -1,6 +1,7 @@
 """Repair patching plus the full generate → repair → normalize → lint flow with a scripted LLM."""
 
 import json
+import re
 
 from marketing_planner.planning.generate import generate_plans, prepare_variant
 from marketing_planner.planning.lint import lint_plan_final
@@ -62,7 +63,7 @@ async def test_rewrite_chapter_feeds_the_measured_error_back(profile):
         {"viết lại ĐÚNG MỘT chương": [{"narration": words_text(50) + "."}, {"narration": BASE_TEXT}]}
     )
     out = await rewrite_chapter(
-        llm, chapter=valid_variant().outline[0], index=0, total=8, label="TikTok", profile=profile
+        llm, chapter=valid_variant().outline[0], index=0, total=8, label="plan", profile=profile
     )
     assert out == BASE_TEXT and len(script.calls) == 2
 
@@ -70,7 +71,7 @@ async def test_rewrite_chapter_feeds_the_measured_error_back(profile):
 async def test_rewrite_chapter_gives_up_after_four_bad_answers(profile):
     llm, _ = llm_with({"viết lại ĐÚNG MỘT chương": [{"narration": words_text(60) + "."}] * 4})
     out = await rewrite_chapter(
-        llm, chapter=valid_variant().outline[0], index=0, total=8, label="TikTok", profile=profile
+        llm, chapter=valid_variant().outline[0], index=0, total=8, label="plan", profile=profile
     )
     assert out is None
 
@@ -100,22 +101,34 @@ async def test_prepare_variant_removes_credits_without_research(profile, limits)
     assert any("bỏ 1 nguồn" in a for a in adjustments)
 
 
-async def test_generate_plans_full_flow_keeps_good_and_reports_failed(profile):
+async def test_generate_plans_writes_exactly_one_plan_without_platform(profile):
     good = valid_variant().wire()
-    replies = {
-        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN A": [{**good, "platform": "tiktok"}],
-        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN B": [{**good, "platform": "reels"}],
-        "GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN C": ["không phải json"] * 4,
-    }
-    llm, _ = llm_with(replies)
+    llm, script = llm_with({"GỢI Ý KIỂU MỞ ĐẦU": [good]})
     out = await generate_plans(llm, idea="World model", profile=profile)
-    assert [v.platform for v in out.variants] == ["tiktok", "reels"]
-    assert len(out.failures) == 1 and "YouTube Shorts" in out.failures[0]
+    assert len(out.variants) == 1 and not out.failures
+    assert len(script.calls) == 1
+    assert "platform" not in out.variants[0].wire()
 
 
-async def test_generate_plans_mock_mode_returns_three_valid_variants(profile, limits):
+async def test_generate_plans_reports_failure_when_the_plan_cannot_be_written(profile):
+    llm, _ = llm_with({"GỢI Ý KIỂU MỞ ĐẦU": ["không phải json"] * 4})
+    out = await generate_plans(llm, idea="World model", profile=profile)
+    assert out.variants == [] and len(out.failures) == 1 and "Kế hoạch" in out.failures[0]
+
+
+async def test_prompts_do_not_mention_any_platform(profile):
+    from marketing_planner.planning.briefs import PLANNER_BRIEFS
+    from marketing_planner.planning.prompts import build_planner_system, build_planner_user
+
+    text = build_planner_system(PLANNER_BRIEFS[0], False, profile) + build_planner_user(
+        idea="x", brief=PLANNER_BRIEFS[0]
+    )
+    assert not re.search(r"tiktok|reels|shorts|youtube|instagram|platform", text, re.I)
+
+
+async def test_generate_plans_mock_mode_returns_one_valid_variant(profile, limits):
     out = await generate_plans(None, idea="World model là gì", profile=profile, mock=True)
-    assert [v.platform for v in out.variants] == ["tiktok", "reels", "shorts"]
+    assert len(out.variants) == 1
     assert all(not lint_plan_final(v, limits) for v in out.variants)
     assert not out.failures
 

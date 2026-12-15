@@ -2006,14 +2006,6 @@
     },
     "PlanVariant": {
       "properties": {
-        "platform": {
-          "enum": [
-            "tiktok",
-            "reels",
-            "shorts"
-          ],
-          "type": "string"
-        },
         "angle": {
           "maxLength": 160,
           "minLength": 4,
@@ -2064,7 +2056,6 @@
         }
       },
       "required": [
-        "platform",
         "angle",
         "title",
         "hook",

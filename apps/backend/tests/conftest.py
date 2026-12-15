@@ -79,9 +79,8 @@ def emit(task, type_, **kwargs):
     return engine.apply_event(task.id, TaskEvent(task_id=str(task.id), type=type_, **kwargs))
 
 
-def make_variant(title="World model là gì", platform="tiktok"):
+def make_variant(title="World model là gì"):
     return {
-        "platform": platform,
         "angle": "Góc nhìn mới",
         "title": title,
         "hook": "Bạn có biết AI đang học thế giới?",

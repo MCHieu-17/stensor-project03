@@ -122,7 +122,6 @@ export interface PlanBundle {
   variants: [PlanVariant] | [PlanVariant, PlanVariant] | [PlanVariant, PlanVariant, PlanVariant];
 }
 export interface PlanVariant {
-  platform: "tiktok" | "reels" | "shorts";
   angle: string;
   title: string;
   hook: string;

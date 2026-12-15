@@ -80,7 +80,7 @@ def test_missing_terminal_punctuation_rejected(variant, limits):
 
 def test_post_caption_of_46_words_rejected(limits):
     v = valid_variant(caption=words_text(46))
-    assert any("Caption đăng bài 46 từ" in e for e in lint_plan(v, limits))
+    assert any("Mô tả video 46 từ" in e for e in lint_plan(v, limits))
 
 
 def test_duration_only_checked_by_final_lint(limits):

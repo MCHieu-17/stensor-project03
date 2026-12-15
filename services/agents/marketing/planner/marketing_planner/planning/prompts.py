@@ -33,7 +33,7 @@ NGÂN SÁCH NỘI DUNG (bắt buộc, đếm trước khi trả lời)
   {L.narration_words_max} từ tiếng Việt thường rơi vào khoảng {round(L.narration_words_max * 5.6)} ký tự, nên đừng viết quá 2–3 câu ngắn.
 - Tổng {L.chapters} chương: {L.narration_words_total_min}–{L.narration_words_total_max} từ.
   Nếu một chương bị ngắn, hãy thêm một mệnh đề giải thích ngắn; đừng kéo dài chương khác quá {L.narration_words_max} từ.
-- Caption đăng bài: 25–40 từ (tối đa {L.post_caption_words_max}), 1–2 câu, không chứa hashtag.
+- Mô tả video: 25–40 từ (tối đa {L.post_caption_words_max}), 1–2 câu, không chứa hashtag.
 - Hook: ≤{L.hook_chars_max} ký tự. Angle: ≤{L.angle_chars_max} ký tự. Title: ≤{L.title_chars_max} ký tự.
 - Hashtags: 3–6 cái, mỗi cái ≤30 ký tự, không dấu cách.
 - whyItWorks: 1–2 câu, ≤{L.why_it_works_chars_max} ký tự.
@@ -68,13 +68,12 @@ def _plan_shape(brief: PlannerBrief, profile: FormatProfile) -> str:
     L = profile.limits
     first = profile.structure[0].label if profile.structure else "GIỚI THIỆU"
     return f"""{{
-  "platform": "{brief.platform}",
   "angle": "mô tả góc tiếp cận, 1 câu, ≤{L.angle_chars_max} ký tự",
   "title": "tiêu đề nội bộ, ≤{L.title_chars_max} ký tự",
   "hook": "câu mở đầu thực tế sẽ đọc, ≤{L.hook_chars_max} ký tự",
-  "caption": "caption đăng bài 25–40 từ, 1–2 câu, KHÔNG hashtag",
+  "caption": "mô tả video 25–40 từ, 1–2 câu, KHÔNG hashtag",
   "hashtags": ["worldmodel", "ai", "congnghe"],
-  "whyItWorks": "1–2 câu giải thích vì sao phương án này hiệu quả",
+  "whyItWorks": "1–2 câu giải thích vì sao kế hoạch này hiệu quả",
   "estDurationSec": 100,
   "outline": [
     {{
@@ -96,7 +95,7 @@ THÔNG TIN THAM KHẢO
 - Chỉ dùng số liệu có độ tin cậy "high". Số liệu "medium"/"low" hoặc mâu thuẫn chỉ được diễn đạt định tính.
 - Nếu brief mâu thuẫn hoặc thiếu ngày, ưu tiên phát biểu định tính thay vì khẳng định chắc chắn.
 - Không chép nguyên văn quá 8 từ liên tiếp từ nguồn.
-- Mỗi phương án chỉ chọn subset dữ kiện phù hợp với góc tiếp cận của mình.
+- Chỉ chọn subset dữ kiện phù hợp với góc tiếp cận của kế hoạch.
 """
 
 NO_RESEARCH_RULES = """
@@ -109,10 +108,9 @@ KHÔNG CÓ THÔNG TIN THAM KHẢO
 def build_planner_system(brief: PlannerBrief, has_research: bool, profile: FormatProfile) -> str:
     L = profile.limits
     return f"""Bạn là Agent 01 — biên tập viên video ngắn của kênh công nghệ "{profile.brand.wordmark}".
-Nhiệm vụ: từ một ý tưởng thô, viết MỘT phương án bài đăng hoàn chỉnh cho {brief.platform_label}.
-Phương án này sẽ được con người chọn cùng 2 phương án khác, nên phải có góc tiếp cận riêng.
+Nhiệm vụ: từ một ý tưởng thô, viết MỘT kế hoạch video hoàn chỉnh. Video được dựng theo đúng luật định dạng bên dưới, không dành riêng cho nền tảng nào.
 
-GÓC TIẾP CẬN BẮT BUỘC CHO PHƯƠNG ÁN {brief.key}
+GỢI Ý KIỂU MỞ ĐẦU
 {brief.hook_style}
 
 {build_format_brief(profile)}
@@ -127,7 +125,7 @@ KIỂM TRA TRƯỚC KHI TRẢ LỜI
 - Mọi narration {L.narration_words_min}–{L.narration_words_max} từ (chương cuối ≥{L.last_chapter_words_min}) và ≤{L.caption_chars_max} ký tự.
 - Mọi narration là câu hoàn chỉnh, không chứa dấu ba chấm và kết thúc bằng dấu câu.
 - Tổng narration {L.narration_words_total_min}–{L.narration_words_total_max} từ.
-- Caption đăng bài ≤{L.post_caption_words_max} từ và ≤{L.post_caption_chars_max} ký tự.
+- Mô tả video ≤{L.post_caption_words_max} từ và ≤{L.post_caption_chars_max} ký tự.
 - Hashtags 3–6 cái.
 - Không có trường thừa ngoài shape."""
 
@@ -156,13 +154,12 @@ def build_planner_user(
             )
     if previous:
         lines = "\n".join(f'- {i}. {v.angle} | hook: "{v.hook}"' for i, v in enumerate(previous, 1))
-        parts.append(f"CÁC PHƯƠNG ÁN ĐÃ CÓ (KHÔNG lặp lại góc tiếp cận, hook hoặc dàn ý):\n{lines}")
+        parts.append(f"CÁC KẾ HOẠCH ĐÃ CÓ (KHÔNG lặp lại góc tiếp cận, hook hoặc dàn ý):\n{lines}")
     if feedback.strip():
         parts.append(
             f"FEEDBACK CỦA NGƯỜI DUYỆT (bắt buộc phải sửa đúng các điểm này):\n{feedback.strip()}"
         )
     parts.append(
-        f"Hãy viết phương án {brief.key} cho {brief.platform_label}. "
-        "Trả về đúng JSON object đã mô tả."
+        "Hãy viết kế hoạch video. Trả về đúng JSON object đã mô tả."
     )
     return "\n\n".join(parts)

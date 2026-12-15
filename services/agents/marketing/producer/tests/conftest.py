@@ -18,7 +18,6 @@ NARRATION = (
 
 def make_variant(**over) -> PlanVariant:
     data = {
-        "platform": "tiktok",
         "angle": "Giải thích cơ chế bằng ví dụ đời thường.",
         "title": "Hiểu nhanh trong hai phút",
         "hook": "Bạn có bao giờ tự hỏi công nghệ này hoạt động thế nào?",

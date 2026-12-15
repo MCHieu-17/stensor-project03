@@ -1,7 +1,6 @@
-"""Agent 01: three independent calls (A/B/C), then repair → normalize → lint per variant.
+"""Agent 01: one model call writes the plan, then repair → normalize → lint.
 
-Smaller outputs follow the numeric budget far more reliably than one giant 3-variant call, and one
-failure does not destroy the other two plans.
+Plans are format-driven, not platform-driven: there is a single plan per request.
 """
 
 from __future__ import annotations
@@ -15,12 +14,12 @@ from stensor_agent_kit import LLMClient
 from stensor_contracts.marketing import PlanOutput
 from stensor_contracts.marketing.format import FormatProfile
 from stensor_contracts.marketing.research import ResearchBundle
-from stensor_contracts.marketing.video import PLATFORM_LABEL, PlanVariant
+from stensor_contracts.marketing.video import PlanVariant
 
 from ..limits import PlanLimits
 from ..research.sources import apply_source_policy
 from ..text import count_words, ends_complete_sentence, has_ellipsis, normalize_hashtags
-from .briefs import PLANNER_BRIEFS, PlannerBrief
+from .briefs import PLAN_LABEL, PLAN_TAG, PLANNER_BRIEFS, PlannerBrief
 from .lint import lint_plan, lint_plan_final
 from .mock import mock_plans
 from .normalize import normalize_plan_variant
@@ -59,7 +58,7 @@ async def _generate_variant(
     temperature: float = 0.7,
 ) -> PlanVariant:
     return await llm.complete_json(
-        label=f"agent01-plan-{brief.key}",
+        label=f"agent01-{PLAN_TAG}",
         system=build_planner_system(brief, bool(research and research.sources), profile),
         user=build_planner_user(
             idea=idea, brief=brief, feedback=feedback, previous=previous, research=research
@@ -81,7 +80,7 @@ async def _generate_with_retry(llm: LLMClient, brief: PlannerBrief, **kw) -> Pla
             [
                 f"Lần trước JSON không hợp lệ: {str(exc)[:400]}",
                 f"Hãy trả về DUY NHẤT một JSON object đúng shape, đủ {L.chapters} chương; "
-                f"angle ≤{L.angle_chars_max} ký tự, caption ≤{L.post_caption_words_max} từ.",
+                f"angle ≤{L.angle_chars_max} ký tự, mô tả ≤{L.post_caption_words_max} từ.",
             ]
         )
         log.warning("%s JSON/schema lỗi, thử lại 1 lần.", brief.key)
@@ -118,7 +117,7 @@ async def prepare_variant(
     truncated sentence produces broken audio.
     """
     limits = PlanLimits.from_profile(profile)
-    label = PLATFORM_LABEL[variant.platform]
+    label = PLAN_LABEL
     failures: list[str] = []
     adjustments: list[str] = []
     current = variant.model_copy(update={"hashtags": normalize_hashtags(variant.hashtags)})
@@ -135,7 +134,7 @@ async def prepare_variant(
                 try:
                     narration = await rewrite_chapter(
                         llm, chapter=current.outline[index], index=index,
-                        total=len(current.outline), label=label, profile=profile, research=research,
+                        total=len(current.outline), label=PLAN_TAG, profile=profile, research=research,
                     )  # fmt: skip
                 except Exception as exc:  # noqa: BLE001
                     adjustments.append(
@@ -162,7 +161,7 @@ async def prepare_variant(
         before = current.model_dump_json()
         try:
             repaired = await repair_variant(
-                llm, variant=current, problems=problems, label=label, profile=profile, research=research
+                llm, variant=current, problems=problems, label=PLAN_TAG, profile=profile, research=research
             )  # fmt: skip
         except Exception as exc:  # noqa: BLE001
             adjustments.append(
@@ -182,7 +181,7 @@ async def prepare_variant(
     if normalized.overflow_chapters:
         chapters = ", ".join(map(str, normalized.overflow_chapters))
         failures.append(
-            f"{label}: chương {chapters} vẫn vượt ngân sách sau khi viết lại; bỏ phương án này "
+            f"{label}: chương {chapters} vẫn vượt ngân sách sau khi viết lại; bỏ kế hoạch này "
             "để không đưa câu bị cắt vào video."
         )
         return None, failures, adjustments
@@ -214,7 +213,7 @@ async def generate_plans(
     mock: bool = False,
     progress: ProgressFn | None = None,
 ) -> PlanOutput:
-    """Generate A/B/C in parallel, repair each one, normalize, then lint."""
+    """Write the plan, repair it, normalize, then lint."""
     previous = previous or []
 
     async def report(fraction: float, message: str) -> None:
@@ -226,7 +225,7 @@ async def generate_plans(
         generated = mock_plans(idea, feedback)
     else:
         assert llm is not None, "LLM client required unless mock=True"
-        await report(0.1, "Đang viết 3 phương án")
+        await report(0.1, "Đang viết kế hoạch")
         results = await asyncio.gather(
             *(
                 _generate_with_retry(
@@ -238,10 +237,10 @@ async def generate_plans(
             return_exceptions=True,
         )  # fmt: skip
         generated = []
-        for brief, result in zip(PLANNER_BRIEFS, results, strict=True):
+        for result in results:
             if isinstance(result, BaseException):
                 failures.append(
-                    f"{brief.platform_label}: không tạo được — {_trunc(str(result), 400)}"
+                    f"{PLAN_LABEL}: không tạo được — {_trunc(str(result), 400)}"
                 )
             else:
                 generated.append(result)

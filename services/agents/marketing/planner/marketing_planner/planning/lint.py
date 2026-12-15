@@ -43,10 +43,10 @@ def lint_plan(variant: PlanVariant, limits: PlanLimits) -> list[str]:
 
     caption_words = count_words(variant.caption)
     if caption_words > limits.post_caption_words_max:
-        errors.append(f"Caption đăng bài {caption_words} từ, tối đa {limits.post_caption_words_max}.")
+        errors.append(f"Mô tả video {caption_words} từ, tối đa {limits.post_caption_words_max}.")
     if len(variant.caption) > limits.post_caption_chars_max:
         errors.append(
-            f"Caption đăng bài {len(variant.caption)} ký tự, tối đa {limits.post_caption_chars_max}."
+            f"Mô tả video {len(variant.caption)} ký tự, tối đa {limits.post_caption_chars_max}."
         )
     if len(variant.hashtags) < 3:
         errors.append("Cần ít nhất 3 hashtag.")

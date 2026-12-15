@@ -16,7 +16,6 @@ def words_text(count: int, word: str = "từ") -> str:
 
 def valid_variant(**overrides) -> PlanVariant:
     data = {
-        "platform": "tiktok",
         "angle": "Giải thích cơ chế bằng ví dụ đời thường.",
         "title": "Hiểu nhanh trong hai phút",
         "hook": "Bạn có bao giờ tự hỏi công nghệ này hoạt động thế nào?",

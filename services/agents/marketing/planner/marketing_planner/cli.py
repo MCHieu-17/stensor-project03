@@ -40,18 +40,18 @@ async def check_plan(idea: str, feedback: str, as_json: bool) -> int:
         words = sum(count_words(c.narration) for c in v.outline)
         errs = lint_plan_final(v, limits)
         print(
-            f"- {v.platform:7} {len(v.outline)} chương · {words} từ · ~{v.est_duration_sec}s · "
+            f"- {len(v.outline)} chương · {words} từ · ~{v.est_duration_sec}s · "
             f"{'OK' if not errs else 'LỖI: ' + ' '.join(errs)}\n    {v.title}"
         )
     for line in result.failures:
         print(f"! {line}", file=sys.stderr)
-    return 0 if len(result.variants) == 3 else 1
+    return 0 if result.variants else 1
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="planner")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("check-plan", help="Run research + 3 plan variants for an idea")
+    p = sub.add_parser("check-plan", help="Run research + the plan for an idea")
     p.add_argument("idea")
     p.add_argument("--feedback", default="")
     p.add_argument("--json", action="store_true")

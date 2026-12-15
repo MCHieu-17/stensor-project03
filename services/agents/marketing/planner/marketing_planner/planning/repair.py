@@ -38,23 +38,23 @@ class RewriteResult(CamelModel):
 def _repair_system(profile: FormatProfile) -> str:
     L = profile.limits
     return f"""Bạn là biên tập viên sửa lỗi cho Agent 01 của kênh công nghệ "{profile.brand.wordmark}".
-Bạn nhận một phương án đã viết và danh sách lỗi kỹ thuật. Nhiệm vụ: sửa ĐÚNG các lỗi đó.
+Bạn nhận một kế hoạch đã viết và danh sách lỗi kỹ thuật. Nhiệm vụ: sửa ĐÚNG các lỗi đó.
 
 NGUYÊN TẮC
-- Không đổi góc tiếp cận, hook, title hay platform.
+- Không đổi góc tiếp cận, hook hay title.
 - Giữ nguyên thứ tự và ý chính của từng chương. Chỉ rút gọn hoặc mở rộng câu.
 - Mỗi chương {L.narration_words_min}–{L.narration_words_max} từ (chương cuối ≥{L.last_chapter_words_min}), tối đa {L.caption_chars_max} ký tự.
   Đích an toàn: 30 từ và 180 ký tự.
 - Mỗi chương phải là câu hoàn chỉnh, kết thúc bằng dấu chấm, chấm hỏi hoặc chấm than.
   Tuyệt đối không dùng dấu ba chấm (...) hoặc (…), không bỏ lửng câu, không cắt giữa ý.
   Nếu chương quá dài, viết lại toàn bộ câu ngắn hơn nhưng giữ đủ ý.
-- Caption đăng bài 25–40 từ (tối đa {L.post_caption_words_max}), 1–2 câu, không hashtag.
+- Mô tả video 25–40 từ (tối đa {L.post_caption_words_max}), 1–2 câu, không hashtag.
 - Không markdown, không emoji, không bullet.
-- Chỉ trả về các trường cần sửa, không trả lại toàn bộ phương án.
+- Chỉ trả về các trường cần sửa, không trả lại toàn bộ kế hoạch.
 
 ĐỊNH DẠNG ĐẦU RA (JSON patch)
 {{
-  "caption": "chỉ khi caption đăng bài lỗi",
+  "caption": "chỉ khi mô tả video lỗi",
   "hashtags": ["chỉ khi hashtag lỗi"],
   "whyItWorks": "chỉ khi lỗi",
   "chapters": [
@@ -87,11 +87,11 @@ def _repair_user(
         "THÔNG TIN THAM KHẢO (chỉ dùng dữ kiện dưới đây khi cần sửa lời thoại):",
         "KHÔNG CÓ THÔNG TIN THAM KHẢO: không thêm số liệu hoặc nguồn mới khi sửa.",
     )
-    return f"""PHƯƠNG ÁN: {label}
+    return f"""KẾ HOẠCH CẦN SỬA
 Title: {variant.title}
 Góc tiếp cận: {variant.angle}
 Hook: {variant.hook}
-Caption đăng bài hiện tại ({count_words(variant.caption)} từ / {len(variant.caption)} ký tự):
+Mô tả video hiện tại ({count_words(variant.caption)} từ / {len(variant.caption)} ký tự):
 "{variant.caption}"
 Hashtags: {", ".join(variant.hashtags)}
 

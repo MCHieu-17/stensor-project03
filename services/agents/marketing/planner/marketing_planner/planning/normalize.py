@@ -218,7 +218,7 @@ def normalize_plan_variant(variant: PlanVariant, limits: PlanLimits) -> Normaliz
 
     caption = trim_caption(variant.caption, limits)
     if caption != variant.caption.strip():
-        notes.append(f"Rút caption đăng bài còn {count_words(caption)} từ / {len(caption)} ký tự.")
+        notes.append(f"Rút mô tả video còn {count_words(caption)} từ / {len(caption)} ký tự.")
 
     hashtags = ensure_hashtags(variant.hashtags)
     if hashtags != normalize_hashtags(variant.hashtags):

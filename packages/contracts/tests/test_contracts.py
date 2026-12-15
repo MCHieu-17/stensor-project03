@@ -19,7 +19,6 @@ LEGACY_FORMATS = Path(__file__).resolve().parents[3] / "apps" / "backend" / "dep
 
 def _variant(**over):
     data = {
-        "platform": "tiktok",
         "angle": "Góc nhìn mới",
         "title": "World model là gì",
         "hook": "Bạn có biết AI đang học thế giới?",
@@ -43,9 +42,10 @@ def test_plan_variant_camel_roundtrip():
     assert PlanVariant.model_validate(wire) == variant
 
 
-def test_plan_variant_rejects_bad_platform():
-    with pytest.raises(ValidationError):
-        PlanVariant.model_validate(_variant(platform="myspace"))
+def test_plan_variant_ignores_legacy_platform_field():
+    """Plans stored before platforms were dropped still load; the field is just not kept."""
+    variant = PlanVariant.model_validate(_variant(platform="tiktok"))
+    assert "platform" not in variant.wire()
 
 
 def test_scene_union_discriminates_and_enforces_limits():
