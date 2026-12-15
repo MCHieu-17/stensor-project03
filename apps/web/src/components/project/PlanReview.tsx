@@ -35,7 +35,7 @@ export function PlanReview({
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-5 [&>*]:min-w-0">
       <div>
         <h2 className="text-lg font-semibold">Hệ thống đề xuất {total} hướng</h2>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -61,7 +61,7 @@ export function PlanReview({
         </Notice>
       ) : null}
 
-      <div className="grid items-stretch gap-4 lg:grid-cols-3">
+      <div className="grid items-stretch gap-4 xl:grid-cols-3 [&>*]:min-w-0">
         {attempt.variants.map((variant, index) => (
           <PlanCard
             key={index}

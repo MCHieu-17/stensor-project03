@@ -120,7 +120,7 @@ export function VoiceList({
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-5 [&>*]:min-w-0">
       {error ? (
         <Notice
           tone="danger"

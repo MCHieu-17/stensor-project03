@@ -15,7 +15,7 @@ export function StageStepper({ stage }: { stage: ProjectStage }) {
           <li
             key={key}
             aria-current={active ? "step" : undefined}
-            className={cn("flex items-center gap-2", index < STAGE_ORDER.length - 1 && "flex-1 sm:flex-none")}
+            className={cn("flex items-center gap-2", index < STAGE_ORDER.length - 1 && "flex-1 xl:flex-none")}
           >
             <span
               className={cn(
@@ -30,13 +30,13 @@ export function StageStepper({ stage }: { stage: ProjectStage }) {
             <span
               className={cn(
                 "text-[13px] font-semibold whitespace-nowrap",
-                active ? "text-foreground" : "hidden text-muted-foreground sm:inline",
+                active ? "text-foreground" : "hidden text-muted-foreground xl:inline",
               )}
             >
               {STAGE_LABEL[key]}
             </span>
             {index < STAGE_ORDER.length - 1 ? (
-              <span className={cn("h-px flex-1 sm:w-6 sm:flex-none", done ? "bg-primary" : "bg-border")} />
+              <span className={cn("h-px flex-1 xl:w-6 xl:flex-none", done ? "bg-primary" : "bg-border")} />
             ) : null}
           </li>
         );
